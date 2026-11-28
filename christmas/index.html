@@ -9,12 +9,12 @@
 <meta property="og:url" content="https://duongdinhphuc.github.io/christmas/">
 <meta property="og:title" content="Giáng Sinh An Lành 🎄">
 <meta property="og:description" content="Mở quà, nhận lời chúc và tạo thiệp Giáng Sinh online">
-<meta property="og:image" content="https://duongdinhphuc.github.io/christmas/og-image.png">
+<meta property="og:image" content="https://duongdinhphuc.github.io/christmas/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://duongdinhphuc.github.io/christmas/og-image.png">
+<meta name="twitter:image" content="https://duongdinhphuc.github.io/christmas/og-image.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -116,9 +116,32 @@
 
   /* ===== Hero ===== */
   header.hero{text-align:center;padding:.5rem 0 0;position:relative;overflow:hidden}
-  .tree{width:min(330px,82vw);display:block;margin:1.2rem auto -38px;position:relative;z-index:2}
+  .tree{width:min(420px,90vw);display:block;margin:1.2rem auto -48px;position:relative;z-index:2}
   .tree .lt{animation:lt 1.8s ease-in-out infinite alternate}
   @keyframes lt{from{opacity:.3}to{opacity:1}}
+  /* cây đung đưa nhẹ (cả khối, nhẹ máy), chạm vào thì rung + đèn chạy sóng */
+  .tree{transform-origin:50% 92%;animation:treeSway 6.5s ease-in-out infinite alternate;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  @keyframes treeSway{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg)}}
+  .tree.jolt{animation:treeJolt .8s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes treeJolt{15%{transform:rotate(-3deg)}35%{transform:rotate(2.6deg)}55%{transform:rotate(-1.6deg)}75%{transform:rotate(.8deg)}}
+  /* dây đèn chạy đuổi theo vòng hoa */
+  .tree .bulb{animation:chase 2.4s linear infinite;animation-delay:var(--dl)}
+  @keyframes chase{0%,100%{opacity:.28}12%{opacity:1}30%{opacity:.5}}
+  .tree.wave .bulb{animation:chase .7s linear 3;animation-delay:calc(var(--dl) / 3.4)}
+  /* quả châu đung đưa trên dây, chạm vào thì lắc mạnh */
+  .tree .bb{transform-box:view-box;animation:bbSwing var(--t,3s) ease-in-out infinite alternate;animation-delay:var(--d,0s);cursor:pointer}
+  @keyframes bbSwing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+  .tree .bb.ring{animation:bbRing .9s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes bbRing{15%{transform:rotate(-28deg)}35%{transform:rotate(22deg)}55%{transform:rotate(-12deg)}75%{transform:rotate(6deg)}}
+  .tree .shine{animation:shine 3.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+  @keyframes shine{0%,70%,100%{opacity:0}80%{opacity:1}}
+  /* lấp lánh quanh ngôi sao */
+  .tree .tw4{transform-box:fill-box;transform-origin:center;animation:tw4 2.2s ease-in-out infinite;animation-delay:var(--d)}
+  @keyframes tw4{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+  .tree .fall{animation:starFall 3.6s ease-in infinite;animation-delay:var(--d)}
+  @keyframes starFall{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}100%{opacity:0;transform:translate(var(--x),150px)}}
+  .tree .bell{transform-box:fill-box;transform-origin:50% 0;animation:bbSwing 2.4s ease-in-out infinite alternate}
+  .tree.jolt .bell{animation:bbRing .9s cubic-bezier(.36,.07,.19,.97)}
   .rays{transform-origin:150px 40px;animation:spin 18s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   .halo{transform-origin:150px 40px;animation:pulse 2.4s ease-in-out infinite alternate}
@@ -207,6 +230,66 @@
   @keyframes swing{0%{transform:rotate(0)}20%{transform:rotate(16deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-3deg)}100%{transform:rotate(0)}}
   @media(max-width:520px){.fp-wrap{width:78vw}.mantel{margin:0 -22px}.hearth{margin:0 -30px}.stk{width:54px}.stk-tag{font-size:.58rem;padding:0 .3rem}.fp-body{height:300px}.fp-opening{height:160px;left:12%;right:12%}}
 
+  /* ===== Truyền thống: thiệp treo trên dây đèn, đung đưa, nghiêng theo chuột, chạm để lật ===== */
+  .tline{display:grid;grid-template-columns:repeat(3,1fr);gap:54px 26px;margin-top:2.6rem;perspective:1100px}
+  @media(max-width:820px){.tline{grid-template-columns:repeat(2,1fr);gap:50px 18px}}
+  @media(max-width:460px){.tline{grid-template-columns:1fr 1fr;gap:46px 12px}}
+  .tc{position:relative;display:block;padding:0;border:0;background:none;box-shadow:none;margin:0;border-radius:0;color:inherit;font:inherit;text-align:center;cursor:pointer;
+      aspect-ratio:3/4;transform-origin:50% -18px;opacity:0;transform:translateY(-60px) rotate(-8deg)}
+  .tc:hover{transform:none;box-shadow:none}
+  .tline.in .tc{animation:tcDrop .9s cubic-bezier(.2,1.3,.4,1) forwards,tcSway 4.5s ease-in-out infinite alternate;animation-delay:calc(var(--i)*.12s),calc(var(--i)*.12s + .9s)}
+  @keyframes tcDrop{to{opacity:1;transform:rotate(0)}}
+  @keyframes tcSway{from{opacity:1;transform:rotate(-1.6deg)}to{opacity:1;transform:rotate(1.6deg)}}
+  /* dây đèn chạy ngang qua mỗi hàng thiệp */
+  .tc::before{content:"";position:absolute;left:-28px;right:-28px;top:-16px;height:2px;background:rgba(242,193,78,.55);pointer-events:none}
+  .day .tc::before{background:rgba(120,70,30,.4)}
+  .tc::after{content:"";position:absolute;left:-28px;right:-28px;top:-20px;height:10px;pointer-events:none;
+             background:radial-gradient(circle 3.4px,#ff5c66 90%,transparent) 0 0/36px 10px repeat-x,radial-gradient(circle 3.4px,#ffd45c 90%,transparent) 12px 0/36px 10px repeat-x,radial-gradient(circle 3.4px,#6dffa8 90%,transparent) 24px 0/36px 10px repeat-x;
+             filter:drop-shadow(0 0 4px rgba(255,220,120,.9));animation:tcBulb 1.6s steps(2) infinite}
+  @keyframes tcBulb{50%{filter:drop-shadow(0 0 1px rgba(255,220,120,.4));opacity:.65}}
+  .tc-pin{position:absolute;left:50%;top:-24px;width:12px;height:30px;margin-left:-6px;z-index:3;border-radius:3px;
+          background:linear-gradient(90deg,#c8955a,#e7c18f 45%,#a8743e);box-shadow:0 2px 4px rgba(0,0,0,.35)}
+  .tc-pin::after{content:"";position:absolute;left:2px;right:2px;top:12px;height:3px;background:#8a8f98;border-radius:2px}
+  .tc-in{position:absolute;inset:0;display:block;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,1.25,.5,1);
+         transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+  .tc.flip .tc-in{transform:rotateY(180deg)}
+  .tc-f,.tc-b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;
+              backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 34px rgba(0,0,0,.35)}
+  .day .tc-f,.day .tc-b{box-shadow:0 18px 34px rgba(60,90,130,.25)}
+  .tc-f{color:#fff;padding:18px 12px;background:radial-gradient(120% 80% at 30% 10%,rgba(255,255,255,.22),transparent 55%),linear-gradient(160deg,var(--c1),var(--c2))}
+  .tc-f::before{content:"";position:absolute;inset:8px;border:1.5px solid rgba(242,193,78,.55);border-radius:9px;pointer-events:none}
+  .tc-f::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+               background:radial-gradient(circle 1.5px,#fff 90%,transparent) 0 0/26px 26px,radial-gradient(circle 1px,#fff 90%,transparent) 13px 13px/26px 26px;animation:tcSnow 9s linear infinite}
+  @keyframes tcSnow{to{background-position:0 260px,13px 273px}}
+  .tc-glare{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--gx,30%) var(--gy,20%),rgba(255,255,255,.35),transparent 45%);opacity:0;transition:opacity .3s}
+  .tc:hover .tc-glare{opacity:1}
+  .tc-ico{position:relative;font-size:clamp(2.6rem,9vw,3.6rem);line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));animation:tcBob 3s ease-in-out infinite;animation-delay:calc(var(--i)*-.5s)}
+  @keyframes tcBob{50%{transform:translateY(-6px)}}
+  .tc-t{position:relative;margin-top:14px;font:var(--fw-heading) clamp(1rem,2.6vw,1.25rem)/1.25 var(--f-head)}
+  .tc-hint{position:relative;margin-top:8px;font-size:.75rem;font-weight:700;opacity:.8;background:rgba(0,0,0,.2);padding:.25rem .6rem;border-radius:999px}
+  .tc-b{transform:rotateY(180deg);justify-content:flex-start;gap:8px;padding:18px 14px;text-align:left;color:#3a2418;
+        background:linear-gradient(180deg,#fffdf7,#fdf1dc);border:2px solid var(--c1)}
+  .tc-bt{font:var(--fw-heading) .98rem/1.2 var(--f-head);color:var(--c2)}
+  .tc-p{font-size:clamp(.78rem,2vw,.9rem);line-height:1.5}
+  .tc-fact{margin-top:auto;font-size:clamp(.72rem,1.9vw,.82rem);line-height:1.45;background:rgba(242,193,78,.22);border-radius:10px;padding:8px 10px}
+  .tc-fact b{display:block;font-size:.78rem;margin-bottom:2px;color:#8a5a10}
+  .tc-b{overflow-y:auto;overscroll-behavior:contain}
+  @media(max-width:460px){.tc{aspect-ratio:3/5.4}.tc-b{padding:13px 10px;gap:6px}.tc-p{font-size:.76rem;line-height:1.45}.tc-fact{padding:6px 8px;font-size:.7rem}.tc-fact b{font-size:.72rem}.tc-bt{font-size:.9rem}}
+  /* mỗi thiệp có một chuyển động riêng khi rê chuột */
+  .tc-tree:hover .tc-ico{animation:tcGlow 1s ease-in-out infinite alternate}
+  @keyframes tcGlow{to{filter:drop-shadow(0 0 14px #ffe9a3) drop-shadow(0 6px 10px rgba(0,0,0,.35));transform:scale(1.08)}}
+  .tc-santa:hover .tc-ico{animation:tcWave .5s ease-in-out infinite alternate;transform-origin:50% 90%}
+  @keyframes tcWave{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+  .tc-church:hover .tc-ico{animation:tcRing .25s ease-in-out infinite alternate;transform-origin:50% 0}
+  @keyframes tcRing{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+  .tc-gift:hover .tc-ico{animation:tcJump .6s cubic-bezier(.3,1.6,.5,1) infinite}
+  @keyframes tcJump{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-14px) scale(1.1,.95)}60%{transform:translateY(0) scale(.95,1.08)}}
+  .tc-sock:hover .tc-ico{animation:tcWave .7s ease-in-out infinite alternate;transform-origin:50% 0}
+  .tc-cake:hover .tc-ico{animation:tcWobble .8s ease-in-out infinite}
+  @keyframes tcWobble{25%{transform:scale(1.08,.94)}50%{transform:scale(.96,1.05)}75%{transform:scale(1.04,.97)}}
+  .tc-spark{position:fixed;z-index:60;pointer-events:none;font-size:16px;left:0;top:0}
+  @media (prefers-reduced-motion: reduce){.tc{opacity:1;transform:none}}
+
   .note-bg{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:1rem;
            background:rgba(5,10,20,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   .note{background:#fdf6e9;color:#3a2418;border-radius:20px;max-width:420px;width:100%;padding:2.2rem 1.8rem 1.6rem;text-align:center;position:relative;
@@ -233,9 +316,50 @@
   .card p{color:var(--muted);font-size:var(--fs-body-sm)}
 
   /* ===== Wishes ===== */
-  .wish-box{text-align:center;background:linear-gradient(135deg,rgba(209,50,59,.18),rgba(31,122,77,.15));
-            border:1px solid rgba(242,193,78,.3);border-radius:22px;padding:2.5rem 1.5rem}
-  #wish{font-family:var(--f-head);font-style:italic;font-size:1.35rem;min-height:4.5rem;margin-bottom:1.5rem;transition:opacity .3s}
+  /* Lời chúc ngẫu nhiên: một tấm bưu thiếp gửi từ Bắc Cực, lật sang lời chúc khác */
+  .pc-wrap{max-width:700px;margin:1.6rem auto 0;perspective:1200px}
+  .pc{position:relative;border-radius:14px;padding:12px;color:#3a2a1a;cursor:pointer;
+      background:repeating-linear-gradient(135deg,#d1323b 0 18px,#fdf6e9 18px 28px,#1f7a4d 28px 46px,#fdf6e9 46px 56px);
+      box-shadow:0 24px 50px rgba(0,0,0,.35);transform-origin:50% 50%;transition:transform .6s cubic-bezier(.3,1.2,.5,1)}
+  .day .pc{box-shadow:0 24px 50px rgba(60,90,130,.25)}
+  .pc.flip-out{transform:rotateX(90deg);transition:transform .3s ease-in}
+  .pc.flip-in{transform:rotateX(-90deg);transition:none}
+  .pc-in{position:relative;display:grid;grid-template-columns:1fr 168px;gap:22px;min-height:230px;padding:26px 26px 22px;border-radius:8px;
+         background:radial-gradient(120% 90% at 0% 0%,#fffdf7,#fdf1dc);overflow:hidden}
+  .pc-in::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+                 background:radial-gradient(circle at 12% 80%,rgba(209,50,59,.06) 0 40px,transparent 41px),radial-gradient(circle at 70% 20%,rgba(31,122,77,.05) 0 60px,transparent 61px)}
+  .pc-l{position:relative;display:flex;flex-direction:column;justify-content:center;text-align:left;padding-right:22px;border-right:1.5px dashed rgba(58,42,26,.22)}
+  .pc-tag{align-self:flex-start;font:800 .72rem/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#1f7a4d;padding:.38rem .7rem;border-radius:999px}
+  #wish{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:500;font-size:clamp(1.15rem,3.2vw,1.45rem);line-height:1.55;margin:14px 0 10px;text-wrap:pretty;color:#3a2a1a}
+  #wish::before{content:"“";color:#d1323b;font-size:1.6em;line-height:0;vertical-align:-.3em;margin-right:4px}
+  .pc-sign{font:400 1.9rem/1.1 var(--f-script);color:#b0262e}
+  .pc-r{position:relative;display:flex;flex-direction:column;align-items:flex-end;gap:16px}
+  .pc-stamp{position:relative;width:92px;height:108px;padding:7px;background:#fffdf7;transform:rotate(4deg);
+            outline:3px dotted #fdf1dc;outline-offset:-2px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+  .pc-stamp i{display:grid;place-items:center;height:100%;border-radius:2px;font-size:2.4rem;font-style:normal;background:linear-gradient(160deg,#1f7a4d,#13573a);color:#fff;position:relative}
+  .pc-stamp small{position:absolute;bottom:4px;left:0;right:0;text-align:center;font:800 .56rem/1 var(--f-body);letter-spacing:.08em;color:#f2c14e}
+  .pc-mark{position:absolute;right:62px;top:56px;width:86px;height:86px;border-radius:50%;border:2px solid rgba(176,38,46,.55);display:grid;place-items:center;text-align:center;
+           font:800 .62rem/1.3 var(--f-body);letter-spacing:.1em;color:rgba(176,38,46,.7);transform:rotate(-14deg)}
+  .pc-mark::after{content:"";position:absolute;left:-46px;right:-10px;top:50%;height:16px;margin-top:-8px;
+                  background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(176,38,46,.45) 3px 4.5px)}
+  .pc-to{width:100%;margin-top:auto;display:flex;flex-direction:column;gap:14px;text-align:left;font:600 .72rem/1 var(--f-body);color:rgba(58,42,26,.55)}
+  .pc-to span{border-bottom:1.5px solid rgba(58,42,26,.25);padding-bottom:5px}
+  .pc-to b{font:400 1.25rem/1 var(--f-script);color:#3a2a1a;margin-left:4px}
+  .pc-holly{position:absolute;left:-6px;bottom:-8px;width:74px;opacity:.9;pointer-events:none}
+  .pc-act{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin-top:1.4rem}
+  .pc-dots{display:flex;justify-content:center;gap:6px;margin-top:1rem}
+  .pc-dots i{width:7px;height:7px;border-radius:50%;background:rgba(242,193,78,.3);transition:background .3s,width .3s}
+  .day .pc-dots i{background:rgba(184,51,47,.22)}
+  .pc-dots i.on{width:18px;border-radius:4px;background:var(--gold)}
+  @media(max-width:560px){
+    .pc-in{grid-template-columns:1fr;gap:14px;padding:20px 18px 18px}
+    .pc-l{padding-right:0;border-right:0;border-bottom:1.5px dashed rgba(58,42,26,.22);padding-bottom:16px;order:2}
+    .pc-r{order:1;flex-direction:row;justify-content:space-between;align-items:center}
+    .pc-stamp{width:70px;height:82px}.pc-stamp i{font-size:1.8rem}
+    .pc-mark{position:relative;right:auto;top:auto;width:70px;height:70px;font-size:.55rem}
+    .pc-mark::after{display:none}
+    .pc-to{display:none}
+  }
   button{font-family:var(--f-body);font-weight:600;font-size:var(--fs-button);cursor:pointer;border:none;border-radius:999px;
          padding:.75rem 1.7rem;background:linear-gradient(180deg,#e2434c,#b0262e);color:#fff;
          box-shadow:0 6px 18px rgba(209,50,59,.35);transition:transform .15s,box-shadow .2s;margin:.25rem}
@@ -316,28 +440,47 @@
   #intro.hide{opacity:0;pointer-events:none}
   .intro-hi{font-family:var(--font-accent);font-size:clamp(1.8rem,6vw,2.6rem);color:#f2c14e;margin-bottom:2.5rem;font-weight:700}
   .intro-tap{color:#a9b8cc;margin-top:2rem;letter-spacing:.05em;animation:blink 1.2s ease-in-out infinite alternate}
-  .gift{position:relative;width:180px;height:190px;background:none!important;box-shadow:none!important;padding:0;margin:0 auto;border-radius:0;
-        display:block;animation:wiggle 2.6s ease-in-out infinite}
-  .gift:hover{transform:none}
-  .gbody{position:absolute;left:10px;right:10px;bottom:0;height:130px;border-radius:6px;
-         background:linear-gradient(90deg,transparent 43%,#f2c14e 43%,#f2c14e 57%,transparent 57%),linear-gradient(160deg,#e2434c,#8f1d24);
-         box-shadow:inset 0 -12px 20px rgba(0,0,0,.25),0 20px 40px rgba(0,0,0,.45)}
-  .lid{position:absolute;left:0;right:0;top:20px;height:44px;border-radius:6px;z-index:2;
-       background:linear-gradient(90deg,transparent 43%,#f6cf62 43%,#f6cf62 57%,transparent 57%),linear-gradient(170deg,#ef5560,#a3222a);
-       box-shadow:0 6px 10px rgba(0,0,0,.3)}
-  .bow{position:absolute;left:50%;top:-30px;width:0;height:0}
-  .bow::before,.bow::after{content:"";position:absolute;top:0;width:46px;height:32px;border:9px solid #f2c14e;border-radius:50%}
-  .bow::before{right:-2px;transform:rotate(-25deg)}
-  .bow::after{left:-2px;transform:rotate(25deg)}
-  .glowburst{position:absolute;left:50%;top:60px;width:40px;height:40px;margin-left:-20px;border-radius:50%;opacity:0;
+  /* hộp quà 3D vẽ bằng SVG: nắp hé mở có ánh sáng lọt ra, nơ gỡ ra rồi nắp bay lên khi mở */
+  .js #intro::before{content:"";position:absolute;left:50%;top:56%;width:900px;height:900px;margin:-450px 0 0 -450px;pointer-events:none;opacity:.5;
+     background:repeating-conic-gradient(from 0deg,rgba(255,226,140,.13) 0 8deg,transparent 8deg 22deg);
+     -webkit-mask:radial-gradient(circle,#000 0,transparent 62%);mask:radial-gradient(circle,#000 0,transparent 62%);animation:spin 40s linear infinite}
+  .intro-sp{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .intro-sp i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff6cc;box-shadow:0 0 8px #ffe9a3;opacity:0;animation:isp var(--t) ease-in-out infinite;animation-delay:var(--d)}
+  @keyframes isp{0%,100%{opacity:0;transform:translateY(0) scale(.5)}50%{opacity:1;transform:translateY(-30px) scale(1)}}
+  body.locked .dock{display:none}
+  .gift{position:relative;display:block;width:min(310px,74vw);margin:0 auto;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none!important;cursor:pointer;
+        animation:gFloat 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+  .gift:hover{transform:none;box-shadow:none}
+  .gift svg{display:block;width:100%;height:auto;overflow:visible}
+  @keyframes gFloat{50%{transform:translateY(-8px)}}
+  .gift .g-all{transform-box:view-box;transform-origin:125px 240px;animation:gWig 3.4s ease-in-out infinite}
+  @keyframes gWig{0%,78%,100%{transform:rotate(0)}82%{transform:rotate(-4deg) scale(1.02,.98)}86%{transform:rotate(4deg)}90%{transform:rotate(-2.5deg)}94%{transform:rotate(1.5deg)}}
+  .gift .g-lid{transform-box:view-box;transform-origin:125px 100px;animation:gPeek 3.4s ease-in-out infinite}
+  @keyframes gPeek{0%,74%,100%{transform:translateY(0)}80%,88%{transform:translateY(-10px) rotate(-3deg)}}
+  .gift .g-beam{opacity:0;transform-box:view-box;transform-origin:125px 112px;animation:gLeak 3.4s ease-in-out infinite}
+  @keyframes gLeak{0%,74%,100%{opacity:0}80%,88%{opacity:.75}}
+  .gift:hover .g-lid,.gift:focus-visible .g-lid{animation:none;transform:translateY(-12px) rotate(-3deg);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+  .gift:hover .g-beam,.gift:focus-visible .g-beam{animation:none;opacity:.8}
+  .gift .g-tag{transform-box:fill-box;transform-origin:0 0;animation:gTag 2.2s ease-in-out infinite alternate}
+  @keyframes gTag{from{transform:rotate(-8deg)}to{transform:rotate(6deg)}}
+  .gift .g-bow{transform-box:view-box;transform-origin:128px 90px;transform:scale(1.35)}
+  .gift.open{animation:none}
+  .gift.open .g-all{animation:gSquash .45s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes gSquash{30%{transform:scale(1.08,.9)}65%{transform:scale(.96,1.06)}}
+  .gift.open .g-bow{animation:gUntie .45s ease-in forwards}
+  @keyframes gUntie{0%{transform:scale(1.35)}40%{transform:scale(1.6) rotate(-12deg)}100%{transform:scale(0) rotate(40deg);opacity:0}}
+  .gift.open .g-lid{animation:gLidOff 1.1s .35s cubic-bezier(.3,.7,.4,1) forwards}
+  @keyframes gLidOff{25%{transform:translateY(-40px) rotate(-8deg)}100%{transform:translate(120px,-420px) rotate(70deg);opacity:0}}
+  .gift.open .g-beam{animation:gBurst 1.3s .4s ease-out forwards}
+  @keyframes gBurst{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(3)}}
+  .gift .glowburst{position:absolute;left:50%;top:38%;width:40px;height:40px;margin-left:-20px;border-radius:50%;opacity:0;pointer-events:none;
              background:radial-gradient(circle,#fff6cc 0%,rgba(255,220,120,.6) 40%,transparent 70%)}
-  .gift.open{animation:shake .35s ease-in-out 1}
-  .gift.open .lid{animation:lidOff 1s .3s cubic-bezier(.3,.7,.4,1) forwards}
-  .gift.open .glowburst{animation:gb 1.2s .35s ease-out forwards}
-  @keyframes wiggle{0%,80%,100%{transform:rotate(0)}84%{transform:rotate(-5deg)}88%{transform:rotate(5deg)}92%{transform:rotate(-3deg)}96%{transform:rotate(2deg)}}
+  .gift.open .glowburst{animation:gb 1.2s .45s ease-out forwards}
   @keyframes shake{25%{transform:translateX(-6px) rotate(-3deg)}75%{transform:translateX(6px) rotate(3deg)}}
-  @keyframes lidOff{30%{transform:translateY(-30px) rotate(-6deg)}100%{transform:translate(90px,-320px) rotate(40deg);opacity:0}}
-  @keyframes gb{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(14)}}
+  @keyframes gb{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(16)}}
+  .intro-tap{display:inline-flex;align-items:center;gap:.5rem}
+  .intro-tap .hand{display:inline-block;animation:tapHand 1.2s ease-in-out infinite}
+  @keyframes tapHand{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px) scale(.92)}}
 
   .off,.off *{animation-play-state:paused!important}
   @media (prefers-reduced-motion: reduce){
@@ -349,14 +492,60 @@
 <body>
 <!-- ===== Intro gift box ===== -->
 <div id="intro" role="dialog" aria-label="Mở quà">
-  <div>
+  <div class="intro-sp" id="introSp" aria-hidden="true"></div>
+  <div style="position:relative">
     <p class="intro-hi">Có một món quà dành cho bạn…</p>
     <button class="gift" id="gift" aria-label="Mở hộp quà">
+      <svg viewBox="0 0 250 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="gxF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4a54"/><stop offset="1" stop-color="#9b1c24"/></linearGradient>
+          <linearGradient id="gxS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3242d"/><stop offset="1" stop-color="#6d1015"/></linearGradient>
+          <linearGradient id="gxT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7078"/><stop offset="1" stop-color="#d63841"/></linearGradient>
+          <linearGradient id="gxR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c98a1f"/><stop offset=".35" stop-color="#ffe7a0"/><stop offset=".6" stop-color="#f2c14e"/><stop offset="1" stop-color="#b37714"/></linearGradient>
+          <linearGradient id="gxRv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a0"/><stop offset="1" stop-color="#c98a1f"/></linearGradient>
+          <radialGradient id="gxBeam" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#fff6cc"/><stop offset=".4" stop-color="#ffe08a" stop-opacity=".8"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient>
+          <pattern id="gxDots" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M9 4 L10.2 7.8 L14 9 L10.2 10.2 L9 14 L7.8 10.2 L4 9 L7.8 7.8 Z" fill="#ffd9a0" opacity=".28"/></pattern>
+        </defs>
+        <ellipse cx="128" cy="244" rx="98" ry="12" fill="rgba(0,0,0,.35)"/>
+        <ellipse cx="128" cy="242" rx="70" ry="6" fill="rgba(255,226,140,.18)"/>
+        <g class="g-all">
+          <!-- ánh sáng lọt ra từ trong hộp -->
+          <g class="g-beam"><path d="M58 112 L20 -10 L230 -10 L198 112 Z" fill="url(#gxBeam)"/></g>
+          <!-- thân hộp -->
+          <path d="M48 118 H178 V236 H48 Z" fill="url(#gxF)"/><path d="M48 118 H178 V236 H48 Z" fill="url(#gxDots)"/>
+          <path d="M178 118 L208 104 V222 L178 236 Z" fill="url(#gxS)"/><path d="M178 118 L208 104 V222 L178 236 Z" fill="url(#gxDots)"/>
+          <rect x="104" y="118" width="18" height="118" fill="url(#gxR)"/>
+          <path d="M178 160 L208 146 V160 L178 174 Z" fill="url(#gxRv)" opacity=".9"/>
+          <path d="M48 118 H178 V128 H48 Z" fill="#000" opacity=".18"/>
+          <!-- nắp -->
+          <g class="g-lid">
+            <path d="M38 96 L70 80 H220 L188 96 Z" fill="url(#gxT)"/>
+            <path d="M38 96 H188 V124 H38 Z" fill="url(#gxF)"/><path d="M38 96 H188 V124 H38 Z" fill="url(#gxDots)"/>
+            <path d="M188 96 L220 80 V108 L188 124 Z" fill="url(#gxS)"/>
+            <rect x="102" y="96" width="22" height="28" fill="url(#gxR)"/>
+            <path d="M102 96 L134 80 H156 L124 96 Z" fill="url(#gxR)"/>
+            <path d="M188 104 L220 88 V100 L188 116 Z" fill="url(#gxRv)" opacity=".9"/>
+            <path d="M38 96 H188" stroke="#ffb3b7" stroke-width="1.5" opacity=".6"/>
+            <!-- nơ -->
+            <g class="g-bow">
+              <path d="M128 86 C104 54 74 62 82 80 C88 92 112 92 128 86 Z" fill="url(#gxR)" stroke="#a86d10" stroke-width="1.2"/>
+              <path d="M128 86 C152 54 184 62 176 80 C170 92 146 92 128 86 Z" fill="url(#gxR)" stroke="#a86d10" stroke-width="1.2"/>
+              <path d="M96 74 C104 72 114 78 120 84" stroke="#fff2c4" stroke-width="2" fill="none" opacity=".7"/>
+              <path d="M124 90 L112 116 L120 112 L124 120 Z" fill="#d39b2a"/><path d="M132 90 L146 114 L138 111 L134 119 Z" fill="#c98a1f"/>
+              <ellipse cx="128" cy="87" rx="10" ry="8" fill="url(#gxRv)" stroke="#a86d10" stroke-width="1.2"/>
+              <!-- thẻ quà -->
+              <g transform="translate(150 92)"><g class="g-tag">
+                <path d="M0 0 C6 6 10 14 12 22" stroke="#f6e7c8" stroke-width="1.2" fill="none"/>
+                <g transform="translate(8 22) rotate(14)"><path d="M0 6 L6 0 H40 V24 H6 L0 18 Z" fill="#fdf6e9" stroke="#c98a1f" stroke-width="1"/><circle cx="6" cy="12" r="2" fill="#c98a1f"/>
+                  <text x="24" y="16.5" text-anchor="middle" font-size="9" font-family="Dancing Script,cursive" font-weight="700" fill="#b0262e">Gửi bạn</text></g>
+              </g></g>
+            </g>
+          </g>
+        </g>
+      </svg>
       <span class="glowburst"></span>
-      <span class="lid"><span class="bow"></span></span>
-      <span class="gbody"></span>
     </button>
-    <p class="intro-tap">Chạm vào hộp quà để mở 🎁</p>
+    <p class="intro-tap"><span class="hand">👆</span> Chạm vào hộp quà để mở</p>
   </div>
 </div>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -440,16 +629,20 @@
     <path d="M150,48 L98,135 Q111,126 124,135 Q137,126 150,135 Q163,126 176,135 Q189,126 202,135 Z" fill="url(#gTree)"/>
     <path d="M150,48 L202,135 Q189,126 176,135 Q163,126 150,135 Z" fill="#000" opacity=".15"/>
     <path d="M98,135 Q111,126 124,135 Q137,126 150,135 Q163,126 176,135 Q189,126 202,135" stroke="#f4f8ff" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <g fill="none" stroke-linecap="round">
-      <path d="M118,102 Q150,122 186,98" stroke="#f2c14e" stroke-width="3" stroke-dasharray="0.1 6"/>
-      <path d="M92,168 Q150,198 212,160" stroke="#f2c14e" stroke-width="3" stroke-dasharray="0.1 6"/>
-      <path d="M66,258 Q150,292 238,242" stroke="#f2c14e" stroke-width="3" stroke-dasharray="0.1 6"/>
+    <g fill="none" stroke-linecap="round" id="wires">
+      <path d="M118,102 Q150,122 186,98" stroke="#0b2a1a" stroke-width="1.2" opacity=".7"/>
+      <path d="M92,168 Q150,198 212,160" stroke="#0b2a1a" stroke-width="1.2" opacity=".7"/>
+      <path d="M66,258 Q150,292 238,242" stroke="#0b2a1a" stroke-width="1.2" opacity=".7"/>
       <path d="M100,232 Q160,250 206,214" stroke="#dfe7f1" stroke-width="2.5" stroke-dasharray="0.1 5"/>
     </g>
+    <g id="canes"></g>
     <g id="baubles"></g>
-    <g id="lights" filter="url(#glow)"></g>
+    <g id="lights"></g>
+    <g id="bulbs"></g>
+    <g id="bells"></g>
     <polygon points="150,18 154.7,33.5 171,33.8 157.6,42.5 162.8,57.2 150,48 137.2,57.2 142.4,42.5 129,33.8 145.3,33.5"
              fill="url(#gStar)" stroke="#fff3c0" stroke-width="1" filter="url(#glow)"/>
+    <g id="starfx" fill="#fff6cc"></g>
     <g>
       <rect x="62" y="312" width="52" height="38" rx="3" fill="#d1323b"/><rect x="62" y="312" width="52" height="8" fill="#000" opacity=".12"/>
       <rect x="84" y="312" width="8" height="38" fill="#f2c14e"/>
@@ -522,22 +715,78 @@
 
   <section id="traditions">
     <h2 class="reveal">Truyền thống Giáng Sinh</h2>
-    <div class="grid">
-      <div class="card reveal"><div class="ico">🎄</div><h3>Cây thông Noel</h3><p>Cây thông xanh quanh năm tượng trưng cho sự sống bền bỉ, được trang trí bằng đèn, quả châu và ngôi sao trên đỉnh.</p></div>
-      <div class="card reveal"><div class="ico">🎅</div><h3>Ông già Noel</h3><p>Lấy cảm hứng từ Thánh Nicholas – vị giám mục nổi tiếng hào phóng, hay lặng lẽ tặng quà cho trẻ em nghèo.</p></div>
-      <div class="card reveal"><div class="ico">⛪</div><h3>Đêm 24/12</h3><p>Ở Việt Nam, đêm Giáng Sinh là dịp mọi người dạo phố, ngắm hang đá và những nhà thờ được trang hoàng rực rỡ.</p></div>
-      <div class="card reveal"><div class="ico">🎁</div><h3>Trao quà</h3><p>Tặng quà cho người thân là cách gửi gắm yêu thương – món quà nhỏ nhưng chân thành luôn đáng giá nhất.</p></div>
-      <div class="card reveal"><div class="ico">🧦</div><h3>Treo tất</h3><p>Trẻ em treo tất bên lò sưởi hoặc đầu giường, mong sáng hôm sau sẽ có quà bất ngờ bên trong.</p></div>
-      <div class="card reveal"><div class="ico">🍰</div><h3>Bánh khúc cây</h3><p>Bûche de Noël – chiếc bánh hình khúc gỗ đến từ Pháp, đã trở thành món quen thuộc mùa Noel ở Việt Nam.</p></div>
+    <p class="sub reveal">Những tấm thiệp nhỏ treo trên dây đèn, chạm vào để lật xem nhé</p>
+    <div class="tline" id="tline">
+      <button type="button" class="tc tc-tree" style="--c1:#1f7a4d;--c2:#0f4a2e;--i:0" aria-pressed="false" aria-label="Cây thông Noel: chạm để lật xem">
+        <span class="tc-pin" aria-hidden="true"></span>
+        <span class="tc-in">
+          <span class="tc-f"><span class="tc-glare" aria-hidden="true"></span><span class="tc-ico" aria-hidden="true">🎄</span><span class="tc-t">Cây thông Noel</span><span class="tc-hint">Chạm để lật ✨</span></span>
+          <span class="tc-b"><span class="tc-bt">🎄 Cây thông Noel</span><span class="tc-p">Cây thông xanh quanh năm tượng trưng cho sự sống bền bỉ, được trang trí bằng đèn, quả châu và ngôi sao trên đỉnh.</span><span class="tc-fact"><b>💡 Bạn có biết?</b>Tục trang trí cây thông trong nhà bắt đầu từ nước Đức, rồi lan ra khắp thế giới.</span></span>
+        </span>
+      </button>
+      <button type="button" class="tc tc-santa" style="--c1:#d1323b;--c2:#8e1a20;--i:1" aria-pressed="false" aria-label="Ông già Noel: chạm để lật xem">
+        <span class="tc-pin" aria-hidden="true"></span>
+        <span class="tc-in">
+          <span class="tc-f"><span class="tc-glare" aria-hidden="true"></span><span class="tc-ico" aria-hidden="true">🎅</span><span class="tc-t">Ông già Noel</span><span class="tc-hint">Chạm để lật ✨</span></span>
+          <span class="tc-b"><span class="tc-bt">🎅 Ông già Noel</span><span class="tc-p">Lấy cảm hứng từ Thánh Nicholas – vị giám mục nổi tiếng hào phóng, hay lặng lẽ tặng quà cho trẻ em nghèo.</span><span class="tc-fact"><b>💡 Bạn có biết?</b>Hình ảnh ông già áo đỏ, râu trắng, cưỡi xe tuần lộc mà ta quen ngày nay phổ biến từ tranh minh hoạ thế kỷ 19–20.</span></span>
+        </span>
+      </button>
+      <button type="button" class="tc tc-church" style="--c1:#24406b;--c2:#11223f;--i:2" aria-pressed="false" aria-label="Đêm 24/12: chạm để lật xem">
+        <span class="tc-pin" aria-hidden="true"></span>
+        <span class="tc-in">
+          <span class="tc-f"><span class="tc-glare" aria-hidden="true"></span><span class="tc-ico" aria-hidden="true">⛪</span><span class="tc-t">Đêm 24/12</span><span class="tc-hint">Chạm để lật ✨</span></span>
+          <span class="tc-b"><span class="tc-bt">⛪ Đêm 24/12</span><span class="tc-p">Ở Việt Nam, đêm Giáng Sinh là dịp mọi người dạo phố, ngắm hang đá và những nhà thờ được trang hoàng rực rỡ.</span><span class="tc-fact"><b>💡 Bạn có biết?</b>Nhà thờ Lớn Hà Nội và Nhà thờ Đức Bà Sài Gòn luôn là hai điểm hẹn đông vui nhất mỗi đêm Noel.</span></span>
+        </span>
+      </button>
+      <button type="button" class="tc tc-gift" style="--c1:#c48a1d;--c2:#7d5810;--i:3" aria-pressed="false" aria-label="Trao quà: chạm để lật xem">
+        <span class="tc-pin" aria-hidden="true"></span>
+        <span class="tc-in">
+          <span class="tc-f"><span class="tc-glare" aria-hidden="true"></span><span class="tc-ico" aria-hidden="true">🎁</span><span class="tc-t">Trao quà</span><span class="tc-hint">Chạm để lật ✨</span></span>
+          <span class="tc-b"><span class="tc-bt">🎁 Trao quà</span><span class="tc-p">Tặng quà cho người thân là cách gửi gắm yêu thương – món quà nhỏ nhưng chân thành luôn đáng giá nhất.</span><span class="tc-fact"><b>💡 Bạn có biết?</b>Ở nhiều nước, quà được mở vào sáng 25/12; có nơi lại mở ngay sau bữa tối đêm 24.</span></span>
+        </span>
+      </button>
+      <button type="button" class="tc tc-sock" style="--c1:#8e1a4a;--c2:#55102c;--i:4" aria-pressed="false" aria-label="Treo tất: chạm để lật xem">
+        <span class="tc-pin" aria-hidden="true"></span>
+        <span class="tc-in">
+          <span class="tc-f"><span class="tc-glare" aria-hidden="true"></span><span class="tc-ico" aria-hidden="true">🧦</span><span class="tc-t">Treo tất</span><span class="tc-hint">Chạm để lật ✨</span></span>
+          <span class="tc-b"><span class="tc-bt">🧦 Treo tất</span><span class="tc-p">Trẻ em treo tất bên lò sưởi hoặc đầu giường, mong sáng hôm sau sẽ có quà bất ngờ bên trong.</span><span class="tc-fact"><b>💡 Bạn có biết?</b>Truyền thuyết kể Thánh Nicholas thả đồng vàng qua ống khói, rơi đúng vào chiếc tất đang phơi bên lò sưởi.</span></span>
+        </span>
+      </button>
+      <button type="button" class="tc tc-cake" style="--c1:#7a4a2a;--c2:#4a2a16;--i:5" aria-pressed="false" aria-label="Bánh khúc cây: chạm để lật xem">
+        <span class="tc-pin" aria-hidden="true"></span>
+        <span class="tc-in">
+          <span class="tc-f"><span class="tc-glare" aria-hidden="true"></span><span class="tc-ico" aria-hidden="true">🍰</span><span class="tc-t">Bánh khúc cây</span><span class="tc-hint">Chạm để lật ✨</span></span>
+          <span class="tc-b"><span class="tc-bt">🍰 Bánh khúc cây</span><span class="tc-p">Bûche de Noël – chiếc bánh hình khúc gỗ đến từ Pháp, đã trở thành món quen thuộc mùa Noel ở Việt Nam.</span><span class="tc-fact"><b>💡 Bạn có biết?</b>Chiếc bánh mô phỏng khúc gỗ lớn được đốt trong lò sưởi đêm Giáng Sinh theo phong tục xưa ở châu Âu.</span></span>
+        </span>
+      </button>
     </div>
   </section>
 
   <section id="wishes" class="reveal">
     <h2>Lời chúc ngẫu nhiên</h2>
-    <div class="wish-box">
-      <p id="wish">Bấm nút để nhận một lời chúc 🎁</p>
-      <button id="newWish">✨ Lời chúc khác</button>
-      <button class="alt" id="copyWish">Sao chép</button>
+    <p class="sub">Một tấm bưu thiếp vừa gửi tới từ Bắc Cực ✉️</p>
+    <div class="pc-wrap">
+      <div class="pc" id="pc" title="Bấm để đổi lời chúc">
+        <div class="pc-in">
+          <div class="pc-l">
+            <span class="pc-tag" id="pcTag">Lời chúc số 1</span>
+            <p id="wish" aria-live="polite">Giáng Sinh an lành nhé! 🎄</p>
+            <p class="pc-sign">Ông già Noel</p>
+          </div>
+          <div class="pc-r" aria-hidden="true">
+            <div class="pc-stamp"><i>🎄<small>NOEL</small></i></div>
+            <div class="pc-mark">BẮC CỰC<br>25 · 12</div>
+            <div class="pc-to"><span>Gửi: <b>bạn thân mến</b></span><span>Từ: <b>Bắc Cực</b></span><span></span></div>
+          </div>
+          <svg class="pc-holly" viewBox="0 0 80 60" aria-hidden="true"><path d="M8 40 Q22 18 40 30 Q30 34 34 44 Q24 38 8 40Z" fill="#1f7a4d"/><path d="M30 46 Q46 22 66 34 Q54 38 58 50 Q46 42 30 46Z" fill="#2a9461"/><circle cx="34" cy="40" r="5" fill="#d1323b"/><circle cx="42" cy="44" r="5" fill="#b0262e"/><circle cx="38" cy="34" r="4.5" fill="#e2434c"/></svg>
+        </div>
+      </div>
+      <div class="pc-dots" id="pcDots" aria-hidden="true"></div>
+      <div class="pc-act">
+        <button id="newWish">🎲 Lời chúc khác</button>
+        <button class="alt" id="copyWish">📋 Sao chép</button>
+        <button class="gold" id="useWish">✉️ Dùng cho thiệp</button>
+      </div>
     </div>
   </section>
 
@@ -609,7 +858,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* =========================================================
-   1. NHẠC NỀN — dùng file music.mp3 nếu có, không có thì tự chơi
+   1. NHẠC NỀN — dùng file music.m4a (nén từ bản mp3 gốc) nếu có, không có thì tự chơi
       giai điệu Jingle Bells (bài hát dân gian, không bản quyền)
    ========================================================= */
 const synth=(()=>{
@@ -642,7 +891,7 @@ const synth=(()=>{
     stop(){if(!playing)return;playing=false;clearTimeout(timer);const m=master;m.gain.setTargetAtTime(0,ctx.currentTime,.08);setTimeout(()=>m.disconnect(),600)}
   };
 })();
-const bgm=new Audio('music.mp3');bgm.loop=true;bgm.volume=.55;bgm.preload='auto';
+const bgm=new Audio('music.m4a');bgm.loop=true;bgm.volume=.55;bgm.preload='auto';
 let useSynth=false,musicOn=false;
 bgm.addEventListener('error',()=>{useSynth=true;if(musicOn)synth.start()});
 function musicUI(){window.Site&&Site.setMusic(musicOn)}            // nút nhạc dùng chung (assets/site.js)
@@ -687,10 +936,68 @@ buildGarland();
 (function(){
   const baubles=[[125,118,6,'Red'],[172,112,6,'Gold'],[100,190,8,'Blue'],[140,178,7,'Gold'],[185,190,8,'Red'],[160,150,6,'Silver'],[80,275,9,'Gold'],
     [125,262,8,'Red'],[175,270,9,'Blue'],[225,275,8,'Silver'],[110,225,7,'Silver'],[200,228,7,'Gold'],[150,240,8,'Red']];
-  $('baubles').innerHTML=baubles.map(([x,y,r,c])=>`<rect x="${x-2}" y="${y-r-3}" width="4" height="4" rx="1" fill="#c9a23a"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#b${c})"/>`).join('');
-  const lights=[[140,80],[160,95],[120,125],[185,125],[110,160],[150,165],[195,170],[85,200],[215,200],[130,205],[170,212],[70,280],[100,245],[150,282],[200,250],[235,285],[180,240],[60,290]];
+  // quả châu treo bằng dây ngắn, đung đưa quanh móc; có vệt sáng loé lên
+  $('baubles').innerHTML=baubles.map(([x,y,r,c],i)=>{const hy=y-r-9;return `<g class="bb" style="transform-origin:${x}px ${hy}px;--t:${rand(2.4,3.8).toFixed(2)}s;--d:-${rand(0,3).toFixed(2)}s">`+
+    `<line x1="${x}" y1="${hy}" x2="${x}" y2="${y-r-2}" stroke="#c9a23a" stroke-width=".8"/><rect x="${x-2}" y="${y-r-3}" width="4" height="4" rx="1" fill="#c9a23a"/>`+
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#b${c})"/><ellipse class="shine" cx="${x-r*.35}" cy="${y-r*.4}" rx="${(r*.28).toFixed(1)}" ry="${(r*.5).toFixed(1)}" fill="#fff" transform="rotate(35 ${x-r*.35} ${y-r*.4})" style="--d:${rand(0,3).toFixed(2)}s"/></g>`}).join('');
+  // dây đèn màu chạy đuổi theo 3 vòng hoa
+  const BC=['#ff5c66','#ffd45c','#6dffa8','#6cc8ff','#ff9de2','#ffffff'];let bh='',k=0;
+  [...$('wires').querySelectorAll('path')].slice(0,3).forEach((p,row)=>{const L=p.getTotalLength(),n=[9,12,16][row];
+    for(let i=0;i<n;i++){const pt=p.getPointAtLength(L*(i+.5)/n);const bx=pt.x.toFixed(1),by=(pt.y+2).toFixed(1),bc=BC[k%BC.length];bh+=`<g class="bulb" style="--dl:${(-(i/n)*2.4).toFixed(2)}s"><circle cx="${bx}" cy="${by}" r="6.5" fill="${bc}" opacity=".3"/><circle cx="${bx}" cy="${by}" r="2.9" fill="${bc}"/></g>`;k++}});
+  $('bulbs').innerHTML=bh;
+  // kẹo gậy
+  $('canes').innerHTML=[[118,222,-12],[196,150,14],[226,262,10]].map(([x,y,r])=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 14 V0 a4 4 0 0 1 8 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M0 14 V0 a4 4 0 0 1 8 0" fill="none" stroke="#d1323b" stroke-width="3" stroke-linecap="round" stroke-dasharray="2.2 2.2"/></g>`).join('');
+  // chuông vàng hai bên tầng giữa
+  $('bells').innerHTML=[[78,214],[222,214]].map(([x,y])=>`<g class="bell"><line x1="${x}" y1="${y-6}" x2="${x}" y2="${y}" stroke="#d1323b" stroke-width="1.4"/><path d="M${x-6} ${y+12} Q${x-6} ${y} ${x} ${y} Q${x+6} ${y} ${x+6} ${y+12} Z" fill="url(#bGold)"/><circle cx="${x}" cy="${y+13}" r="1.8" fill="#7d5810"/><path d="M${x-4} ${y-3} q4 -4 8 0" stroke="#d1323b" stroke-width="2" fill="none"/></g>`).join('');
+  // lấp lánh quanh ngôi sao + vài tia sáng rơi xuống
+  const star4=(x,y,s)=>`M${x} ${y-s} L${x+s*.22} ${y-s*.22} L${x+s} ${y} L${x+s*.22} ${y+s*.22} L${x} ${y+s} L${x-s*.22} ${y+s*.22} L${x-s} ${y} L${x-s*.22} ${y-s*.22} Z`;
+  $('starfx').innerHTML=[[126,22,5],[176,26,4],[132,60,3.5],[170,56,4.5],[150,4,3.5]].map(([x,y,r],i)=>`<path class="tw4" d="${star4(x,y,r)}" style="--d:${(i*.45).toFixed(2)}s"/>`).join('')+
+    [[-30,0],[24,.9],[-8,1.8],[36,2.7]].map(([dx,d])=>`<circle class="fall" cx="150" cy="40" r="1.6" style="--x:${dx}px;--d:${d}s"/>`).join('');
+  const lights=[[140,80],[120,125],[185,125],[150,165],[85,200],[215,200],[100,245],[200,250],[180,240]];
   const cols=['#ff5c66','#ffd45c','#6dffa8','#6cc8ff','#ffffff','#ff9de2'];
-  $('lights').innerHTML=lights.map(([x,y],i)=>`<circle class="lt" cx="${x}" cy="${y}" r="3.2" fill="${cols[i%cols.length]}" style="animation-delay:${rand(0,1.8).toFixed(2)}s;animation-duration:${rand(1.2,2.4).toFixed(2)}s"/>`).join('');
+  // quầng sáng giả (vòng tròn mờ phía sau) thay cho bộ lọc phát sáng: nhìn giống mà nhẹ máy hơn nhiều
+  $('lights').innerHTML=lights.map(([x,y],i)=>`<g class="lt" style="animation-delay:${rand(0,1.8).toFixed(2)}s;animation-duration:${rand(1.2,2.4).toFixed(2)}s"><circle cx="${x}" cy="${y}" r="7.5" fill="${cols[i%cols.length]}" opacity=".28"/><circle cx="${x}" cy="${y}" r="3.2" fill="${cols[i%cols.length]}"/><circle cx="${x-1}" cy="${y-1}" r="1.1" fill="#fff" opacity=".8"/></g>`).join('');
+})();
+
+/* ---------- Chạm cây: rung, đèn chạy sóng, chuông leng keng; chạm quả châu: lắc mạnh ---------- */
+(function(){
+  const tree=document.querySelector('svg.tree');let ac=null;
+  function bell(f,t,v){if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ac=new AC()}if(ac.state==='suspended')ac.resume();
+    const now=ac.currentTime+(t||0);[1,2.76,5.4].forEach((m,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;
+      g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime((v||.12)/(i+1),now+.005);g.gain.exponentialRampToValueAtTime(.0005,now+1.4/(i+1));
+      o.connect(g).connect(ac.destination);o.start(now);o.stop(now+1.5)})}
+  tree.addEventListener('click',e=>{
+    const bb=e.target.closest('.bb');
+    if(bb){bb.classList.remove('ring');void bb.getBBox();bb.classList.add('ring');setTimeout(()=>bb.classList.remove('ring'),950);bell([1318.5,1568,1760,2093][(Math.random()*4)|0],0,.1);return}
+    tree.classList.remove('jolt','wave');void tree.getBoundingClientRect();tree.classList.add('jolt','wave');
+    setTimeout(()=>tree.classList.remove('jolt'),850);setTimeout(()=>tree.classList.remove('wave'),2200);
+    [1568,1318.5,1568,2093].forEach((f,i)=>bell(f,i*.12,.09));
+  });
+})();
+
+/* ---------- Truyền thống: thiệp treo rơi xuống, nghiêng theo chuột, chạm để lật ---------- */
+(function(){
+  const line=$('tline'),cards=[...line.querySelectorAll('.tc')];
+  new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){line.classList.add('in');o.disconnect()}},{threshold:.12}).observe(line);
+  const fine=matchMedia('(hover: hover) and (pointer: fine)').matches;
+  cards.forEach(c=>{
+    const inn=c.querySelector('.tc-in');
+    if(fine&&!reduce){
+      c.addEventListener('pointermove',e=>{if(c.classList.contains('flip'))return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+        inn.style.setProperty('--ry',((x-.5)*18).toFixed(1)+'deg');inn.style.setProperty('--rx',((.5-y)*14).toFixed(1)+'deg');
+        c.style.setProperty('--gx',(x*100).toFixed(0)+'%');c.style.setProperty('--gy',(y*100).toFixed(0)+'%')});
+      c.addEventListener('pointerleave',()=>{inn.style.removeProperty('--ry');inn.style.removeProperty('--rx')});
+    }
+    c.addEventListener('click',()=>{
+      const on=!c.classList.contains('flip');inn.style.removeProperty('--ry');inn.style.removeProperty('--rx');
+      c.classList.toggle('flip',on);c.setAttribute('aria-pressed',on);
+      if(on&&!reduce){const r=c.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.4;
+        for(let i=0;i<12;i++){const sp=document.createElement('span');sp.className='tc-spark';sp.textContent=['✨','❄️','⭐'][i%3];document.body.appendChild(sp);
+          const a=Math.random()*Math.PI*2,d=50+Math.random()*80;
+          sp.animate([{transform:`translate(${cx-8}px,${cy-8}px) scale(.4)`,opacity:1},{transform:`translate(${cx-8+Math.cos(a)*d}px,${cy-8+Math.sin(a)*d}px) scale(1) rotate(${(Math.random()*180)|0}deg)`,opacity:0}],
+            {duration:800+Math.random()*400,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>sp.remove()}}
+    });
+  });
 })();
 
 /* ---------- Village ---------- */
@@ -780,7 +1087,7 @@ addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{
 /* Tạm dừng animation CSS của các phần đang nằm ngoài màn hình */
 if('IntersectionObserver' in window){
   const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)),{rootMargin:'100px'});
-  document.querySelectorAll('header.hero,.fp-wrap,.preview,#garland,.countdown').forEach(el=>io.observe(el));
+  document.querySelectorAll('header.hero,.fp-wrap,.preview,#garland,.countdown,.tline,.pc-wrap').forEach(el=>io.observe(el));
 }
 /* Tab bị ẩn thì trình duyệt tự dừng requestAnimationFrame; khi quay lại, đặt lại mốc thời gian để tuyết không "nhảy" */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)last=performance.now()});
@@ -858,6 +1165,8 @@ function writeTitle(){
    ========================================================= */
 const params=new URLSearchParams(location.search);
 document.body.classList.add('locked');
+// lấp lánh bay nhẹ quanh màn mở quà
+$('introSp').innerHTML=Array.from({length:22},()=>`<i style="left:${rand(5,95).toFixed(1)}%;top:${rand(10,90).toFixed(1)}%;--t:${rand(2.4,4.6).toFixed(1)}s;--d:-${rand(0,4).toFixed(1)}s"></i>`).join('');
 $('gift').addEventListener('click',()=>{
   const g=$('gift');if(g.classList.contains('open'))return;
   g.classList.add('open');startMusic();
@@ -954,8 +1263,17 @@ const wishes=[
   'Noel đến rồi, chúc bạn bớt deadline, thêm quà và thật nhiều niềm vui 🎁'
 ];
 let lastW=-1;
-$('newWish').onclick=()=>{let i;do{i=Math.floor(Math.random()*wishes.length)}while(i===lastW);lastW=i;
-  const el=$('wish');el.style.opacity=0;setTimeout(()=>{el.textContent=wishes[i];el.style.opacity=1},250)};
+const pcDots=$('pcDots');wishes.forEach(()=>pcDots.appendChild(document.createElement('i')));
+function showWish(i){lastW=i;$('wish').textContent=wishes[i];$('pcTag').textContent=`Lời chúc số ${i+1}/${wishes.length}`;
+  [...pcDots.children].forEach((d,k)=>d.classList.toggle('on',k===i))}
+function nextWish(){let i;do{i=Math.floor(Math.random()*wishes.length)}while(i===lastW);
+  const pc=$('pc');if(reduce){showWish(i);return}
+  pc.classList.add('flip-out');setTimeout(()=>{showWish(i);pc.classList.remove('flip-out');pc.classList.add('flip-in');void pc.offsetWidth;pc.classList.remove('flip-in')},300)}
+$('newWish').onclick=nextWish;$('pc').onclick=nextWish;
+// vào trang là có sẵn một lời chúc ngẫu nhiên (không cần bấm nút)
+showWish(Math.floor(Math.random()*wishes.length));
+$('useWish').onclick=()=>{$('msg').value=wishes[lastW];$('msg').dispatchEvent(new Event('input'));
+  $('card').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});toast('Đã chép lời chúc vào thiệp, thêm tên người nhận nhé ✉️')};
 $('copyWish').onclick=()=>copy($('wish').textContent,'Đã sao chép lời chúc!');
 
 /* ---------- Card maker ---------- */

@@ -12,7 +12,7 @@ Website tĩnh về Giáng Sinh, chỉ gồm 1 file `index.html`.
 - 💌 Tạo thiệp: xem trước, **tải ảnh PNG** (trên điện thoại sẽ mở bảng chia sẻ Zalo/Messenger), hoặc tạo link chia sẻ
 
 ## Nhạc nền
-- Đặt một file tên **`music.mp3`** cùng thư mục với `index.html` → trang sẽ phát file đó.
+- Đặt một file tên **`music.m4a`** cùng thư mục với `index.html` → trang sẽ phát file đó (nén AAC 96 kbps cho nhẹ, khoảng 1,7 MB).
 - Nếu không có file, trang tự chơi giai điệu *Jingle Bells* (bài dân gian, không vướng bản quyền) bằng âm thanh tổng hợp.
 - Nguồn nhạc miễn phí: Pixabay Music, YouTube Audio Library, Free Music Archive (chọn bài có giấy phép CC0 hoặc cho phép dùng tự do).
 - Nên chọn file nhỏ (dưới 3–5 MB) để trang tải nhanh.
@@ -38,6 +38,6 @@ Website tĩnh về Giáng Sinh, chỉ gồm 1 file `index.html`.
 - Link thiệp: `?to=...&msg=...&from=...&theme=red|green|night|snow&font=dancing|vibes|playfair`
 
 ## Bản quyền nhạc
-`music.mp3`: "Jingle Bells (Calm)" – Kevin MacLeod (incompetech.com)
+`music.m4a`: "Jingle Bells (Calm)" – Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 3.0 — https://creativecommons.org/licenses/by/3.0/
 Nguồn: https://commons.wikimedia.org/wiki/File:Jingle_Bells_(Calm)_(ISRC_USUAN1100188).mp3

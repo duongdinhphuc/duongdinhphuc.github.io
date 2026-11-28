@@ -88,6 +88,78 @@ service cloud.firestore {
         && request.resource.data.ts == request.time;
       allow read, update, delete: if false;
     }
+
+    // ---------- Trang Tết: cây điều ước ----------
+    function wishDay() { return /databases/$(db)/documents/tet2027_wishday/$(dailyId()); }
+    function wishDoc(id) { return /databases/$(db)/documents/tet2027_wishes/$(id); }
+    function heartDoc(w) { return /databases/$(db)/documents/tet2027_hearts/$(w + '_' + request.auth.uid); }
+
+    // Điều ước: ai cũng xem được; ước thầm thì text để trống (nội dung nằm ở tet2027_secret)
+    match /tet2027_wishes/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid','name','text','topic','secret','ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.topic in ['health','love','work','study','family','wealth']
+        && request.resource.data.secret is bool
+        && request.resource.data.text is string
+        && ((request.resource.data.secret == true && request.resource.data.text.size() == 0)
+            || (request.resource.data.secret == false && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 150))
+        && request.resource.data.ts == request.time
+        && getAfter(wishDay()).data.last == id
+        && getAfter(wishDay()).data.n <= 3;
+      // chỉ được cộng/trừ đúng 1 vào số tim (h), và phải tạo/xoá tim của mình cùng lúc
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['h'])
+        && ((request.resource.data.h == resource.data.get('h', 0) + 1 && !exists(heartDoc(id)) && existsAfter(heartDoc(id)))
+            || (request.resource.data.h == resource.data.get('h', 0) - 1 && exists(heartDoc(id)) && !existsAfter(heartDoc(id))));
+      allow delete: if false;
+    }
+    // Đếm số điều ước mỗi người mỗi ngày (tối đa 3), ghi cùng lúc với điều ước
+    match /tet2027_wishday/{did} {
+      allow get: if request.auth != null && did == dailyId();
+      allow create: if request.auth != null && did == dailyId()
+        && request.resource.data.keys().hasOnly(['n','last'])
+        && request.resource.data.n == 1
+        && !exists(wishDoc(request.resource.data.last))
+        && existsAfter(wishDoc(request.resource.data.last));
+      allow update: if request.auth != null && did == dailyId()
+        && request.resource.data.keys().hasOnly(['n','last'])
+        && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.n <= 3
+        && !exists(wishDoc(request.resource.data.last))
+        && existsAfter(wishDoc(request.resource.data.last));
+      allow list, delete: if false;
+    }
+    // Nội dung ước thầm: chỉ chính người ước đọc được
+    match /tet2027_secret/{id} {
+      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid','text'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 150
+        && !exists(wishDoc(id))
+        && getAfter(wishDoc(id)).data.secret == true
+        && getAfter(wishDoc(id)).data.uid == request.auth.uid;
+      allow list, update, delete: if false;
+    }
+    // "Mình cũng ước vậy": mỗi người 1 tim cho mỗi điều ước, bỏ tim được; luôn đi kèm cộng/trừ số tim trên điều ước
+    match /tet2027_hearts/{hid} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['w','u'])
+        && request.resource.data.w is string
+        && request.resource.data.u == request.auth.uid
+        && hid == request.resource.data.w + '_' + request.auth.uid
+        && exists(wishDoc(request.resource.data.w))
+        && getAfter(wishDoc(request.resource.data.w)).data.get('h', 0) == get(wishDoc(request.resource.data.w)).data.get('h', 0) + 1;
+      allow delete: if request.auth != null
+        && hid == resource.data.w + '_' + request.auth.uid
+        && getAfter(wishDoc(resource.data.w)).data.get('h', 0) == get(wishDoc(resource.data.w)).data.get('h', 0) - 1;
+      allow update: if false;
+    }
   }
 }
 ```
@@ -102,7 +174,18 @@ Firestore → **Data** → **+ Start collection**:
   - Field `title` (string): tên giải, ví dụ `Lì xì 100.000đ`
   - Field `note` (string, không bắt buộc): lời nhắn, ví dụ `Nhắn mình qua Zalo để nhận nhé!`
 
-## 4. Xem ai trúng giải
+## 4. Cây điều ước
+
+Không cần tạo gì thêm: luật ở bước 2 đã gồm cây điều ước. Khi có người treo điều ước, Firebase tự tạo các collection:
+
+- `tet2027_wishes`: các điều ước (tên, nội dung, chủ đề, ước thầm hay không).
+- `tet2027_secret`: nội dung ước thầm, chỉ người ước đọc được.
+- `tet2027_hearts`: các lượt "Mình cũng ước vậy". Số tim của mỗi điều ước được lưu sẵn ở trường `h` của điều ước, để trang không phải đọc từng lượt tim.
+- `tet2027_wishday`: đếm số điều ước mỗi người mỗi ngày (tối đa 3).
+
+**Gỡ điều ước không phù hợp:** Firestore → Data → `tet2027_wishes` → chọn document → ⋮ → **Delete document**. Nếu là ước thầm thì xoá luôn document cùng mã trong `tet2027_secret`.
+
+## 5. Xem ai trúng giải
 
 Firestore → **Data**:
 - `tet2027_winners`: mỗi document là một bao giải đã có người trúng, gồm `name`, `contact`, `ts`.

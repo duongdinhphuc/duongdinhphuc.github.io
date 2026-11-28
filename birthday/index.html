@@ -9,12 +9,12 @@
 <meta property="og:url" content="https://duongdinhphuc.github.io/birthday/">
 <meta property="og:title" content="Sinh nhật 05/12 🎂">
 <meta property="og:description" content="Ghé thổi nến và gửi lời chúc cho mình nhé 🕯️">
-<meta property="og:image" content="https://duongdinhphuc.github.io/birthday/og-image.png">
+<meta property="og:image" content="https://duongdinhphuc.github.io/birthday/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://duongdinhphuc.github.io/birthday/og-image.png">
+<meta name="twitter:image" content="https://duongdinhphuc.github.io/birthday/og-image.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎂</text></svg>">
 <script src="../assets/theme-init.js?v=5"></script>
 <link rel="stylesheet" href="../assets/site.css?v=5">
@@ -181,6 +181,8 @@
   #fx{position:fixed;inset:0;pointer-events:none;z-index:45}
   footer{text-align:center;color:var(--muted);font-size:var(--fs-label);margin-top:40px}
   [hidden]{display:none!important}
+  /* phần đã cuộn ra ngoài màn hình: tạm dừng animation (ngọn nến lung linh rất nhanh, tốn máy) */
+  .off,.off *{animation-play-state:paused!important}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}.bl{display:none}.flame i{animation:none}}
 </style>
 </head>
@@ -304,6 +306,7 @@ const viewing=true;
 (function(){if(reduce)return;const cols=['#ff7eb3','#ffd166','#8a5cf6','#7ad7f0','#8ef0b5','#ff9a6b'];let h='';
   for(let i=0;i<(innerWidth<600?7:12);i++)h+=`<i class="bl" style="left:${(Math.random()*96).toFixed(1)}%;--w:${(28+Math.random()*26)|0}px;--c:${cols[i%cols.length]};--t:${(16+Math.random()*14).toFixed(1)}s;--d:-${(Math.random()*28).toFixed(1)}s"></i>`;
   $('balloons').innerHTML=h})();
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)),{rootMargin:'100px'});io.observe($('stage'))}
 
 /* ---------- Ngày, tuổi, đếm ngược ---------- */
 const today=new Date();today.setHours(0,0,0,0);
