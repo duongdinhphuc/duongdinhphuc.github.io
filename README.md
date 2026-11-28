@@ -33,3 +33,7 @@ Khi sửa file trong `assets/`, tăng số `?v=` ở các thẻ `<link>`/`<scrip
 - `dreamer.m4a` (ban đêm): "Dreamer" – Kevin MacLeod (incompetech.com)
 
 Licensed under Creative Commons: By Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+## Nhạc trang Tết (`tet-dev/music.m4a`)
+
+"Tết Nguyên Đán Việt Nam (EDM)" – VPRODMUSIC_Asia_BGM, Pixabay (https://pixabay.com/users/vprodmusic_asia_bgm/). Pixabay Content License, nén lại sang AAC 112 kbps.

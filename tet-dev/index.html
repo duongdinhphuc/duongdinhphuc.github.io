@@ -370,7 +370,7 @@
       <p>Tạo bao lì xì kèm lời chúc, gửi link cho người thân. Người nhận chọn một trong những bao úp để xem mình được bao nhiêu.</p>
       <div class="mk">
         <div class="row">
-          <div><label for="lxTo">Gửi tới</label><input id="lxTo" maxlength="40" placeholder="Ví dụ: Bà nội, Mẹ, Linh"></div>
+          <div><label for="lxTo">Gửi tới</label><input id="lxTo" maxlength="40" placeholder="Ông bà, Bố mẹ"></div>
           <div><label for="lxFrom">Từ</label><input id="lxFrom" maxlength="40" placeholder="Tên của bạn"></div>
         </div>
         <label>Gợi ý lời chúc</label>
@@ -837,25 +837,16 @@ function pluck(f,t,v,dest,dur=1.4){const o=ac.createOscillator(),o2=ac.createOsc
 function chime(){if(!ac)return;const t=ac.currentTime;[1318.5,1568,1760,2093].forEach((f,i)=>pluck(f,t+i*.07,.08,ac.destination,.9))}
 function tada(){if(!ac)return;const t=ac.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>pluck(f,t+i*.09,.12,ac.destination,1.6))}
 
+/* Nhạc nền: "Tết Nguyên Đán Việt Nam (EDM)" – VPRODMUSIC_Asia_BGM (Pixabay, Pixabay Content License).
+   Chạy qua Web Audio (dùng chung ac với tiếng hiệu ứng) để to/nhỏ dần được cả trên iPhone; chỉ tải khi bật nhạc. */
 const music=(function(){
-  let master=null,delay=null,timer=0,nextT=0,step=0,on=false;
-  const SC=[0,2,4,7,9],BASE=261.63,note=(deg,oct=0)=>BASE*Math.pow(2,(SC[((deg%5)+5)%5]+12*(Math.floor(deg/5)+oct))/12);
-  let deg=5;
-  function setup(){ensureAudio();master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
-    delay=ac.createDelay(1);delay.delayTime.value=.36;const fb=ac.createGain();fb.gain.value=.32;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;
-    const wet=ac.createGain();wet.gain.value=.4;delay.connect(lp).connect(fb).connect(delay);lp.connect(wet).connect(master)}
-  function sched(){const B=.3;
-    while(nextT<ac.currentTime+.25){
-      const b=step%16;
-      if(b===0){pluck(note(0,-1),nextT,.1,master,3);pluck(note(3,-1),nextT+.02,.06,master,3)}
-      if(b===8)pluck(note(Math.random()<.5?2:4,-1),nextT,.07,master,2.5);
-      if(Math.random()<(b%2?.42:.82)){deg+=[-2,-1,-1,1,1,2][(Math.random()*6)|0];deg=Math.max(2,Math.min(11,deg));
-        const f=note(deg),v=b%4===0?.16:.1;pluck(f,nextT,v,master);const tap=ac.createGain();tap.gain.value=.5;pluck(f,nextT,v*.5,delay);
-        if(Math.random()<.18)pluck(note(deg-2),nextT+.02,v*.6,master)}
-      nextT+=B;step++}}
-  return{start(){if(!master)setup();ensureAudio();on=true;nextT=ac.currentTime+.1;master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(master.gain.value,ac.currentTime);
-      master.gain.linearRampToValueAtTime(.6,ac.currentTime+2);clearInterval(timer);timer=setInterval(sched,90);sched()},
-    stop(){if(!master)return;on=false;clearInterval(timer);master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime(master.gain.value,ac.currentTime);master.gain.linearRampToValueAtTime(0,ac.currentTime+.8)}};
+  const VOL=.5;let el=null,gain=null,on=false,pauseT=0;
+  function setup(){ensureAudio();el=new Audio('music.m4a');el.loop=true;el.preload='none';
+    gain=ac.createGain();gain.gain.value=0;ac.createMediaElementSource(el).connect(gain).connect(ac.destination)}
+  function ramp(to,d){const now=ac.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setValueAtTime(gain.gain.value,now);gain.gain.linearRampToValueAtTime(to,now+d)}
+  document.addEventListener('visibilitychange',()=>{if(!el||!on)return;if(document.hidden)el.pause();else{ensureAudio();el.play().catch(()=>{})}});
+  return{start(){if(!el)setup();ensureAudio();on=true;clearTimeout(pauseT);el.play().catch(()=>{});ramp(VOL,2)},
+    stop(){if(!el)return;on=false;ramp(0,.8);clearTimeout(pauseT);pauseT=setTimeout(()=>{if(!on)el.pause()},1000)}};
 })();
 
 /* =========================================================
