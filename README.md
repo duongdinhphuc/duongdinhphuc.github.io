@@ -24,3 +24,12 @@ Khi sửa file trong `assets/`, tăng số `?v=` ở các thẻ `<link>`/`<scrip
 | Trang | Đường dẫn | Ghi chú |
 |---|---|---|
 | Tết (bản thử) | `/tet-dev/` | Có `noindex`, không có link từ trang chủ. Xong thì chuyển sang `/tet/` và bật ô Tết ở trang chủ. |
+
+## Nhạc trang chủ (`music/`)
+
+Đổi theo ngày/đêm, nén lại sang AAC 96 kbps (`.m4a`) cho nhẹ:
+
+- `easy-lemon.m4a` (ban ngày): "Easy Lemon" – Kevin MacLeod (incompetech.com)
+- `dreamer.m4a` (ban đêm): "Dreamer" – Kevin MacLeod (incompetech.com)
+
+Licensed under Creative Commons: By Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/

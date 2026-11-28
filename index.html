@@ -461,7 +461,42 @@ addEventListener('pageshow',e=>{if(!e.persisted)return;porting=false;
 })();
 
 /* Nút ngày/đêm + nhạc dùng chung (assets/site.js); đổi ngày/đêm thì bầu trời sao đổi màu theo */
-Site.init({home:true,onTheme:()=>window.__skyTheme&&window.__skyTheme()});
+/* =========================================================
+   NHẠC TRANG CHỦ: đổi theo ngày/đêm
+   - Ban ngày: "Easy Lemon" · Ban đêm: "Dreamer" (Kevin MacLeod, incompetech.com, CC BY 4.0)
+   Hai bài chạy qua Web Audio để chỉnh âm lượng được cả trên iPhone; đổi ngày/đêm thì
+   bài này nhỏ dần, bài kia lớn dần trong ~3 giây. File chỉ tải khi người xem bật nhạc.
+   ========================================================= */
+const homeMusic=(function(){
+  const SRC={day:'music/easy-lemon.m4a',night:'music/dreamer.m4a'},VOL=.7,FADE=3;
+  let ac=null,tr={},playing=false,mode='night';
+  const want=()=>document.documentElement.dataset.theme==='light'?'day':'night';
+  function setup(){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    for(const m in SRC){const el=new Audio();el.src=SRC[m];el.loop=true;el.preload='none';el.crossOrigin='anonymous';
+      const g=ac.createGain();g.gain.value=0;ac.createMediaElementSource(el).connect(g).connect(ac.destination);tr[m]={el,g,pauseT:0}}
+  }
+  function ramp(m,to,dur){const g=tr[m].g.gain,now=ac.currentTime;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(to,now+dur)}
+  function fadeIn(m,dur){const t=tr[m];clearTimeout(t.pauseT);t.el.play().catch(()=>{});ramp(m,VOL,dur)}
+  function fadeOut(m,dur){const t=tr[m];ramp(m,0,dur);clearTimeout(t.pauseT);t.pauseT=setTimeout(()=>t.el.pause(),dur*1000+200)}
+  function start(){
+    if(!ac)setup();if(ac.state==='suspended')ac.resume();
+    playing=true;mode=want();fadeIn(mode,2);
+  }
+  function stop(){if(!ac)return;playing=false;for(const m in tr)fadeOut(m,.8)}
+  function setMode(theme){
+    const m=theme==='light'?'day':'night';if(m===mode)return;
+    const prev=mode;mode=m;
+    if(ac&&playing){fadeOut(prev,FADE);fadeIn(m,FADE)}
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(!ac||!playing)return;
+    if(document.hidden){tr[mode].el.pause()}else{ac.resume();tr[mode].el.play().catch(()=>{})}
+  });
+  return{start,stop,setMode,get mode(){return mode},get playing(){return playing}};
+})();
+
+Site.init({home:true,music:homeMusic,onTheme:t=>{window.__skyTheme&&window.__skyTheme();homeMusic.setMode(t)}});
 </script>
 </body>
 </html>
