@@ -51,6 +51,25 @@
   .tpl span{flex:none;width:76px;border-radius:8px;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.16)}
   .tpl svg{display:block;width:100%;height:auto}
   .tpl .x{margin-top:8px}
+  .f select{display:block;width:100%;margin-top:5px;font:400 1rem/1.5 var(--font-body);padding:.65rem .85rem;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);min-width:0}
+  .f select option{color:#222;background:#fff}
+  .tg{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:700;width:max-content;max-width:100%}
+  .tg input{position:absolute;opacity:0;width:1px;height:1px}
+  .tg i{flex:none;position:relative;width:50px;height:28px;border-radius:999px;background:var(--line);transition:background .25s}
+  .tg i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .25s}
+  .tg input:checked+i{background:var(--accent)}.tg input:checked+i::after{transform:translateX(22px)}
+  .tg input:focus-visible+i{outline:3px solid var(--accent);outline-offset:3px}
+  .opt>div{margin-top:16px}
+  .sd{display:flex;gap:8px;margin-bottom:10px}.sd .x{flex:1;padding:.55rem .6rem;font-size:.88rem}.sd .x[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+  .rmd{display:block;margin:-2px 0 14px}.rmd[hidden]{display:none}
+  .scg{margin-bottom:26px}.scg+.scg{padding-top:18px;border-top:1px dashed var(--line)}.dh{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.05rem;margin-bottom:8px}
+  .dcs{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:14px}
+  .dcs button,.dcs label{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;position:relative}
+  .dcs button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--accent)}
+  .dcs button[aria-pressed=true]::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font:800 1rem/1 var(--font-body);color:#fff;text-shadow:0 0 4px #000,0 0 2px #000}
+  .dcs button:focus-visible,.dcs label:focus-within{outline:3px solid var(--accent);outline-offset:4px}
+  .dcs label{display:grid;place-items:center;border-style:dashed;font:700 1.2rem/1 var(--font-body);color:var(--muted)}
+  .dcs label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
   .item{border-left:3px solid var(--accent);padding:2px 0 2px 16px;margin-bottom:22px}
   .item .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:800}
   .x{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:.25rem .8rem;font:700 .8rem var(--font-body);cursor:pointer}
@@ -113,6 +132,7 @@
   }
   @media(max-width:420px){.two.s{grid-template-columns:1fr;gap:0}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  footer small{font-size:.78rem}footer a{color:inherit}
 </style>
 </head>
 <body>
@@ -136,6 +156,22 @@
       <div class="two"><label class="f">Cha chú rể<input id="p0" maxlength="40" placeholder="Ông Nguyễn Văn A"></label><label class="f">Mẹ chú rể<input id="p1" maxlength="40" placeholder="Bà Trần Thị B"></label><label class="f">Cha cô dâu<input id="p2" maxlength="40" placeholder="Ông Lê Văn C"></label><label class="f">Mẹ cô dâu<input id="p3" maxlength="40" placeholder="Bà Phạm Thị D"></label></div>
     </fieldset>
     <fieldset><legend>Lịch lễ cưới</legend><p class="note">Lễ gợi ý sẵn mà bạn chưa điền giờ hoặc địa điểm thì thiệp không hiện.</p><div id="evs"></div><button type="button" class="btn" id="addEv">+ Thêm một lễ</button></fieldset>
+    <fieldset class="opt"><legend>Lịch trình</legend><label class="tg"><input type="checkbox" id="scOn" aria-controls="scBox"><i aria-hidden="true"></i><span>Hiện mục này trên thiệp</span></label>
+      <div id="scBox" hidden><p class="note">Mốc nào chưa có giờ thì không hiện. Thiệp tự xếp theo giờ. Cưới nhiều ngày thì thêm ngày, khách bấm chọn từng ngày để xem.</p>
+        <div id="scs"></div><button type="button" class="btn" id="addSc">+ Thêm ngày</button></div>
+    </fieldset>
+    <fieldset class="opt"><legend>Thông tin cho khách</legend><label class="tg"><input type="checkbox" id="nfOn" aria-controls="nfBox"><i aria-hidden="true"></i><span>Hiện mục này trên thiệp</span></label>
+      <div id="nfBox" hidden><p class="note">Chỗ nào để trống thì không hiện. Ai có link thiệp đều xem được số điện thoại.</p>
+        <p class="cap">Màu trang phục <span id="dcN"></span></p><div class="dcs" id="dcs"></div>
+        <label class="f">Ghi chú trang phục<input id="nfDn" maxlength="80" placeholder="Tông màu ấm, tránh màu trắng"></label>
+        <div class="two"><label class="f">Người liên hệ 1<input id="nfN0" maxlength="30" placeholder="Chú rể"></label><label class="f">Số điện thoại<input id="nfT0" type="tel" inputmode="tel" maxlength="20" placeholder="0912 345 678"><span class="err" hidden></span></label></div>
+        <div class="two"><label class="f">Người liên hệ 2<input id="nfN1" maxlength="30" placeholder="Cô dâu"></label><label class="f">Số điện thoại<input id="nfT1" type="tel" inputmode="tel" maxlength="20" placeholder="0912 345 678"><span class="err" hidden></span></label></div>
+        <label class="f">Dặn dò thêm<textarea id="nfX" maxlength="240" placeholder="Chỗ gửi xe, xe đưa đón, giờ khai tiệc…"></textarea></label></div>
+    </fieldset>
+    <fieldset class="opt"><legend>Mừng cưới (mã QR)</legend><label class="tg"><input type="checkbox" id="gfOn" aria-controls="gfBox"><i aria-hidden="true"></i><span>Hiện mục này trên thiệp</span></label>
+      <div id="gfBox" hidden><p class="note">Điền một hoặc hai tài khoản. Trên thiệp, mục này nằm trong hộp quà, khách chạm mới mở. <b>Ai có link thiệp đều xem được số tài khoản.</b></p><div id="gfs"></div>
+        <p class="note">Trước khi gửi thiệp, bạn quét thử mã trong bản xem trước bằng ứng dụng ngân hàng để chắc chắn đúng tên người nhận.</p></div>
+    </fieldset>
     <fieldset><legend>Lời mời và lời cảm ơn</legend><p class="note">Để trống thì dùng câu có sẵn.</p>
       <label class="f">Lời mời<textarea id="w" maxlength="140" placeholder="tới dự lễ cưới của chúng mình"></textarea></label>
       <label class="f">Lời cảm ơn cuối thiệp<textarea id="c" maxlength="160" placeholder="Sự hiện diện của bạn là niềm vinh hạnh cho gia đình chúng mình."></textarea></label>
@@ -169,12 +205,14 @@
   </form>
   <div class="pv" id="pv"><div class="phone"><iframe id="fr" title="Xem trước thiệp"></iframe></div><p>Xem trước nội dung. Bấm “Mở thử” để xem cả hiệu ứng mở.</p></div>
 </div>
-<footer>© <span id="y"></span> · duongdinhphuc.github.io</footer>
+<footer>© <span id="y"></span> · duongdinhphuc.github.io<br><small>Nhạc: “Canon in D for Two Harps” – <a href="https://incompetech.com" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.vi" target="_blank" rel="noopener">CC BY 4.0</a></small></footer>
 <button type="button" class="btn f2 see" id="see">👀 Xem trước</button>
 <div class="crop" id="crop" role="dialog" aria-modal="true" aria-label="Căn ảnh" hidden><div class="cin"><p>Kéo ảnh để căn, kéo thanh để phóng to</p><div class="cfr" id="cfr"><img id="cim" alt="" draggable="false"></div><input type="range" id="cz" min="1" max="4" step="0.01" aria-label="Phóng to"><div class="acts" style="justify-content:center"><button type="button" class="btn" id="cno">Bỏ qua</button><button type="button" class="btn f2" id="cok">Dùng khung này</button></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="../assets/site.js?v=6"></script>
-<script src="templates.js?v=8"></script>
+<script src="../assets/site.js?v=7"></script>
+<script src="nhac.js?v=3"></script>
+<script src="templates.js?v=17"></script>
+<script src="qr.js?v=1"></script>
 <script src="cloud.js?v=3"></script>
 <script>
 /* mỗi lần vào trang là biểu mẫu trống; bấm Đổi mẫu thì nội dung được giữ. Thiệp đã lưu mở lại từ danh sách hoặc link quản lý. */
@@ -287,29 +325,70 @@ function field(label,type,val,max,ph,on,ds){const l=document.createElement('labe
 function head(txt,del){const h=document.createElement('div');h.className='hd';const s=document.createElement('span');s.textContent=txt;const x=document.createElement('button');x.type='button';x.className='x';x.textContent='Xoá';x.setAttribute('aria-label','Xoá '+txt);x.onclick=del;h.append(s,x);return h}
 const row=(...n)=>{const d=document.createElement('div');d.className='two s';d.append(...n);return d};
 /* link Google Maps: chỉ nhận link của Google Maps; nút thử mở đúng nơi khách sẽ được dẫn tới */
+const pair=(...n)=>{const d=row(...n);d.classList.remove('s');return d};      // ô ngắn: luôn hai cột, kể cả điện thoại
 function mapField(v,box){const l=field('Link Google Maps (không bắt buộc)','text',v.g,0,'https://maps.app.goo.gl/…',x=>{v.g=x;mapState(box,v)});l.firstElementChild?.setAttribute('inputmode','url');l.querySelector('input').className='gm';
   const h=document.createElement('span');h.className='hint2';h.textContent='Mở Google Maps, tìm đúng nơi, bấm Chia sẻ rồi dán link vào đây. Để trống thì tìm theo tên và địa chỉ.';const e=document.createElement('span');e.className='err';e.hidden=true;e.textContent='Đây không phải link Google Maps nên sẽ không dùng tới';l.append(h,e);
   const d=document.createElement('div'),t=document.createElement('a');t.className='x try';t.style.textDecoration='none';t.target='_blank';t.rel='noopener noreferrer';t.textContent='📍 Thử chỉ đường';d.append(l,t);return d}
 function mapState(b,v){const t=b.querySelector('.try');if(!t)return;const g=WED.gmap(v.g),bad=!!v.g.trim()&&!g;b.querySelector('.gm').parentElement.querySelector('.err').hidden=!bad;const u=WED.route({g,n:v.n.trim(),pl:v.pl.trim()});t.hidden=!u;if(u)t.href=u;else t.removeAttribute('href')}
 const emp=i=>{if(i.type==='date'||i.type==='time'){if(i.value)delete i.dataset.emp;else i.dataset.emp=i.type==='date'?'Chọn ngày':'Chọn giờ'}},emps=()=>document.querySelectorAll('#form input').forEach(emp);
 $('form').addEventListener('input',emps);$('form').addEventListener('change',emps);
+/* lễ chính: chọn nhanh vu quy (nhà gái) hay thành hôn (nhà trai), điền luôn bên tổ chức */
+const SIDES=[['Lễ vu quy','Nhà gái'],['Lễ thành hôn','Nhà trai']];
+function sideBox(v){if(!SIDES.some(s=>s[0]===v.t))return[];const b=document.createElement('div');b.className='sd';b.setAttribute('role','group');b.setAttribute('aria-label','Chọn lễ');
+  b.append(...SIDES.map(([t,k])=>{const x=document.createElement('button');x.type='button';x.className='x';x.textContent=t;x.setAttribute('aria-pressed',v.t===t);x.onclick=()=>{v.t=t;if(!v.k||SIDES.some(s=>s[1]===v.k))v.k=k;drawEv();changed()};return x}));return[b]}
+/* lễ đãi nhiều ngày: thêm ngày kế tiếp */
+function moreDay(v){const b=document.createElement('button');b.type='button';b.className='x rmd';b.textContent='+ Thêm ngày cho lễ này';b.hidden=v.m.length>=L.evd-1;b.onclick=()=>{const p=v.m.length?v.m[v.m.length-1].d:v.d||o.d;v.m.push({d:p?nextDay(p):'',h:''});drawEv();changed()};return b}
 function drawEv(){$('evs').replaceChildren(...o.e.map((v,i)=>{const b=document.createElement('div');b.className='item';
     b.append(head('Lễ '+(i+1),()=>{o.e.splice(i,1);drawEv();changed()}),
-      row(field('Tên lễ','text',v.t,L.t,'Lễ thành hôn',x=>v.t=x),field('Bên tổ chức','text',v.k,L.k,'Nhà trai',x=>v.k=x)),
-      row(field('Ngày','date',v.d||o.d,0,'',x=>v.d=x===o.d?'':x,{ev:i,k:'d'}),field('Giờ','time',v.h,0,'',x=>v.h=x)),
+      ...sideBox(v),pair(field('Tên lễ','text',v.t,L.t,'Lễ thành hôn',x=>v.t=x),field('Bên tổ chức','text',v.k,L.k,'Nhà trai',x=>v.k=x)),
+      pair(field('Ngày','date',v.d||o.d,0,'',x=>v.d=x===o.d?'':x,{ev:i,k:'d'}),field('Giờ','time',v.h,0,'',x=>v.h=x)),...v.m.map((x,j)=>{const r=pair(field('Ngày '+(j+2),'date',x.d,0,'',y=>x.d=y),field('Giờ','time',x.h,0,'',y=>x.h=y)),k=document.createElement('button');k.type='button';k.className='x rmd';k.textContent='Bỏ ngày '+(j+2);k.onclick=()=>{v.m.splice(j,1);drawEv();changed()};const w=document.createElement('div');w.append(r,k);return w}),moreDay(v),
       field('Tên địa điểm','text',v.n,L.n,'Trung tâm tiệc cưới Hoa Sen',x=>{v.n=x;mapState(b,v)}),
       field('Địa chỉ','text',v.pl,L.pl,'Số nhà, đường, quận, thành phố',x=>{v.pl=x;mapState(b,v)}),
       mapField(v,b));mapState(b,v);return b}));$('addEv').hidden=o.e.length>=L.ev;emps()}
 function drawSt(){$('sts').replaceChildren(...o.s.map((v,i)=>{const b=document.createElement('div');b.className='item';
     b.append(head('Cột mốc '+(i+1),()=>{o.s.splice(i,1);drawSt();changed()}),field('Tiêu đề','text',v.t,L.st,'Lần đầu gặp nhau',x=>v.t=x),field('Kể một chút','area',v.x,L.sx,'Một buổi chiều rất đỗi bình thường…',x=>v.x=x));return b}));$('addSt').hidden=o.s.length>=L.story}
-$('addEv').onclick=()=>{o.e.push({k:'',t:'',h:'',d:'',n:'',pl:'',g:''});drawEv();changed();$('evs').lastChild.querySelector('input').focus()};
+$('addEv').onclick=()=>{o.e.push({k:'',t:'',h:'',d:'',n:'',pl:'',g:'',m:[]});drawEv();changed();$('evs').lastChild.querySelector('input').focus()};
 $('addSt').onclick=()=>{o.s.push({t:'',x:''});drawSt();changed();$('sts').lastChild.querySelector('input').focus()};
 
+/* ---------- Thông tin cho khách, mừng cưới: có công tắc, tắt thì nội dung vẫn giữ trong biểu mẫu nhưng không vào thiệp ---------- */
+const DCS=['#ffffff','#f7efe2','#f3d9c6','#e8b4b8','#d9a5a0','#c2185b','#8e1c2b','#e07a5f','#f2cc8f','#d4a24c','#c9b79c','#8d6e53','#a3b18a','#588157','#9ec1cf','#3d5a80','#b8a9c9','#6d597a','#b0b0b0','#2b2b2b'];
+function drawDc(){const c=o.nf.dc,all=[...DCS,...c.filter(x=>!DCS.includes(x))];$('dcN').textContent=`${c.length}/${L.col}`;
+  const add=document.createElement('label');add.textContent='+';add.title='Chọn màu khác';const p=document.createElement('input');p.type='color';p.value='#c98f7a';p.setAttribute('aria-label','Chọn màu khác');p.onchange=()=>{if(c.length<L.col&&!c.includes(p.value)){c.push(p.value);drawDc();changed()}else if(c.length>=L.col)toast(`Tối đa ${L.col} màu`)};add.append(p);
+  $('dcs').replaceChildren(...all.map(x=>{const b=document.createElement('button');b.type='button';b.style.background=x;b.setAttribute('aria-pressed',c.includes(x));b.setAttribute('aria-label','Màu '+x);b.onclick=()=>{const i=c.indexOf(x);if(i>=0)c.splice(i,1);else if(c.length>=L.col){toast(`Tối đa ${L.col} màu`);return}else c.push(x);drawDc();changed()};return b}),add)}
+function optBox(){$('scOn').checked=o.sc.on;$('scBox').hidden=!o.sc.on;$('nfOn').checked=o.nf.on;$('nfBox').hidden=!o.nf.on;$('gfOn').checked=o.gf.on;$('gfBox').hidden=!o.gf.on}
+/* bật lần đầu thì gợi ý sẵn vài mốc, giờ để trống */
+/* ngày thứ hai thường có đón dâu rể */
+const scHint=i=>[[9,'Đón khách'],[7,'Khai tiệc'],...(i===1?[[0,'Đón dâu rể']]:[])].map(([i,t])=>({h:'',i,t}));
+/* ngày có lễ mà lịch trình chưa dùng tới */
+const scNext=()=>{const u=o.sc.g.map(g=>g.d||o.d);return WED.days(WED.norm(o)).find(x=>!u.includes(x))||(u.length?nextDay(u[u.length-1]):'')};
+const nextDay=v=>{if(!v)return'';const[y,m,d]=v.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d+1));return x.toISOString().slice(0,10)};
+$('scOn').onchange=()=>{o.sc.on=$('scOn').checked;if(o.sc.on&&!o.sc.g.length){const l=WED.days(WED.norm(o)).slice(0,L.scg);o.sc.g=(l.length?l:['']).map((d,i)=>({d:d===o.d?'':d,n:'',l:scHint(i)}));drawSc()}optBox();changed()};
+function drawSc(){$('scs').replaceChildren(...o.sc.g.map((g,gi)=>{const B=document.createElement('div');B.className='scg';
+  const ad=document.createElement('button');ad.type='button';ad.className='btn';ad.textContent='+ Thêm mốc giờ';ad.hidden=g.l.length>=L.sch;ad.onclick=()=>{g.l.push({h:'',i:0,t:''});drawSc();changed();$('scs').children[gi].querySelector('.item:last-of-type input').focus()};
+  const H=head('Ngày '+(gi+1),()=>{o.sc.g.splice(gi,1);drawSc();changed()});H.className='hd dh';
+  B.append(H,pair(field('Ngày','date',g.d||o.d,0,'',x=>g.d=x===o.d?'':x),field('Tên buổi','text',g.n,L.sct,'Tiệc mừng',x=>g.n=x)),
+  ...g.l.map((v,i)=>{const b=document.createElement('div');b.className='item';const sl=document.createElement('label');sl.className='f';sl.append('Biểu tượng');const se=document.createElement('select');se.append(...WED.ICON.map((x,k)=>new Option(x,k)));se.value=v.i;se.onchange=()=>{v.i=+se.value;changed()};sl.append(se);
+    b.append(head('Mốc '+(i+1),()=>{g.l.splice(i,1);drawSc();changed()}),pair(field('Giờ','time',v.h,0,'',x=>v.h=x),sl),field('Việc','text',v.t,L.sct,'Khai tiệc',x=>v.t=x));return b}),ad);return B}));$('addSc').hidden=o.sc.g.length>=L.scg;emps()}
+$('addSc').onclick=()=>{const d=scNext();o.sc.g.push({d:d===o.d?'':d,n:'',l:scHint(o.sc.g.length)});drawSc();changed()};
+$('d').addEventListener('input',()=>{if(o.sc.on)drawSc()});
+$('nfOn').onchange=()=>{o.nf.on=$('nfOn').checked;optBox();changed()};
+$('gfOn').onchange=()=>{o.gf.on=$('gfOn').checked;optBox();changed()};
+$('nfDn').oninput=()=>{o.nf.dn=$('nfDn').value;changed()};$('nfX').oninput=()=>{o.nf.x=$('nfX').value;changed()};
+const telState=i=>{const t=WED.tel($('nfT'+i).value);fail('nfT'+i,t&&!WED.telOk(t)?'Số điện thoại chưa đúng':'')};
+[0,1].forEach(i=>{$('nfN'+i).oninput=()=>{o.nf.ph[i].n=$('nfN'+i).value;changed()};$('nfT'+i).oninput=()=>{o.nf.ph[i].t=WED.tel($('nfT'+i).value);fail('nfT'+i,'');changed()};$('nfT'+i).onblur=()=>telState(i)});
+function accBad(v){return !v.n&&!v.b?'':!v.b?'Bạn chọn ngân hàng nhé':!WED.accOk(v)?'Số tài khoản chưa đúng (4–19 chữ số)':''}
+function drawGf(){$('gfs').replaceChildren(...o.gf.l.map((v,i)=>{const b=document.createElement('div');b.className='item';const h=document.createElement('div');h.className='hd';h.textContent='Tài khoản '+(i+1);
+  const sl=document.createElement('label');sl.className='f';sl.append('Ngân hàng');const se=document.createElement('select');se.append(new Option('Chọn ngân hàng',''),...[...BANKS].sort((x,y)=>x[1].localeCompare(y[1])).map(x=>new Option(x[1],x[0])));if(v.b&&!bankName(v.b))se.append(new Option('Ngân hàng '+v.b,v.b));se.value=v.b;sl.append(se);
+  const nf=field('Số tài khoản','text',v.n,30,'0123456789',x=>{v.n=WED.accNo(x);er('')}),er=m=>{e.textContent=m;e.hidden=!m},e=document.createElement('span');e.className='err';e.hidden=true;nf.append(e);const ni=nf.querySelector('input');ni.setAttribute('inputmode','numeric');ni.id='gfN'+i;ni.onblur=()=>er(accBad(v));
+  se.onchange=()=>{v.b=se.value;er('');changed()};
+  b.append(h,row(field('Của bên','text',v.w,L.k,'Nhà trai',x=>v.w=x),sl),row(nf,field('Chủ tài khoản','text',v.h,L.hn,'NGUYEN VAN A',x=>v.h=x)));return b}))}
+function fillOpt(){drawSc();$('nfDn').value=o.nf.dn;$('nfX').value=o.nf.x;[0,1].forEach(i=>{$('nfN'+i).value=o.nf.ph[i].n;$('nfT'+i).value=o.nf.ph[i].t;fail('nfT'+i,'')});drawDc();drawGf();optBox()}
+
 /* ---------- Đổ dữ liệu vào biểu mẫu; mở thiệp cũ từ link để sửa ---------- */
-function fillForm(){['a','b','d','w','c'].forEach(k=>{$(k).value=o[k];fail(k,'')});[0,1,2,3].forEach(i=>$('p'+i).value=o.p[i]);drawEv();drawSt();mark();thumbs()}
+function fillForm(){['a','b','d','w','c'].forEach(k=>{$(k).value=o[k];fail(k,'')});[0,1,2,3].forEach(i=>$('p'+i).value=o.p[i]);drawEv();drawSt();fillOpt();mark();thumbs()}
 function use(card){const m=o.m;Object.assign(o,WED.norm(card));o.ph=pmeta();fillForm();changed();if(o.m!==m)loadFrame()}
 let before=null;
-const hasContent=x=>x.a||x.b||x.d||x.s.length||x.p.some(Boolean)||x.e.some(v=>WED.evOn(v,x.d))||x.ph.c||x.ph.a.length;
+const hasContent=x=>x.a||x.b||x.d||x.s.length||x.p.some(Boolean)||x.e.some(v=>WED.evOn(v,x.d))||x.ph.c||x.ph.a.length||WED.giftOn(x)||WED.infoOn(x)||WED.planOn(x);
 /* cloud = thiệp đang sửa trên Firebase {id, sec, n}; savedAs = nội dung lần lưu gần nhất */
 let cloud=null,savedAs='',busy=false;
 const cset=c=>{cloud=c};
@@ -348,6 +427,9 @@ function showOut(){made=WED.norm(o);$('link').value=urlFor();$('op').href=$('lin
 $('form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const n=WED.norm(o);
   fail('a',n.a?'':'Bạn nhập tên chú rể nhé');fail('b',n.b?'':'Bạn nhập tên cô dâu nhé');fail('d',n.d?'':'Bạn chọn ngày cưới nhé');
   const bad=['a','b','d'].find(k=>!n[k]);if(bad){$(bad).focus();$(bad).scrollIntoView({block:'center'});return}
+  if(n.gf.on){const i=n.gf.l.findIndex(accBad);if(i>=0){const e=$('gfN'+i);e.onblur();e.focus();e.scrollIntoView({block:'center'});return}}
+  if(n.nf.on){const i=n.nf.ph.findIndex(x=>x.t&&!WED.telOk(x.t));if(i>=0){telState(i);$('nfT'+i).focus();$('nfT'+i).scrollIntoView({block:'center'});return}}
+  if(WED.enc(n).length>8000){say('Nội dung thiệp dài quá, bạn rút gọn bớt chữ hoặc dùng link Google Maps dạng ngắn nhé.',1);return}
   if(cloud&&WED.enc(n)===savedAs){say('Thiệp đã được lưu, chưa có gì thay đổi.');showOut();return}
   lockUI(true);say(Object.keys(putPh()).length?'Đang lưu và tải ảnh lên…':'Đang lưu…');
   try{
@@ -388,7 +470,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pv').classList.contains('
 fillForm();drawPh();loadFrame();drawMine();dirty();
 scrollTo(0,0);
 $('y').textContent=new Date().getFullYear();
-Site.init({homeHref:'./'});
+Site.init({music:wedMusic('nhac/canon-harp.m4a',.5),homeHref:'./'});
 /* mở bằng link quản lý: mã bí mật được gỡ khỏi thanh địa chỉ ngay */
 {const m=CLOUD.parseManage(location.href.replace(/^[^#]*#/,'tao.html#'));if(m){history.replaceState(null,'',location.pathname);openCloud(m)}}
 $('old').open=CLOUD.mine().length>0&&!SWAP.on;

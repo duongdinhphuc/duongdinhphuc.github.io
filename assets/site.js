@@ -145,12 +145,18 @@ window.Site = (function () {
     // Lần trước để nhạc bật: phát tiếp ngay lần chạm/bấm phím đầu tiên (trình duyệt không cho tự phát)
     let want = false; try { want = localStorage.getItem('musicOn') === '1'; } catch (e) {}
     if (want && !opt.noAutoResume) {
+      // dùng click/touchend chứ không dùng pointerdown: trên màn cảm ứng, lúc ngón tay vừa đặt xuống trình duyệt chưa cho phát
+      let moved = false;
+      const onStart = () => { moved = false; }, onMove = () => { moved = true; };
       const resume = e => {
         if (e.target && e.target.closest && e.target.closest('.site-ctrls')) return;   // bấm chính nút nhạc thì để nút xử lý
-        removeEventListener('pointerdown', resume, true); removeEventListener('keydown', resume, true);
+        if (e.type === 'touchend' && moved) return;                                     // vuốt cuộn trang thì không tính
+        ['click', 'touchend', 'keydown'].forEach(k => removeEventListener(k, resume, true));
+        removeEventListener('touchstart', onStart, true); removeEventListener('touchmove', onMove, true);
         if (!musicOn) { (opt.music || ambient).start(); setMusic(true); }
       };
-      addEventListener('pointerdown', resume, true); addEventListener('keydown', resume, true);
+      ['click', 'touchend', 'keydown'].forEach(k => addEventListener(k, resume, true));
+      addEventListener('touchstart', onStart, { capture: true, passive: true }); addEventListener('touchmove', onMove, { capture: true, passive: true });
     }
   }
   return { init, setMusic, ambient, isMusicOn: () => musicOn };
