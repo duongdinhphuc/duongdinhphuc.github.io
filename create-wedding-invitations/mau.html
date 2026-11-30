@@ -33,10 +33,10 @@
   #amb{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 
   /* ---------- Màn mở thiệp ---------- */
-  .stage{--w:min(340px,76vw,calc((100vh - 210px)*.714));--h:calc(var(--w)*1.4);position:relative;height:100vh;height:100svh;min-height:480px;overflow:hidden;display:grid;place-items:center;
+  .stage{--w:min(410px,84vw,calc((100vh - 232px)*.714));--h:calc(var(--w)*1.4);position:relative;height:100vh;height:100svh;min-height:480px;overflow:hidden;display:grid;place-items:center;
          background:radial-gradient(circle at 50% 42%,var(--stage2),var(--stage) 75%);cursor:pointer}
   .stage.done{cursor:default}
-  .scene{position:relative;width:var(--w);height:var(--h);margin-top:-34px}
+  .scene{position:relative;width:var(--w);height:var(--h);margin-top:-72px}
   .cover{position:absolute;inset:0;border-radius:10px;overflow:hidden;box-shadow:0 26px 60px rgba(0,0,0,.4)}
   .cover svg{display:block;width:100%;height:100%}
   .fx{position:absolute;pointer-events:none}
@@ -487,7 +487,7 @@
 <nav class="nav" aria-label="Chuyển mẫu thiệp"><a id="prev">‹</a><span id="tname"></span><button type="button" id="again" aria-label="Xem lại hiệu ứng mở" title="Xem lại hiệu ứng mở">↻</button><a id="next">›</a><a class="use" id="use">Dùng mẫu này</a></nav>
 <script src="../assets/site.js?v=7"></script>
 <script src="nhac.js?v=3"></script>
-<script src="templates.js?v=17"></script>
+<script src="templates.js?v=18"></script>
 <script src="qr.js?v=1"></script>
 <script src="cloud.js?v=3"></script>
 <script type="module">
