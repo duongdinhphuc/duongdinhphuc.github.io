@@ -24,7 +24,6 @@ Khi sửa file trong `assets/`, tăng số `?v=` ở các thẻ `<link>`/`<scrip
 ## Trang Tết (`/lunar-new-year/`)
 
 - Hái lộc (lắc cây) tự mở đúng giao thừa (`TET.start` trong `lunar-new-year/index.html`, 0h 6/2/2027 giờ Việt Nam); luật Firebase cũng chặn tới mốc này (xem `lunar-new-year/FIREBASE.md`).
-- `/tet-dev/` là địa chỉ cũ, chỉ chuyển hướng sang trang mới để các link lì xì đã gửi vẫn mở được.
 
 ## Nhạc trang chủ (`music/`)
 
