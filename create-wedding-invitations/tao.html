@@ -35,9 +35,14 @@
   legend{float:left;width:100%;font:800 var(--fs-h3)/1.3 var(--font-heading);margin-bottom:12px}
   legend+*{clear:both}
   .note{color:var(--muted);font-size:.88rem;margin-bottom:10px}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .f{display:block;font-weight:700;font-size:var(--fs-label);color:var(--muted);margin-bottom:12px}
   .f input,.f textarea{display:block;width:100%;margin-top:5px;font:400 1rem/1.5 var(--font-body);padding:.65rem .85rem;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);min-width:0}
+  /* Safari iPhone tự đặt bề rộng riêng cho ô ngày/giờ nên tràn ra ngoài, và ô trống bị thấp đi: bỏ kiểu của máy */
+  input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:calc(1.5rem + 1.3rem + 2px);text-align:left}
+  input::-webkit-date-and-time-value{text-align:left;min-height:1.5em}
+  /* iPhone không có chữ gợi ý trong ô ngày/giờ trống */
+  @supports(-webkit-touch-callout:none){input[data-emp]::before{content:attr(data-emp);color:var(--muted);opacity:.75;white-space:nowrap}input[data-emp]:focus::before{content:none}input[data-emp]::-webkit-date-and-time-value{display:none}}
   .f textarea{resize:vertical;min-height:72px}
   input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
   .f .err{display:block;color:#d6262f;font-weight:700;margin-top:4px}
@@ -286,13 +291,15 @@ function mapField(v,box){const l=field('Link Google Maps (không bắt buộc)',
   const h=document.createElement('span');h.className='hint2';h.textContent='Mở Google Maps, tìm đúng nơi, bấm Chia sẻ rồi dán link vào đây. Để trống thì tìm theo tên và địa chỉ.';const e=document.createElement('span');e.className='err';e.hidden=true;e.textContent='Đây không phải link Google Maps nên sẽ không dùng tới';l.append(h,e);
   const d=document.createElement('div'),t=document.createElement('a');t.className='x try';t.style.textDecoration='none';t.target='_blank';t.rel='noopener noreferrer';t.textContent='📍 Thử chỉ đường';d.append(l,t);return d}
 function mapState(b,v){const t=b.querySelector('.try');if(!t)return;const g=WED.gmap(v.g),bad=!!v.g.trim()&&!g;b.querySelector('.gm').parentElement.querySelector('.err').hidden=!bad;const u=WED.route({g,n:v.n.trim(),pl:v.pl.trim()});t.hidden=!u;if(u)t.href=u;else t.removeAttribute('href')}
+const emp=i=>{if(i.type==='date'||i.type==='time'){if(i.value)delete i.dataset.emp;else i.dataset.emp=i.type==='date'?'Chọn ngày':'Chọn giờ'}},emps=()=>document.querySelectorAll('#form input').forEach(emp);
+$('form').addEventListener('input',emps);$('form').addEventListener('change',emps);
 function drawEv(){$('evs').replaceChildren(...o.e.map((v,i)=>{const b=document.createElement('div');b.className='item';
     b.append(head('Lễ '+(i+1),()=>{o.e.splice(i,1);drawEv();changed()}),
       row(field('Tên lễ','text',v.t,L.t,'Lễ thành hôn',x=>v.t=x),field('Bên tổ chức','text',v.k,L.k,'Nhà trai',x=>v.k=x)),
       row(field('Ngày','date',v.d||o.d,0,'',x=>v.d=x===o.d?'':x,{ev:i,k:'d'}),field('Giờ','time',v.h,0,'',x=>v.h=x)),
       field('Tên địa điểm','text',v.n,L.n,'Trung tâm tiệc cưới Hoa Sen',x=>{v.n=x;mapState(b,v)}),
       field('Địa chỉ','text',v.pl,L.pl,'Số nhà, đường, quận, thành phố',x=>{v.pl=x;mapState(b,v)}),
-      mapField(v,b));mapState(b,v);return b}));$('addEv').hidden=o.e.length>=L.ev}
+      mapField(v,b));mapState(b,v);return b}));$('addEv').hidden=o.e.length>=L.ev;emps()}
 function drawSt(){$('sts').replaceChildren(...o.s.map((v,i)=>{const b=document.createElement('div');b.className='item';
     b.append(head('Cột mốc '+(i+1),()=>{o.s.splice(i,1);drawSt();changed()}),field('Tiêu đề','text',v.t,L.st,'Lần đầu gặp nhau',x=>v.t=x),field('Kể một chút','area',v.x,L.sx,'Một buổi chiều rất đỗi bình thường…',x=>v.x=x));return b}));$('addSt').hidden=o.s.length>=L.story}
 $('addEv').onclick=()=>{o.e.push({k:'',t:'',h:'',d:'',n:'',pl:'',g:''});drawEv();changed();$('evs').lastChild.querySelector('input').focus()};
