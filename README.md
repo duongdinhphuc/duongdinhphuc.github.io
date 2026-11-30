@@ -5,6 +5,7 @@
 | Trang chủ (mục lục) | https://duongdinhphuc.github.io/ | `index.html` |
 | Giáng Sinh | https://duongdinhphuc.github.io/christmas/ | `christmas/` |
 | Sinh nhật (5/12) | https://duongdinhphuc.github.io/birthday/ | `birthday/` — xem `birthday/README.md` |
+| Thiệp cưới online | https://duongdinhphuc.github.io/create-wedding-invitations/ | `create-wedding-invitations/` — `index.html` là lưới mẫu, `mau.html?m=<id>` là trang chi tiết (thiệp thật: `mau.html#<dữ liệu>`), `tao.html` là trang tạo thiệp, `cloud.js` lưu thiệp lên Firebase (xem `create-wedding-invitations/FIREBASE.md`), `templates.js` chứa hình bìa, màu của từng mẫu và cách mã hoá thiệp vào link. Trang tạo và thiệp của khách để `noindex`. |
 
 Thêm trang mới: tạo thư mục mới có `index.html` bên trong, rồi thêm một thẻ vào `index.html` ở trang chủ.
 

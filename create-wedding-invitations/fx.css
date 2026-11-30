@@ -1,0 +1,52 @@
+/* Bìa thiệp sống động, dùng chung cho lưới mẫu và trang thiệp.
+   .live = chuyển động nhẹ liên tục · .play = diễn lại hiệu ứng mở của mẫu · .off = ra ngoài màn hình thì dừng */
+.live .fx-bl{animation:lvB 4.6s ease-in-out infinite alternate}
+.live .fx-sp{animation:lvS 5.4s ease-in-out infinite alternate}
+.live .fx-pt{animation:lvP 3.6s ease-in-out infinite alternate}
+.live .fx-wv{animation:lvW 8s linear infinite}
+.live .fx-wv:nth-of-type(even){animation-duration:12s;animation-direction:reverse}
+.live .fx-con,.live .fx-fan{animation:lvG 2.4s ease-in-out infinite alternate}
+.live .fx-tw{animation:lvT 2.4s ease-in-out infinite;animation-delay:calc(var(--n)*.23s)}
+.live .fx-sun{animation:lvU 3.2s ease-in-out infinite alternate}
+.live .fx-seal{animation:lvU 2.6s ease-in-out infinite alternate}
+.live .fx-rope{transform-origin:150px 336px;animation:lvR 3.4s ease-in-out infinite alternate}
+.live .fx-ph{animation:lvF 4s steps(1) infinite}
+@keyframes lvB{from{transform:none}to{transform:rotate(5deg) scale(1.05)}}
+@keyframes lvS{from{transform:none}to{transform:rotate(3deg)}}
+@keyframes lvP{from{transform:rotate(var(--a)) scale(var(--k))}to{transform:rotate(calc(var(--a)*1.09)) scale(calc(var(--k)*1.05))}}
+@keyframes lvW{from{transform:none}to{transform:translateX(-152px)}}
+@keyframes lvG{from{opacity:1}to{opacity:.45}}
+@keyframes lvT{50%{opacity:.1}}
+@keyframes lvU{from{transform:none}to{transform:scale(1.07)}}
+@keyframes lvR{from{transform:none}to{transform:rotate(1.6deg)}}
+@keyframes lvF{0%,44%,50%,70%{opacity:1}42%,48%,68%{opacity:.86}}
+.play .wt{animation:plT .8s ease-out backwards;animation-delay:calc(.75s + var(--n)*.2s)}
+.play .fx-bl{animation:plB 1.4s cubic-bezier(.2,1.2,.4,1) backwards;animation-delay:calc(var(--n)*.16s)}
+.play .fx-sp{animation:plS 1.3s ease-out backwards}
+.play .fx-pt{animation:plP 1.8s cubic-bezier(.25,1.15,.4,1) backwards}
+.play .fx-wv{animation:plW 2s cubic-bezier(.45,0,.2,1) backwards}
+.play .fx-con{stroke-dasharray:1;animation:plD 1.9s ease-in-out backwards}
+.play .fx-fan{stroke-dasharray:1;animation:plD 1.6s ease-out backwards}
+.play .fx-sun{animation:plU 1.3s cubic-bezier(.2,1.3,.4,1) backwards}
+.play .fx-seal{animation:plK 1s .5s cubic-bezier(.5,0,.3,1.5) backwards}
+.play .fx-rope{transform-origin:150px 336px;animation:plR 1s .3s cubic-bezier(.2,1.2,.4,1) backwards}
+.play .fx-ph{animation:plF 2s ease-out backwards}
+@keyframes plT{from{opacity:0;transform:translateY(9px)}}
+@keyframes plB{from{transform:scale(0) rotate(-120deg)}}
+@keyframes plS{from{transform:scale(0);opacity:0}}
+@keyframes plP{from{transform:rotate(calc(var(--a)*.1)) scale(calc(var(--k)*.7))}to{transform:rotate(var(--a)) scale(var(--k))}}
+@keyframes plW{from{transform:translateY(300px)}}
+@keyframes plD{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes plU{from{transform:scale(0) rotate(-50deg)}}
+@keyframes plK{from{transform:scale(3.4) rotate(-30deg);opacity:0}}
+@keyframes plR{from{transform:translateY(-90px);opacity:0}}
+@keyframes plF{from{opacity:.1;filter:grayscale(1) brightness(2)}}
+/* vệt nhũ sáng lướt qua mặt thiệp */
+.sheen{position:relative}
+.sheen::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.34) 50%,transparent 60%) no-repeat;background-size:260% 100%;background-position:170% 0;animation:shn 6.5s ease-in-out infinite;animation-delay:var(--sd,1s)}
+@keyframes shn{0%,62%{background-position:170% 0}100%{background-position:-90% 0}}
+.off,.off *,.off::after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.live *,.play *,.sheen::after{animation:none!important}}
+
+@view-transition{navigation:auto}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}

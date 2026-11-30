@@ -160,6 +160,83 @@ service cloud.firestore {
         && getAfter(wishDoc(resource.data.w)).data.get('h', 0) == get(wishDoc(resource.data.w)).data.get('h', 0) - 1;
       allow update: if false;
     }
+
+    // ---------- Trang thiệp cưới ----------
+    function wedCard(id) { return /databases/$(db)/documents/wed_cards/$(id); }
+    function wedKey(id) { return /databases/$(db)/documents/wed_keys/$(id); }
+    function wedQuota() { return /databases/$(db)/documents/wed_quota/$(dailyId()); }
+    function wedProof(id, n) { return /databases/$(db)/documents/wed_proofs/$(id + '_' + string(n)); }
+    function wedData() {
+      return request.resource.data.keys().hasOnly(['d','n','up'])
+        && request.resource.data.d is string && request.resource.data.d.size() <= 8000
+        && request.resource.data.d.matches('^[A-Za-z0-9_-]+$')
+        && request.resource.data.n is int
+        && request.resource.data.up == request.time;
+    }
+
+    // Thiệp: có link (biết mã) thì xem được, không ai liệt kê được. Sửa/xoá phải kèm bằng chứng biết mã bí mật.
+    match /wed_cards/{id} {
+      allow get: if true;
+      allow create: if request.auth != null
+        && id.matches('^[A-Za-z0-9]{10}$') && wedData() && request.resource.data.n == 1
+        && !exists(wedKey(id)) && existsAfter(wedKey(id))
+        && getAfter(wedQuota()).data.last == id && getAfter(wedQuota()).data.n <= 5;
+      allow update: if request.auth != null && wedData()
+        && request.resource.data.n == resource.data.n + 1
+        && !exists(wedProof(id, resource.data.n + 1)) && existsAfter(wedProof(id, resource.data.n + 1));
+      allow delete: if request.auth != null
+        && !exists(wedProof(id, resource.data.n + 1)) && existsAfter(wedProof(id, resource.data.n + 1));
+      allow list: if false;
+    }
+    // Dấu vân tay (SHA-256) của mã bí mật: không ai đọc được, giữ lại kể cả khi thiệp đã xoá để không ai chiếm lại mã thiệp
+    match /wed_keys/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['h'])
+        && request.resource.data.h is string && request.resource.data.h.matches('^[0-9a-f]{64}$')
+        && !exists(wedCard(id)) && existsAfter(wedCard(id));
+      allow read, update, delete: if false;
+    }
+    // Bằng chứng biết mã bí mật, dùng một lần cho mỗi lần sửa/xoá; trang tự dọn ngay sau đó
+    match /wed_proofs/{pid} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['id','n','p'])
+        && request.resource.data.id is string && request.resource.data.n is int
+        && request.resource.data.p is string && request.resource.data.p.size() <= 64
+        && pid == request.resource.data.id + '_' + string(request.resource.data.n)
+        && request.resource.data.n == get(wedCard(request.resource.data.id)).data.n + 1
+        && hashing.sha256(request.resource.data.p).toHexString().lower() == get(wedKey(request.resource.data.id)).data.h;
+      allow delete: if request.auth != null;
+      allow read, update: if false;
+    }
+    // Ảnh thiệp: tối đa 7 ô (0 = ảnh bìa, 1–6 = album), chỉ ghi/xoá được cùng lúc với một lần tạo, sửa, xoá thiệp hợp lệ
+    function wedChange(id) {
+      return (existsAfter(wedCard(id)) && (!exists(wedCard(id)) || getAfter(wedCard(id)).data.n == get(wedCard(id)).data.n + 1))
+        || (exists(wedCard(id)) && !existsAfter(wedCard(id)));
+    }
+    match /wed_photos/{pid} {
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['id','b'])
+        && request.resource.data.id is string
+        && pid.matches('^[A-Za-z0-9]{10}_[0-6]$')
+        && pid[0:10] == request.resource.data.id
+        && request.resource.data.b is bytes && request.resource.data.b.size() <= 160000
+        && wedChange(request.resource.data.id);
+      allow delete: if request.auth != null && wedChange(resource.data.id);
+      allow list: if false;
+    }
+    // Mỗi người tạo tối đa 5 thiệp mỗi ngày (sửa thì không giới hạn)
+    match /wed_quota/{did} {
+      allow get: if request.auth != null && did == dailyId();
+      allow create: if request.auth != null && did == dailyId()
+        && request.resource.data.keys().hasOnly(['n','last']) && request.resource.data.n == 1
+        && !exists(wedCard(request.resource.data.last)) && existsAfter(wedCard(request.resource.data.last));
+      allow update: if request.auth != null && did == dailyId()
+        && request.resource.data.keys().hasOnly(['n','last'])
+        && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 5
+        && !exists(wedCard(request.resource.data.last)) && existsAfter(wedCard(request.resource.data.last));
+      allow list, delete: if false;
+    }
   }
 }
 ```

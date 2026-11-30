@@ -130,6 +130,25 @@
 
   .bday{--c1:#ff7eb3;--c2:#8a5cf6;--c3:#ffd166}
   .xmas{--c1:#e0434d;--c2:#14603d;--c3:#f2c14e}
+  .wed{--c1:#f0a3b1;--c2:#b5475f;--c3:#ffe2a0}
+  .wed .go{background:linear-gradient(135deg,#c75672,#97374d)}      /* đậm hơn để chữ trắng dễ đọc */
+  /* ô công cụ: dài hết hàng, hình ba tấm thiệp xoè quạt */
+  .wide{grid-column:1/-1;transform:rotateX(calc(var(--rx,0deg)*.35)) rotateY(calc(var(--ry,0deg)*.3)) translateY(var(--ty,0px))}
+  .wide .card{flex-direction:row-reverse}
+  .wide .art{flex:0 0 50%;height:auto;min-height:270px}
+  .wide .body{justify-content:center;padding:30px 34px}
+  .wide .card h2{font-size:1.65rem}
+  .wide .card p{flex:none;max-width:400px}
+  .wide .meta{justify-content:flex-start;border-top:0;padding-top:0}
+  .fan{position:absolute;left:50%;top:50%;width:132px;z-index:1}
+  .fan img{position:absolute;left:-66px;top:-92px;width:132px;height:185px;border-radius:9px;box-shadow:0 14px 26px rgba(70,10,30,.35);transform-origin:50% 120%;transition:transform .55s cubic-bezier(.2,1.3,.4,1)}
+  .fan img:nth-child(1){transform:rotate(-17deg) translateX(-14px)}.fan img:nth-child(2){transform:rotate(17deg) translateX(14px)}.fan img:nth-child(3){transform:translateY(-8px)}
+  .tile:hover .fan img:nth-child(1),.tile:focus-visible .fan img:nth-child(1){transform:rotate(-27deg) translateX(-30px)}
+  .tile:hover .fan img:nth-child(2),.tile:focus-visible .fan img:nth-child(2){transform:rotate(27deg) translateX(30px)}
+  .tile:hover .fan img:nth-child(3),.tile:focus-visible .fan img:nth-child(3){transform:translateY(-18px) scale(1.04)}
+  .wide .emo{position:absolute;right:8%;bottom:8%;font-size:46px}
+  :root:not([data-theme="light"]) .wed{box-shadow:var(--shadow),0 0 40px rgba(240,163,177,.16)}
+  @media(max-width:680px){.wide .card{flex-direction:column}.wide .art{flex:none;height:240px;min-height:0}.wide .body{padding:22px 22px 24px}.wide .card h2{font-size:var(--fs-h3)}}
   .tet{--c1:#f6b73c;--c2:#c8202c;--c3:#ff8fa3}
 
 
@@ -242,6 +261,23 @@
         </div>
       </div>
     </div>
+
+    <a class="tile wed wide rise" style="--rd:.61s" href="create-wedding-invitations/" data-pop="💌 💍 🌸 💕 ✨ 🕊️">
+      <div class="card">
+        <div class="glare"></div>
+        <div class="art">
+          <span class="badge">Tự tay làm</span>
+          <span class="mini" style="top:16%;right:12%;--t:4.6s">💍</span><span class="mini" style="bottom:16%;left:9%;--t:4s;--d:-1.3s">🌸</span>
+          <div class="fan" aria-hidden="true"><img src="create-wedding-invitations/bia-4.jpg" width="132" height="185" alt="" loading="lazy"><img src="create-wedding-invitations/bia-0.jpg" width="132" height="185" alt="" loading="lazy"><img src="create-wedding-invitations/bia-2.jpg" width="132" height="185" alt="" loading="lazy"></div>
+          <span class="emo">💌</span>
+        </div>
+        <div class="body">
+          <h2>Thiệp cưới online</h2>
+          <p>Chọn mẫu, điền tên, gửi link cho từng khách mời.</p>
+          <div class="meta"><span class="go">Tạo thiệp <span aria-hidden="true">→</span></span></div>
+        </div>
+      </div>
+    </a>
   </main>
 
   <footer class="rise" style="--rd:.6s">© <span id="y">2026</span> · duongdinhphuc.github.io</footer>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thiệp cưới online 💌</title>
+<meta name="description" content="Tạo thiệp cưới online: chọn mẫu, điền tên, thêm ảnh rồi gửi link riêng cho từng khách mời.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://duongdinhphuc.github.io/create-wedding-invitations/">
+<meta property="og:title" content="Tạo thiệp cưới online 💌">
+<meta property="og:description" content="Chọn mẫu, điền tên, gửi link cho từng khách mời.">
+<meta property="og:image" content="https://duongdinhphuc.github.io/create-wedding-invitations/og-tao.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>">
+<script src="../assets/theme-init.js?v=6"></script>
+<link rel="stylesheet" href="../assets/site.css?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Charm:wght@400;700&family=Be+Vietnam+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fx.css?v=2">
+<style>
+  :root{--bg:#1c1420;--bg2:#3d2338;--surface:rgba(62,38,56,.82);--surface2:rgba(255,255,255,.07);--line:rgba(255,220,225,.16);--text:#fff3f1;--muted:#d9b9bd;--accent:#f0a9b4;--shadow:0 22px 50px rgba(0,0,0,.4)}
+  :root[data-theme="light"]{--bg:#fdf5f2;--bg2:#fbe0dd;--surface:rgba(255,255,255,.92);--surface2:rgba(150,60,80,.05);--line:rgba(150,60,80,.15);--text:#4b2430;--muted:#86606a;--accent:#b5475f;--shadow:0 22px 50px rgba(160,80,95,.2)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  body{font-family:var(--font-body);font-size:var(--fs-body);line-height:1.6;color:var(--text);background:var(--bg) radial-gradient(70% 40% at 50% 0%,var(--bg2),transparent 75%) no-repeat;min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:78px 16px 56px}
+  header{text-align:center}
+  h1{font:400 var(--fs-display)/1.15 var(--font-display);color:var(--accent)}
+  header p{font-size:var(--fs-lead);color:var(--muted);max-width:560px;margin:6px auto 0;text-wrap:balance}
+  .try{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;max-width:720px;margin:26px auto 0}
+  .try label{font-weight:700;font-size:var(--fs-label);color:var(--muted)}
+  .try input{display:block;width:100%;margin-top:5px;font:inherit;padding:.65rem .85rem;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+  .try input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .sw{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;align-items:center;max-width:720px;margin:22px auto 0;padding:14px 18px;border:2px solid var(--accent);border-radius:16px;font-weight:700;text-align:center}
+  .sw a{color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:34px 26px;margin-top:38px}
+  .t{display:block;align-self:start;color:inherit;text-decoration:none}
+  .grid{perspective:1300px}
+  .t{opacity:0;transform:translateY(46px) rotate(-2deg);transition:opacity .8s,transform .9s cubic-bezier(.2,1.1,.3,1)}
+  .t:nth-child(3n+2){transition-delay:.12s}.t:nth-child(3n){transition-delay:.24s;transform:translateY(46px) rotate(2deg)}
+  .t.in{opacity:1;transform:none}
+  .t .pic{display:block;border-radius:10px;overflow:hidden;box-shadow:var(--shadow);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px));transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+  .t:hover .pic,.t:focus-visible .pic{--ty:-10px;box-shadow:0 34px 60px rgba(120,40,60,.34)}
+  .t .pic::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.42),transparent 42%);opacity:0;transition:opacity .3s}
+  .t:hover .pic::before{opacity:1}
+  .t .see{position:absolute;left:50%;bottom:16px;z-index:2;transform:translate(-50%,14px);opacity:0;transition:.3s;padding:.5rem 1.1rem;border-radius:999px;background:rgba(255,255,255,.95);color:#4b2430;font:800 .88rem/1 var(--font-body);white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+  .t:hover .see,.t:focus-visible .see{opacity:1;transform:translate(-50%,0)}
+  #pt{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1}
+  .t:focus-visible{outline:none}.t:focus-visible .pic{outline:3px solid var(--accent);outline-offset:3px}
+  .cv{display:block}svg{display:block;width:100%;height:auto}
+  .t b{display:block;margin-top:14px;font:800 var(--fs-h4)/1.3 var(--font-heading)}
+  .t small{display:block;margin-top:3px;color:var(--muted);font-size:.88rem;line-height:1.5}
+  footer{text-align:center;color:var(--muted);font-size:var(--fs-label);margin-top:48px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr 1fr;gap:28px 16px}}
+  @media(max-width:560px){.try{grid-template-columns:1fr 1fr}.try label:last-child{grid-column:1/-1}.t small{font-size:.8rem}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="pt" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header><h1>Thiệp cưới online</h1><p>Gõ thử tên và ngày để xem trên từng mẫu. Chạm vào một mẫu để xem trọn thiệp.</p></header>
+  <div class="sw" id="sw" hidden><span id="swt"></span><a id="swb">Giữ mẫu cũ, quay lại</a></div>
+  <div class="try">
+    <label>Chú rể<input id="a" maxlength="22" placeholder="Hoàng Nam"></label>
+    <label>Cô dâu<input id="b" maxlength="22" placeholder="Thu Hà"></label>
+    <label>Ngày cưới<input id="d" type="date"></label>
+  </div>
+  <div class="grid" id="grid"></div>
+  <footer>© <span id="y"></span> · duongdinhphuc.github.io</footer>
+</div>
+<script src="../assets/site.js?v=6"></script>
+<script src="templates.js?v=7"></script>
+<script>
+const $=id=>document.getElementById(id);
+const draft=WED.load();['a','b','d'].forEach(k=>$(k).value=draft[k]||(k==='d'?WED.DEF.d:''));
+const cards=T.map((t,i)=>{const c=document.createElement('a');c.className='t';c.href='mau.html?m='+t.id+(SWAP.on?'&doi=1':'');c.innerHTML='<span class="pic sheen live"><span class="cv"></span><span class="see">Xem thiệp →</span></span>';c.firstChild.style.setProperty('--sd',(i*.9%5).toFixed(1)+'s');
+  const n=document.createElement('b');n.textContent=`${i+1}. ${t.n}`;const s=document.createElement('small');s.textContent='✨ '+t.e;c.append(n,s);$('grid').appendChild(c);return c});
+function render(){const d=WED.cover(draft);cards.forEach((c,i)=>c.firstChild.firstChild.innerHTML=T[i].draw(d))}
+['a','b','d'].forEach(k=>$(k).addEventListener('input',()=>{draft[k]=$(k).value;const n=WED.norm(draft);['a','b','d'].forEach(x=>draft[x]=n[x]);WED.save({a:draft.a,b:draft.b,d:draft.d});render()}));
+$('y').textContent=new Date().getFullYear();render();
+/* đang đổi mẫu cho một thiệp: hiện đúng tên của thiệp đó, không ghi đè tên gõ thử */
+if(SWAP.on)SWAP.get().then(v=>{if(!v)return;$('sw').hidden=false;$('swt').textContent=`Chọn mẫu mới cho thiệp của ${v.card.a||'…'} & ${v.card.b||'…'}. Nội dung và ảnh được giữ nguyên.`;$('swb').href='tao.html?m='+v.card.m+'&doi=1';document.querySelector('.try').hidden=true;['a','b','d'].forEach(k=>draft[k]=v.card[k]);render()});
+Site.init({homeHref:'../'});
+addEventListener('pageshow',()=>cards.forEach(x=>x.firstChild.style.viewTransitionName=''));
+/* bìa diễn lại hiệu ứng mở: lần đầu hiện ra, khi rê chuột, và trên điện thoại là khi cuộn tới giữa màn hình */
+(function(){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+  if(reduce){cards.forEach(c=>c.classList.add('in'));return}
+  const tm=new Map();function play(c){const p=c.firstChild;if(tm.has(c))return;p.classList.remove('live');p.classList.add('play');tm.set(c,setTimeout(()=>{p.classList.remove('play');p.classList.add('live');tm.delete(c)},3000))}
+  const first=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){first.unobserve(e.target);e.target.classList.add('in');play(e.target)}}),{threshold:.2});
+  const vis=new IntersectionObserver(es=>es.forEach(e=>e.target.firstChild.classList.toggle('off',!e.isIntersecting)),{rootMargin:'80px'});
+  const mid=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)play(e.target)}),{rootMargin:'-42% 0px -42% 0px'});
+  cards.forEach(c=>{c.addEventListener('click',()=>{cards.forEach(x=>x.firstChild.style.viewTransitionName='');c.firstChild.style.viewTransitionName='cover'});first.observe(c);vis.observe(c);const p=c.firstChild;
+    if(fine){c.addEventListener('pointerenter',()=>play(c));
+      c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;p.style.setProperty('--ry',((x-.5)*16).toFixed(1)+'deg');p.style.setProperty('--rx',((.5-y)*12).toFixed(1)+'deg');p.style.setProperty('--gx',x*100+'%');p.style.setProperty('--gy',y*100+'%')});
+      c.addEventListener('pointerleave',()=>{p.style.removeProperty('--rx');p.style.removeProperty('--ry')})}
+    else mid.observe(c)});
+  /* cánh hoa rơi nhẹ ở nền */
+  const cv=$('pt'),g=cv.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a);let W,H;const size=()=>{const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)};size();addEventListener('resize',size);
+  const ps=Array.from({length:W<600?14:26},()=>({x:R(0,W),y:R(-H,H),s:R(4,8),v:R(.35,.9),r:R(0,6),p:R(0,6),c:['#f6c9cf','#f0a9b4','#f8dcc8'][Math.random()*3|0]}));let last=0;
+  requestAnimationFrame(function f(n){requestAnimationFrame(f);const dt=Math.min((n-last)/16.7,3);last=n;g.clearRect(0,0,W,H);for(const o of ps){o.p+=.025*dt;o.r+=.012*dt;o.y+=o.v*dt;o.x+=Math.sin(o.p)*.5*dt;if(o.y>H+12){o.y=-12;o.x=R(0,W)}g.save();g.translate(o.x,o.y);g.rotate(o.r);g.scale(1,.5+.45*Math.sin(o.p));g.globalAlpha=.6;g.fillStyle=o.c;g.beginPath();g.moveTo(0,-o.s);g.quadraticCurveTo(o.s,-o.s*.3,0,o.s);g.quadraticCurveTo(-o.s,-o.s*.3,0,-o.s);g.fill();g.restore()}});
+})();
+</script>
+</body>
+</html>
