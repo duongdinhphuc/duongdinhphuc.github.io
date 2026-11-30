@@ -109,6 +109,7 @@
   @keyframes hover{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(4px,-10px) rotate(10deg)}}
   .badge{position:absolute;top:14px;left:14px;z-index:2;font-size:var(--fs-small);font-weight:600;letter-spacing:.02em;
          background:rgba(255,255,255,.94);color:#1d2840;padding:.3rem .7rem;border-radius:999px;display:inline-flex;align-items:center;gap:.4rem}
+  .badge[hidden]{display:none}
   .badge .dot{width:7px;height:7px;border-radius:50%;background:#2fbf71;animation:ping 1.6s ease-out infinite}
   @keyframes ping{0%{box-shadow:0 0 0 0 rgba(47,191,113,.55)}100%{box-shadow:0 0 0 8px rgba(47,191,113,0)}}
 
@@ -122,11 +123,6 @@
   .go{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:var(--fs-button);color:#fff;padding:.58rem 1.05rem;border-radius:999px;
       background:linear-gradient(135deg,var(--c1),var(--c2));white-space:nowrap;transition:gap .25s,box-shadow .25s}
   .tile:hover .go{gap:.75rem;box-shadow:0 8px 20px color-mix(in srgb,var(--c1) 45%,transparent)}
-  .soon{cursor:default}
-  .soon .art{filter:saturate(.8)}
-  .soon .go{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
-  .soon.shake{animation:shake .45s}
-  @keyframes shake{20%{translate:-7px 0}40%{translate:6px 0}60%{translate:-4px 0}80%{translate:2px 0}}
 
   .bday{--c1:#ff7eb3;--c2:#8a5cf6;--c3:#ffd166}
   .xmas{--c1:#e0434d;--c2:#14603d;--c3:#f2c14e}
@@ -246,21 +242,22 @@
       </div>
     </a>
 
-    <div class="tile tet soon rise" style="--rd:.49s" data-date="2027-02-06" data-pop="🌸 🧧 🏮 ✨" tabindex="0" role="button" aria-label="Tết Nguyên Đán, sắp ra mắt">
+    <a class="tile tet rise" style="--rd:.49s" href="lunar-new-year/" data-date="2027-02-06" data-pop="🌸 🧧 🏮 ✨">
       <div class="card">
         <div class="glare"></div>
         <div class="art">
+          <span class="badge" hidden><span class="dot"></span><span class="bt">Sắp tới</span></span>
           <span class="mini" style="top:18%;right:15%;--t:4.4s">🏮</span><span class="mini" style="bottom:18%;left:14%;--t:3.9s;--d:-1.2s">🌸</span>
           <span class="mini" style="top:24%;left:22%;font-size:20px;--t:5s;--d:-2.2s">🌸</span>
           <span class="emo">🧧</span>
         </div>
         <div class="body">
           <h2>Tết Nguyên Đán</h2>
-          <p>Lắc cây hái lộc đầu năm, gửi lì xì online và treo điều ước lên cành mai. Trang đang được chuẩn bị.</p>
-          <div class="meta"><div class="count"><b>–</b><span>ngày nữa</span></div><span class="go">Sắp ra mắt</span></div>
+          <p>Gửi lì xì online, treo điều ước lên cành đào, cành mai và đếm ngược tới giao thừa.</p>
+          <div class="meta"><div class="count"><b>–</b><span>ngày nữa</span></div><span class="go">Đón Tết <span aria-hidden="true">→</span></span></div>
         </div>
       </div>
-    </div>
+    </a>
 
     <a class="tile wed wide rise" style="--rd:.61s" href="create-wedding-invitations/" data-pop="💌 💍 🌸 💕 ✨ 🕊️">
       <div class="card">
@@ -317,6 +314,7 @@ document.querySelectorAll('.rise').forEach(el=>el.addEventListener('animationend
     if(tile.dataset.date){const [y,m,d]=tile.dataset.date.split('-').map(Number);target=new Date(y,m-1,d)}
     else{target=new Date(today.getFullYear(),+tile.dataset.m-1,+tile.dataset.d);if(target<today)target.setFullYear(target.getFullYear()+1)}
     const isDay=target.getTime()===today.getTime(),days=isDay?0:Math.floor((target-Date.now())/DAY),b=tile.querySelector('.count b'),s=tile.querySelector('.count span'),badge=tile.querySelector('.badge');
+    if(target<today){b.textContent='🌸';s.textContent='đã về';return}   // Tết đã qua
     if(badge&&days<=31){badge.hidden=false;if(isDay)badge.querySelector('.bt').textContent='Hôm nay'}
     if(isDay){b.textContent='Hôm nay!';s.textContent='🎉';return}
     if(days===0){b.textContent='Vài giờ';s.textContent='nữa thôi';return}
@@ -365,12 +363,6 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t
 document.querySelectorAll('.tile').forEach(tile=>{
   const list=(tile.dataset.pop||'✨').split(' ');
   const pt=e=>{if(e.clientX||e.clientY)return[e.clientX,e.clientY];const r=tile.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/3]};
-  if(tile.classList.contains('soon')){
-    const soon=e=>{const [x,y]=pt(e);burst(x,y,list);tile.classList.remove('shake');void tile.offsetWidth;tile.classList.add('shake');toast('🧧 Trang Tết đang được chuẩn bị, hẹn bạn sớm nhé!')};
-    tile.addEventListener('click',soon);
-    tile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();soon(e)}});
-    return;
-  }
   // rê chuột vào là tải trước trang con, để lúc cửa mở xong trang hiện ra ngay
   const prefetch=()=>{if(tile.dataset.pf)return;tile.dataset.pf=1;const l=document.createElement('link');l.rel='prefetch';l.href=tile.href;document.head.appendChild(l)};
   tile.addEventListener('pointerenter',prefetch);tile.addEventListener('touchstart',prefetch,{passive:true});

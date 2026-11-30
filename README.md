@@ -5,6 +5,7 @@
 | Trang chủ (mục lục) | https://duongdinhphuc.github.io/ | `index.html` |
 | Giáng Sinh | https://duongdinhphuc.github.io/christmas/ | `christmas/` |
 | Sinh nhật (5/12) | https://duongdinhphuc.github.io/birthday/ | `birthday/` — xem `birthday/README.md` |
+| Tết | https://duongdinhphuc.github.io/lunar-new-year/ | `lunar-new-year/` — xem mục Trang Tết và `lunar-new-year/FIREBASE.md` |
 | Thiệp cưới online | https://duongdinhphuc.github.io/create-wedding-invitations/ | `create-wedding-invitations/` — `index.html` là lưới mẫu, `mau.html?m=<id>` là trang chi tiết (thiệp thật: `mau.html#<dữ liệu>`), `tao.html` là trang tạo thiệp, `cloud.js` lưu thiệp lên Firebase (xem `create-wedding-invitations/FIREBASE.md`), `templates.js` chứa hình bìa, màu của từng mẫu và cách mã hoá thiệp vào link. Trang tạo và thiệp của khách để `noindex`. |
 
 Thêm trang mới: tạo thư mục mới có `index.html` bên trong, rồi thêm một thẻ vào `index.html` ở trang chủ.
@@ -20,11 +21,10 @@ Trang mới chỉ cần nạp 3 file này và gọi `Site.init({homeHref:'../', 
 
 Khi sửa file trong `assets/`, tăng số `?v=` ở các thẻ `<link>`/`<script>` của mọi trang để trình duyệt tải bản mới (GitHub Pages cho trình duyệt giữ file cũ khoảng 10 phút).
 
-## Trang đang phát triển
+## Trang Tết (`/lunar-new-year/`)
 
-| Trang | Đường dẫn | Ghi chú |
-|---|---|---|
-| Tết (bản thử) | `/tet-dev/` | Có `noindex`, không có link từ trang chủ. Xong thì chuyển sang `/tet/` và bật ô Tết ở trang chủ. |
+- Hái lộc (lắc cây) tự mở đúng giao thừa (`TET.start` trong `lunar-new-year/index.html`, 0h 6/2/2027 giờ Việt Nam); luật Firebase cũng chặn tới mốc này (xem `lunar-new-year/FIREBASE.md`).
+- `/tet-dev/` là địa chỉ cũ, chỉ chuyển hướng sang trang mới để các link lì xì đã gửi vẫn mở được.
 
 ## Nhạc trang chủ (`music/`)
 
@@ -35,6 +35,6 @@ Khi sửa file trong `assets/`, tăng số `?v=` ở các thẻ `<link>`/`<scrip
 
 Licensed under Creative Commons: By Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
 
-## Nhạc trang Tết (`tet-dev/music.m4a`)
+## Nhạc trang Tết (`lunar-new-year/music.m4a`)
 
 "Tết Nguyên Đán Việt Nam (EDM)" – VPRODMUSIC_Asia_BGM, Pixabay (https://pixabay.com/users/vprodmusic_asia_bgm/). Pixabay Content License, nén lại sang AAC 112 kbps.

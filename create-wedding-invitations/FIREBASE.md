@@ -1,6 +1,6 @@
 # Thiệp cưới – Firebase
 
-Dùng chung project `birthday-b79b6` và đăng nhập ẩn danh với trang Tết. Luật nằm trong khối luật chung ở [../tet-dev/FIREBASE.md](../tet-dev/FIREBASE.md) (mục 2): mỗi lần đổi luật phải dán lại **toàn bộ** khối đó rồi Publish.
+Dùng chung project `birthday-b79b6` và đăng nhập ẩn danh với trang Tết. Luật nằm trong khối luật chung ở [../lunar-new-year/FIREBASE.md](../lunar-new-year/FIREBASE.md) (mục 2): mỗi lần đổi luật phải dán lại **toàn bộ** khối đó rồi Publish.
 
 | Collection | Chứa gì |
 |---|---|

@@ -50,6 +50,7 @@ service cloud.firestore {
     match /tet2027_claims/{env} {
       allow read: if true;
       allow create: if request.auth != null
+        && request.time >= timestamp.date(2027, 2, 5) + duration.value(17, 'h')   // giao thừa: 0h ngày 6/2/2027 giờ Việt Nam
         && env.matches('e(0[1-9]|[1-7][0-9]|8[0-6])')
         && request.resource.data.keys().hasOnly(['uid','day','ts'])
         && request.resource.data.uid == request.auth.uid
@@ -250,6 +251,9 @@ Firestore → **Data** → **+ Start collection**:
   - **Document ID**: mã bao, ví dụ `e17`. Chọn 5 mã ngẫu nhiên trong `e01`–`e86`, và **không ghi mã này vào code hay repo**, vì repo công khai.
   - Field `title` (string): tên giải, ví dụ `Lì xì 100.000đ`
   - Field `note` (string, không bắt buộc): lời nhắn, ví dụ `Nhắn mình qua Zalo để nhận nhé!`
+  - Field `special` (**boolean** `true`): chỉ thêm cho giải đặc biệt, để có thẻ vàng, pháo hoa và nhãn "🏆 Giải đặc biệt".
+
+**Giờ mở hái lộc:** đúng giao thừa, 0h ngày 6/2/2027 giờ Việt Nam. Trang tự mở (`TET.start` trong `index.html`) và luật của `tet2027_claims` chặn mọi lượt hái trước mốc này. Năm sau nhớ đổi cả hai chỗ.
 
 ## 4. Cây điều ước
 

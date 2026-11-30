@@ -1,5 +1,5 @@
 /* Lưu thiệp cưới trên Firestore (REST). Khách chỉ đọc, không cần đăng nhập; tạo/sửa/xoá dùng đăng nhập ẩn danh.
-   Quyền sửa dựa vào mã bí mật trong link quản lý: Firestore chỉ giữ dấu vân tay SHA-256 của mã này. Luật: ../tet-dev/FIREBASE.md */
+   Quyền sửa dựa vào mã bí mật trong link quản lý: Firestore chỉ giữ dấu vân tay SHA-256 của mã này. Luật: ../lunar-new-year/FIREBASE.md */
 const CLOUD=(function(){
   const PID='birthday-b79b6',KEY='AIzaSyA0jD_7VODdDH0OCumKsjASYpt31Tmr1mo';
   const DOCS=`https://firestore.googleapis.com/v1/projects/${PID}/databases/(default)/documents`,NAME=`projects/${PID}/databases/(default)/documents/`;
