@@ -112,13 +112,14 @@
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Tạo thiệp cưới</h1><p>Điền tới đâu, thiệp đổi tới đó. Rời trang là biểu mẫu trống lại, nên nhớ lưu thiệp nhé.</p></header>
+  <header><h1>Tạo thiệp cưới</h1><p>Điền tới đâu, thiệp đổi tới đó. Điền xong nhớ lưu thiệp để lấy link gửi khách nhé.</p></header>
   <form id="form" autocomplete="off" novalidate>
     <details class="old" id="old"><summary>✏️ Sửa thiệp đã tạo trước đây</summary>
       <ul class="gl" id="mine"></ul>
       <label class="f">Dán link quản lý (hoặc link dự phòng) vào đây<input id="im" inputmode="url" placeholder="https://…/tao.html#…"><span class="err" hidden></span></label>
       <button type="button" class="btn" id="imb">Mở ra để sửa</button>
     </details>
+    <div class="now" id="nh" role="status" hidden><span id="nht"></span><span class="nhb"><button type="button" class="x" id="nhy">Khôi phục</button> <button type="button" class="x" id="nhn">Bỏ</button></span></div>
     <div class="now" id="now" hidden><span id="nowt"></span><button type="button" class="x" id="newc">+ Tạo thiệp khác</button></div>
     <p class="done" id="done" role="status" hidden><span></span> <button type="button" class="x" id="undo">Hoàn tác</button></p>
     <div class="tpl"><span id="tp"></span><p>Mẫu đang dùng: <b id="tn"></b><br><button type="button" class="x" id="chg">Đổi mẫu</button></p></div>
@@ -129,7 +130,7 @@
     <fieldset><legend>Cha mẹ hai bên</legend><p class="note">Để trống thì thiệp không hiện phần này.</p>
       <div class="two"><label class="f">Cha chú rể<input id="p0" maxlength="40" placeholder="Ông Nguyễn Văn A"></label><label class="f">Mẹ chú rể<input id="p1" maxlength="40" placeholder="Bà Trần Thị B"></label><label class="f">Cha cô dâu<input id="p2" maxlength="40" placeholder="Ông Lê Văn C"></label><label class="f">Mẹ cô dâu<input id="p3" maxlength="40" placeholder="Bà Phạm Thị D"></label></div>
     </fieldset>
-    <fieldset><legend>Lịch lễ cưới</legend><div id="evs"></div><button type="button" class="btn" id="addEv">+ Thêm một lễ</button></fieldset>
+    <fieldset><legend>Lịch lễ cưới</legend><p class="note">Lễ gợi ý sẵn mà bạn chưa điền giờ hoặc địa điểm thì thiệp không hiện.</p><div id="evs"></div><button type="button" class="btn" id="addEv">+ Thêm một lễ</button></fieldset>
     <fieldset><legend>Lời mời và lời cảm ơn</legend><p class="note">Để trống thì dùng câu có sẵn.</p>
       <label class="f">Lời mời<textarea id="w" maxlength="140" placeholder="tới dự lễ cưới của chúng mình"></textarea></label>
       <label class="f">Lời cảm ơn cuối thiệp<textarea id="c" maxlength="160" placeholder="Sự hiện diện của bạn là niềm vinh hạnh cho gia đình chúng mình."></textarea></label>
@@ -154,7 +155,7 @@
           <div class="lk"><input id="mlink" readonly><button type="button" class="btn f2" id="mcp">Sao chép</button></div>
           <p class="note" style="margin:8px 0 0">Cất link này lại, ví dụ gửi cho chính mình. Ai có nó đều sửa và xoá được thiệp. Mất nó thì không sửa được nữa, trừ trên máy này.</p>
         </div>
-        <label class="f" style="margin-top:22px">Link riêng cho từng khách (mỗi dòng một người, tối đa 300)<textarea id="gs" rows="4" placeholder="anh Minh và gia đình&#10;chị Lan&#10;nhóm bạn cấp 3"></textarea></label>
+        <label class="f" style="margin-top:22px">Link riêng cho từng khách (mỗi dòng một người, tối đa 300; chỉ nhớ trên máy này)<textarea id="gs" rows="4" placeholder="anh Minh và gia đình&#10;chị Lan&#10;nhóm bạn cấp 3"></textarea></label>
         <div id="gbox" hidden><button type="button" class="btn f2" id="cpa">Sao chép tất cả</button><ul class="gl" id="gl"></ul></div>
         <details class="old" id="bk" style="margin-top:18px"><summary>Link dự phòng</summary><p class="note" style="margin-top:8px">Link này chứa sẵn nội dung nên mở được cả khi cơ sở dữ liệu trục trặc, nhưng không tự đổi khi bạn sửa thiệp.</p><div class="lk"><input id="blink" readonly aria-label="Link dự phòng"><button type="button" class="btn" id="bcp">Sao chép</button></div></details>
         <div class="acts"><button type="button" class="x" id="del">Xoá thiệp này</button></div>
@@ -168,8 +169,8 @@
 <div class="crop" id="crop" role="dialog" aria-modal="true" aria-label="Căn ảnh" hidden><div class="cin"><p>Kéo ảnh để căn, kéo thanh để phóng to</p><div class="cfr" id="cfr"><img id="cim" alt="" draggable="false"></div><input type="range" id="cz" min="1" max="4" step="0.01" aria-label="Phóng to"><div class="acts" style="justify-content:center"><button type="button" class="btn" id="cno">Bỏ qua</button><button type="button" class="btn f2" id="cok">Dùng khung này</button></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/site.js?v=6"></script>
-<script src="templates.js?v=7"></script>
-<script src="cloud.js?v=2"></script>
+<script src="templates.js?v=8"></script>
+<script src="cloud.js?v=3"></script>
 <script>
 /* mỗi lần vào trang là biểu mẫu trống; bấm Đổi mẫu thì nội dung được giữ. Thiệp đã lưu mở lại từ danh sách hoặc link quản lý. */
 const $=id=>document.getElementById(id),o=WED.norm({}),L=WED.LIM;
@@ -180,6 +181,9 @@ let tt=0;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('s
 /* ---------- Ảnh ----------
    cover / album[i] = {k ô lưu, v phiên bản, blob ảnh đã nén, url, src ảnh gốc (chỉ có trong lần mở này), box khung cắt, dirty chưa lưu} */
 let cover=null,album=[];
+/* ảnh gốc giải nén rất nặng (12 MP = 46 MB) nên dùng xong bỏ ngay, cần căn lại thì đọc lại từ file */
+const free=it=>{const s=it&&it.src;if(!s)return;it.src=null;if(s.close)s.close();else{URL.revokeObjectURL(s.src);s.removeAttribute('src')}};
+let webp=true;
 /* ảnh bìa hiện to nên giữ nét hơn ảnh album */
 const AR={c:4/5,a:1},LONG={c:1400,a:1080},MAXB={c:145000,a:110000},HARD=155000;
 const pmeta=()=>({c:cover?cover.v:0,a:album.map(x=>[x.k,x.v])});
@@ -194,7 +198,7 @@ const toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
 /* cắt theo khung rồi nén dần tới khoảng 110 KB; vẽ lại qua canvas nên mọi thông tin kèm ảnh (vị trí chụp…) bị bỏ */
 async function squeeze(b,box,ar){const t0=ar<1?'c':'a';let best=null;
   for(const k of [1,.85,.7,.55]){const h=Math.min(LONG[t0]*k,Math.max(box.h,box.w)),H=Math.round(ar<1?h:h/ar),W=Math.round(H*ar),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.imageSmoothingQuality='high';g.drawImage(b,box.x,box.y,box.w,box.h,0,0,W,H);
-    for(const t of ['image/webp','image/jpeg'])for(const q of [.82,.7,.58]){const x=await toBlob(c,t,q);if(!x||x.type!==t)break;if(!best||x.size<best.size)best=x;if(x.size<=MAXB[t0])return x}}
+    for(const t of webp?['image/webp','image/jpeg']:['image/jpeg'])for(const q of [.82,.7,.58]){const x=await toBlob(c,t,q);if(!x||x.type!==t){if(t==='image/webp')webp=false;break}if(!best||x.size<best.size)best=x;if(x.size<=MAXB[t0])return x}}
   if(!best||best.size>HARD)throw 0;return best}
 async function bake(it,ar){const b=await squeeze(it.src,it.box,ar);if(it.url)URL.revokeObjectURL(it.url);it.blob=b;it.url=URL.createObjectURL(b);it.v=ver();it.dirty=true}
 function pchanged(){o.ph=pmeta();drawPh();changed()}
@@ -204,25 +208,25 @@ function drawPh(){
   $('ga').replaceChildren(...album.map(it=>cell(it,'a',()=>{album=album.filter(y=>y!==it);pchanged()})));
   $('nc').textContent=`${cover?1:0}/1`;$('na').textContent=`${album.length}/${L.album}`;
   const left=L.album-album.length;$('pa').classList.toggle('off',!left);$('fa').disabled=!left;$('pat').textContent=left?`Chọn ảnh album (còn ${left})`:'Đã đủ 6 ảnh'}
-$('fc').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;psay('Đang xử lý ảnh…');
-  try{const it={k:0,file:f,src:await decode(f)};it.box=center(it.src,AR.c);await bake(it,AR.c);cover=it;pchanged();psay('');recrop(it,'c')}catch(x){psay('Không đọc được ảnh này. Bạn thử ảnh JPG hoặc PNG, dưới 30 MB nhé.',1)}};
+$('fc').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;psay('Đang xử lý ảnh…');let it;
+  try{it={k:0,file:f,src:await decode(f)};it.box=center(it.src,AR.c);await bake(it,AR.c);cover=it;pchanged();psay('');await recrop(it,'c');if(!cr||cr.it!==it)free(it)}catch(x){free(it);psay('Không đọc được ảnh này. Bạn thử ảnh JPG hoặc PNG, dưới 30 MB nhé.',1)}};
 $('fa').onchange=async e=>{const all=[...e.target.files];e.target.value='';if(!all.length||busy)return;const left=L.album-album.length,fs=all.slice(0,left);let bad=0;
   for(let i=0;i<fs.length;i++){psay(`Đang xử lý ảnh ${i+1}/${fs.length}…`);
-    try{const used=new Set(album.map(x=>x.k)),k=[1,2,3,4,5,6].find(n=>!used.has(n));if(!k)break;const it={k,file:fs[i],src:await decode(fs[i])};it.box=center(it.src,AR.a);await bake(it,AR.a);album.push(it);pchanged()}catch(x){bad++}}
+    try{const used=new Set(album.map(x=>x.k)),k=[1,2,3,4,5,6].find(n=>!used.has(n));if(!k)break;const it={k,file:fs[i],src:await decode(fs[i])};try{it.box=center(it.src,AR.a);await bake(it,AR.a)}finally{free(it)}album.push(it);pchanged()}catch(x){bad++}}
   const m=[];if(all.length>fs.length)m.push(`Album chỉ nhận tối đa ${L.album} ảnh nên ${all.length-fs.length} ảnh không được thêm.`);if(bad)m.push(`${bad} ảnh không đọc được (nên dùng JPG hoặc PNG, dưới 30 MB).`);psay(m.join(' '),bad)};
 /* khung căn ảnh: kéo để di chuyển, thanh trượt để phóng */
 let cr=null;
-async function recrop(it,kind){if(busy||cr)return;if(!it.src&&it.file)try{it.src=await decode(it.file)}catch(e){}
+async function recrop(it,kind){if(busy||cr)return;if(!it.src&&it.file){try{it.src=await decode(it.file)}catch(e){}if(busy||cr){if(!cr||cr.it!==it)free(it);return}}
   if(!it.src){toast('Ảnh này đã lưu từ trước. Muốn căn lại, bạn xoá rồi chọn lại ảnh nhé');return}
   const ar=AR[kind],[w,h]=dim(it.src),base=center(it.src,ar).w,c=document.createElement('canvas'),k=Math.min(1,1400/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(it.src,0,0,c.width,c.height);
   $('cfr').style.setProperty('--ar',ar);$('cim').src=c.toDataURL('image/jpeg',.85);cr={it,ar,w,h,base,box:{...it.box}};$('cz').value=base/it.box.w;$('crop').hidden=false;cdraw();$('cok').focus()}
 function cdraw(){const b=cr.box;b.x=Math.max(0,Math.min(cr.w-b.w,b.x));b.y=Math.max(0,Math.min(cr.h-b.h,b.y));const k=$('cfr').clientWidth/b.w,i=$('cim');i.style.width=cr.w*k+'px';i.style.height=cr.h*k+'px';i.style.transform=`translate(${-b.x*k}px,${-b.y*k}px)`}
 $('cz').oninput=()=>{const b=cr.box,cx=b.x+b.w/2,cy=b.y+b.h/2;b.w=cr.base/ +$('cz').value;b.h=b.w/cr.ar;b.x=cx-b.w/2;b.y=cy-b.h/2;cdraw()};
 {let d=null;const f=$('cfr');f.onpointerdown=e=>{f.setPointerCapture(e.pointerId);d=[e.clientX,e.clientY,cr.box.x,cr.box.y]};f.onpointermove=e=>{if(!d)return;const k=cr.box.w/f.clientWidth;cr.box.x=d[2]-(e.clientX-d[0])*k;cr.box.y=d[3]-(e.clientY-d[1])*k;cdraw()};f.onpointerup=f.onpointercancel=()=>d=null}
-const cclose=()=>{$('crop').hidden=true;cr=null};
-$('cno').onclick=cclose;
-$('cok').onclick=async()=>{const c=cr;cclose();try{c.it.box=c.box;await bake(c.it,c.ar);pchanged()}catch(e){psay('Không nén được ảnh này, bạn thử ảnh khác nhé.',1)}};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&cr)cclose()});
+const cclose=()=>{$('crop').hidden=true;$('cim').removeAttribute('src');cr=null},cskip=()=>{const c=cr;cclose();if(c)free(c.it)};
+$('cno').onclick=cskip;
+$('cok').onclick=async()=>{const c=cr;cclose();try{c.it.box=c.box;await bake(c.it,c.ar);pchanged()}catch(e){psay('Không nén được ảnh này, bạn thử ảnh khác nhé.',1)}finally{free(c.it)}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&cr)cskip()});
 /* lấy lại ảnh đã lưu của thiệp đang mở để xem và giữ nguyên */
 async function loadSaved(id,ph){cover=ph.c?{k:0,v:ph.c}:null;album=ph.a.map(([k,v])=>({k,v}));drawPh();let miss=0;
   await Promise.all([cover,...album].filter(Boolean).map(async it=>{try{it.blob=await CLOUD.photo(id,it.k,it.v);it.url=URL.createObjectURL(it.blob)}catch(e){miss++}}));
@@ -235,7 +239,7 @@ function loadFrame(){ready=false;$('fr').src='mau.html?pv=1&m='+o.m}
 function push(){if(ready)$('fr').contentWindow.postMessage({type:'wed',card:WED.norm(o),photos:purls()},location.origin)}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('fr').contentWindow&&e.data&&e.data.type==='wed-ready'){ready=true;push()}});
 /* mỗi lần sửa: vẽ lại, báo có thay đổi chưa lưu */
-function changed(){say('');if(!cloud)$('out').hidden=true;dirty();clearTimeout(pt);pt=setTimeout(()=>{push();thumbs()},180)}
+function changed(){say('');if(!cloud)$('out').hidden=true;dirty();clearTimeout(pt);pt=setTimeout(()=>{push();thumbs()},180);keepDraft()}
 
 /* ---------- Chọn mẫu ---------- */
 const tnow=()=>T.find(t=>t.id===o.m)||T[0];
@@ -247,9 +251,25 @@ const pack=x=>x&&{k:x.k,v:x.v,blob:x.blob,dirty:x.dirty,file:x.file,box:x.box};
 $('chg').onclick=async()=>{if(busy)return;$('chg').disabled=true;
   try{await SWAP.put({card:WED.norm(o),cloud,savedAs,guests:$('gs').value,cover:pack(cover),album:album.map(pack)});leaving=true;history.replaceState(null,'','tao.html?m='+o.m+'&doi=1');location.href='./?doi=1'}
   catch(e){$('chg').disabled=false;toast('Trình duyệt này không giữ tạm được nội dung, bạn lưu thiệp trước khi đổi mẫu nhé')}};
-async function restore(){const v=await SWAP.get();SWAP.drop();history.replaceState(null,'','tao.html?m='+o.m);if(!v)return;
-  const un=x=>{if(!x)return null;const y={...x};if(y.blob)y.url=URL.createObjectURL(y.blob);return y};
-  cset(v.cloud||null);savedAs=v.savedAs||'';cover=un(v.cover);album=(v.album||[]).map(un);$('gs').value=v.guests||'';const m=o.m;use({...v.card,m});drawPh();if(cloud)showOut();
+/* Bản nháp tự lưu: lỡ tải lại hoặc bị đóng trang thì lần sau có nút Khôi phục. Biểu mẫu vẫn trống khi vào trang.
+   Không giữ file ảnh gốc vì quá nặng. own = bản nháp trên máy là của lần mở này */
+let nt=0,own=false;
+const unsaved=()=>{const n=WED.norm(o);return cloud?WED.enc(n)!==savedAs:hasContent(n)};
+async function draftNow(){clearTimeout(nt);nt=0;if(leaving)return;
+  if(unsaved()){own=true;const p=x=>x&&{...pack(x),file:null};try{await SWAP.put({card:WED.norm(o),cloud,savedAs,guests:$('gs').value,cover:p(cover),album:album.map(p)},'n')}catch(e){}}
+  else if(own){own=false;await SWAP.drop('n')}}
+function keepDraft(){clearTimeout(nt);nt=setTimeout(draftNow,700)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&nt)draftNow()});
+async function offerDraft(){const v=await SWAP.get('n');if(!v||!v.card)return;
+  const f=new Date(v.t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}),who=v.card.a||v.card.b?` của ${v.card.a||'…'} & ${v.card.b||'…'}`:'';
+  $('nht').textContent=`Bạn có bản đang làm dở${who} (${f}).`;$('nh').hidden=false;
+  $('nhn').onclick=()=>{$('nh').hidden=true;if(!own)SWAP.drop('n')};
+  $('nhy').onclick=()=>{if(busy||unsaved()&&!confirm('Nội dung đang có trên trang sẽ được thay bằng bản làm dở. Tiếp tục?'))return;$('nh').hidden=true;own=true;before=null;putBack(v);$('done').firstElementChild.textContent='Đã khôi phục bản đang làm dở.'+(cloud?' Bạn nhớ bấm Lưu thay đổi.':' Bạn nhớ bấm Lưu và lấy link.');$('undo').hidden=true;$('done').hidden=false;$('old').open=false}}
+/* đặt lại toàn bộ nội dung đã giữ tạm; m = mẫu muốn dùng */
+function putBack(v,m){const un=x=>{if(!x)return null;const y={...x};if(y.blob)y.url=URL.createObjectURL(y.blob);return y};
+  cset(v.cloud||null);savedAs=v.savedAs||'';cover=un(v.cover);album=(v.album||[]).map(un);psay('');$('gs').value=v.guests||'';use(m?{...v.card,m}:v.card);drawPh();if(cloud)showOut();else $('out').hidden=true}
+async function restore(){const v=await SWAP.get();SWAP.drop();history.replaceState(null,'','tao.html?m='+o.m);if(!v)return;own=true;
+  const m=o.m;putBack(v,m);
   $('done').firstElementChild.textContent=(v.card.m===m?`Vẫn dùng mẫu ${tnow().n}, nội dung giữ nguyên.`:`Đã đổi sang mẫu ${tnow().n}, nội dung vẫn giữ nguyên.`)+(cloud&&WED.enc(o)!==savedAs?' Bạn nhớ bấm Lưu thay đổi.':'');$('undo').hidden=true;$('done').hidden=false;$('old').open=false}
 
 /* ---------- Ô nhập đơn ---------- */
@@ -282,7 +302,7 @@ $('addSt').onclick=()=>{o.s.push({t:'',x:''});drawSt();changed();$('sts').lastCh
 function fillForm(){['a','b','d','w','c'].forEach(k=>{$(k).value=o[k];fail(k,'')});[0,1,2,3].forEach(i=>$('p'+i).value=o.p[i]);drawEv();drawSt();mark();thumbs()}
 function use(card){const m=o.m;Object.assign(o,WED.norm(card));o.ph=pmeta();fillForm();changed();if(o.m!==m)loadFrame()}
 let before=null;
-const hasContent=x=>x.a||x.b||x.d||x.s.length||x.p.some(Boolean)||x.e.some(v=>v.pl||v.n||v.g)||x.ph.c||x.ph.a.length;
+const hasContent=x=>x.a||x.b||x.d||x.s.length||x.p.some(Boolean)||x.e.some(v=>WED.evOn(v,x.d))||x.ph.c||x.ph.a.length;
 /* cloud = thiệp đang sửa trên Firebase {id, sec, n}; savedAs = nội dung lần lưu gần nhất */
 let cloud=null,savedAs='',busy=false;
 const cset=c=>{cloud=c};
@@ -295,19 +315,19 @@ function dirty(){const d=!!cloud&&WED.enc(o)!==savedAs;$('save').textContent=clo
 function drawMine(){$('mine').replaceChildren(...CLOUD.mine().map(x=>{const li=document.createElement('li'),b=document.createElement('b'),c=document.createElement('button');b.textContent=`${x.a} & ${x.b}`;c.type='button';c.className='x';c.textContent='Sửa';c.onclick=()=>openCloud({id:x.id,sec:x.sec,n:0});li.append(b,c);return li}))}
 /* mở thiệp trên Firebase để sửa */
 async function openCloud(c,quiet){if(busy)return false;lockUI(true);say('');
-  try{const r=await CLOUD.read(c.id);before={o:WED.norm(o),c:cloud,s:savedAs,p:[cover,album]};cset({...c,n:r.n});savedAs=WED.enc(r.card);lockUI(false);loadSaved(c.id,r.card.ph);
-    use(r.card);if(!CLOUD.mine().some(x=>x.id===c.id))CLOUD.keep(cloud,WED.norm(o));drawMine();showOut();$('old').open=false;fail('im','');$('im').value='';
+  try{const r=await CLOUD.read(c.id);before={o:WED.norm(o),c:cloud,s:savedAs,p:[cover,album],g:$('gs').value};cset({...c,n:r.n});savedAs=WED.enc(r.card);lockUI(false);loadSaved(c.id,r.card.ph);
+    use(r.card);if(!CLOUD.mine().some(x=>x.id===c.id))CLOUD.keep(cloud,WED.norm(o));drawMine();$('gs').value=CLOUD.guests(c.id);showOut();$('old').open=false;fail('im','');$('im').value='';
     if(!quiet){$('done').firstElementChild.textContent=`Đã mở thiệp của ${r.card.a} & ${r.card.b}. Sửa xong bạn bấm Lưu thay đổi nhé.`;$('undo').hidden=!hasContent(before.o);$('done').hidden=false}return true}
   catch(e){lockUI(false);if(e.code==='gone'){CLOUD.forget(c.id);drawMine()}fail('im',msg(e));$('old').open=true;return false}}
 async function importLink(txt){
   const m=CLOUD.parseManage(txt);if(m)return openCloud(m);
   const h=/#([\w-]+)/.exec(txt),r=h&&h[1].length>10&&WED.dec(h[1]);
   if(!r){fail('im',!txt.trim()?'Bạn dán link thiệp vào nhé':h&&h[1].length===10&&/mau\.html/.test(txt)?'Đây là link khách nên không sửa được. Bạn dán link quản lý (có chữ tao.html) nhé':'Link này không đọc được, bạn kiểm tra xem có bị thiếu không');return false}
-  before={o:WED.norm(o),c:cloud,s:savedAs,p:[cover,album]};cset(null);savedAs='';say('');fail('im','');dropPh();use(r.card);$('im').value='';$('old').open=false;
+  before={o:WED.norm(o),c:cloud,s:savedAs,p:[cover,album],g:$('gs').value};cset(null);savedAs='';say('');fail('im','');dropPh();use(r.card);$('im').value='';$('old').open=false;
   $('done').firstElementChild.textContent=`Đã mở thiệp của ${r.card.a} & ${r.card.b}. Bạn sửa rồi lưu để lấy link mới nhé.`;$('undo').hidden=!hasContent(before.o);$('done').hidden=false;return true}
 $('imb').onclick=()=>importLink($('im').value);
 $('im').addEventListener('keydown',e=>{if(e.key==='Enter')importLink($('im').value)});
-$('undo').onclick=()=>{if(!before||busy)return;const b=before;before=null;cset(b.c);savedAs=b.s;[cover,album]=b.p;psay('');drawPh();$('done').hidden=true;use(b.o);b.c?showOut():$('out').hidden=true;toast('Đã trả lại bản đang làm dở')};
+$('undo').onclick=()=>{if(!before||busy)return;const b=before;before=null;cset(b.c);savedAs=b.s;[cover,album]=b.p;psay('');drawPh();$('done').hidden=true;$('gs').value=b.g||'';use(b.o);b.c?showOut():$('out').hidden=true;toast('Đã trả lại bản đang làm dở')};
 $('newc').onclick=()=>{if(busy)return;if(WED.enc(o)!==savedAs&&!confirm('Thay đổi chưa lưu sẽ mất. Tạo thiệp khác?'))return;cset(null);savedAs='';before=null;$('done').hidden=true;say('');dropPh();use({m:o.m});$('gs').value='';scrollTo(0,0)};
 
 /* ---------- Lưu và lấy link ---------- */
@@ -331,7 +351,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
       /* ô ảnh bị thay ở nơi khác thì tải lại ảnh đang có ở đây */
       const rv=new Map([[0,r.card.ph.c],...r.card.ph.a]);[cover,...album].forEach(x=>{if(x&&x.blob&&rv.get(x.k)!==x.v)x.dirty=true});
       const v=await CLOUD.update(cloud,n,putPh(),del);saved();cset({...cloud,n:v});savedAs=WED.enc(n);say('Đã lưu! Khách mở link cũ sẽ thấy nội dung mới.')}
-    CLOUD.keep(cloud,n);drawMine();lockUI(false);showOut();
+    CLOUD.keep(cloud,n);CLOUD.guests(cloud.id,$('gs').value);drawMine();lockUI(false);showOut();draftNow();
   }catch(err){lockUI(false);say(msg(err),1);
     if(cloud&&err.code==='gone'){CLOUD.forget(cloud.id);cset(null);savedAs='';[cover,...album].forEach(x=>{if(x&&x.blob)x.dirty=true});if([cover,...album].some(x=>x&&!x.blob)){dropPh();o.ph=pmeta();drawPh()}drawMine();$('out').hidden=true;dirty();say('Thiệp này không còn nữa. Bấm lưu lần nữa để tạo thiệp mới.',1)}
     else if(!cloud&&err.code!=='limit'){showOut();say('Chưa lưu được lên cơ sở dữ liệu nên đây là link dự phòng: vẫn gửi khách được, nhưng sửa thiệp thì phải gửi lại link mới'+(n.ph.c||n.ph.a.length?' và không có ảnh':'')+'.',1)}
@@ -351,7 +371,7 @@ let gl=[];
 function guests(){gl=made?[...new Set($('gs').value.split('\n').map(x=>WED.str(x,L.g)).filter(Boolean))].slice(0,300).map(n=>({n,u:urlFor(n)})):[];$('gbox').hidden=!gl.length;
   $('gl').replaceChildren(...gl.map(x=>{const li=document.createElement('li'),b=document.createElement('b'),c=document.createElement('button'),a=document.createElement('a');b.textContent=x.n;c.type='button';c.className='x';c.textContent='Sao chép';c.onclick=()=>copy(x.u,'Đã sao chép link của '+x.n);a.className='x';a.style.textDecoration='none';a.textContent='Mở';a.href=x.u;a.target='_blank';a.rel='noopener';li.append(b,c,a);return li}))}
 $('gs').value='';
-$('gs').addEventListener('input',guests);
+$('gs').addEventListener('input',()=>{guests();if(cloud)CLOUD.guests(cloud.id,$('gs').value);else keepDraft()});
 $('cpa').onclick=()=>copy(gl.map(x=>x.n+': '+x.u).join('\n\n'),`Đã sao chép ${gl.length} link`);
 
 /* ---------- Điện thoại: bật/tắt khung xem trước ---------- */
@@ -365,9 +385,9 @@ Site.init({homeHref:'./'});
 /* mở bằng link quản lý: mã bí mật được gỡ khỏi thanh địa chỉ ngay */
 {const m=CLOUD.parseManage(location.href.replace(/^[^#]*#/,'tao.html#'));if(m){history.replaceState(null,'',location.pathname);openCloud(m)}}
 $('old').open=CLOUD.mine().length>0&&!SWAP.on;
-if(SWAP.on)restore();else SWAP.drop();
+if(SWAP.on)restore();else{SWAP.drop();offerDraft()}
 /* rời trang khi còn nội dung chưa lưu thì trình duyệt hỏi lại; quay lại bằng nút Back thì tải mới để biểu mẫu trống */
-addEventListener('beforeunload',e=>{if(leaving)return;const n=WED.norm(o);if(cloud?WED.enc(n)!==savedAs:hasContent(n))e.preventDefault()});
+addEventListener('beforeunload',e=>{if(!leaving&&unsaved())e.preventDefault()});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 addEventListener('hashchange',()=>{if(location.hash.length>1)location.reload()});
 const hb=document.querySelector('.site-home');hb.title='Về danh sách mẫu';hb.setAttribute('aria-label','Về danh sách mẫu');

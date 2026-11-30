@@ -5,7 +5,8 @@ const CLOUD=(function(){
   const DOCS=`https://firestore.googleapis.com/v1/projects/${PID}/databases/(default)/documents`,NAME=`projects/${PID}/databases/(default)/documents/`;
   const ID=/^[A-Za-z0-9]{10}$/,SEC=/^[A-Za-z0-9]{24}$/;
   class Err extends Error{constructor(code){super(code);this.code=code}}
-  const net=async(u,o)=>{try{return await fetch(u,o)}catch(e){throw new Err('net')}};
+  /* quá hạn thì coi như mất mạng, để không bao giờ chờ mãi */
+  const net=async(u,o,ms=15e3)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{...o,signal:c.signal}),b=await r.arrayBuffer();return new Response(r.status===204?null:b,{status:r.status,headers:r.headers})}catch(e){throw new Err('net')}finally{clearTimeout(t)}};
   const ls=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
   const rid=n=>{const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';let s='';while(s.length<n)for(const b of crypto.getRandomValues(new Uint8Array(n)))if(b<248&&s.length<n)s+=A[b%62];return s};
   const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -20,11 +21,14 @@ const CLOUD=(function(){
     const r=await net(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'});
     if(!r.ok)throw new Err('net');const j=await r.json();tok=j.idToken;uid=j.localId;exp=Date.now()+j.expiresIn*1e3;set('tetAuth',{rt:j.refreshToken,uid});
   }
-  async function commit(writes){await auth();const r=await net(DOCS+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({writes})});
+  async function commit(writes){await auth();const r=await net(DOCS+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({writes})},9e4);
     if(r.ok)return;throw new Err(r.status===403?'denied':r.status===409||r.status===400||r.status===412?'conflict':'net')}
+  /* bản thiệp xem gần nhất trên máy này: dùng khi mất mạng hoặc cơ sở dữ liệu trục trặc */
+  const all=()=>(Array.isArray(ls('wedSeen'))?ls('wedSeen'):[]).filter(x=>Array.isArray(x)&&typeof x[1]==='string'),seen=(id,d)=>{const r=all().filter(x=>x[0]!==id);set('wedSeen',d?[[id,d],...r].slice(0,6):r)};
+  const last=id=>{const x=all().find(y=>y[0]===id),c=x&&WED.dec(x[1]);return c?c.card:null};
   /* đọc thiệp: {card, n}; ném 'gone' nếu không có, 'net' nếu không tải được */
-  async function read(id){if(!ID.test(id))throw new Err('gone');const r=await net(`${DOCS}/wed_cards/${id}?key=${KEY}`,{cache:'no-store'});
-    if(r.status===404)throw new Err('gone');if(!r.ok)throw new Err('net');const f=(await r.json()).fields||{},x=WED.dec(f.d?.stringValue||'');if(!x)throw new Err('gone');return{card:x.card,n:+(f.n?.integerValue||0)}}
+  async function read(id,ms){if(!ID.test(id))throw new Err('gone');const r=await net(`${DOCS}/wed_cards/${id}?key=${KEY}`,{cache:'no-store'},ms);
+    if(r.status===404){seen(id,'');throw new Err('gone')}if(!r.ok)throw new Err('net');const f=(await r.json()).fields||{},x=WED.dec(f.d?.stringValue||'');if(!x)throw new Err('gone');return{card:x.card,d:f.d.stringValue,n:+(f.n?.integerValue||0)}}
   const cardWrite=(id,o,n,exists)=>({update:{name:NAME+'wed_cards/'+id,fields:{d:S(WED.enc(o)),n:I(n)}},currentDocument:{exists},updateTransforms:[{fieldPath:'up',setToServerValue:'REQUEST_TIME'}]});
   const proof=(id,n,sec)=>({update:{name:`${NAME}wed_proofs/${id}_${n}`,fields:{id:S(id),n:I(n),p:S(sec)}},currentDocument:{exists:false}});
   const clean=(id,n)=>commit([{delete:`${NAME}wed_proofs/${id}_${n}`}]).catch(()=>{});
@@ -35,7 +39,7 @@ const CLOUD=(function(){
   /* tải ảnh (Blob); nhớ trong bộ nhớ đệm theo phiên bản để lần sau khỏi tải lại */
   async function photo(id,k,ver){const key=new URL(`wed-photo/${id}/${k}/${ver}`,location.href.split(/[?#]/)[0]).href;let box=null;
     try{box=await caches.open('wed-photos');const h=await box.match(key);if(h)return await h.blob()}catch(e){}
-    const r=await net(`${DOCS}/wed_photos/${id}_${k}?mask.fieldPaths=b&key=${KEY}`);if(!r.ok)throw new Err(r.status===404?'gone':'net');
+    const r=await net(`${DOCS}/wed_photos/${id}_${k}?mask.fieldPaths=b&key=${KEY}`,{},4e4);if(!r.ok)throw new Err(r.status===404?'gone':'net');
     const x=atob((await r.json()).fields?.b?.bytesValue||''),u=Uint8Array.from(x,c=>c.charCodeAt(0));if(u.length<100)throw new Err('gone');
     const blob=new Blob([u],{type:u[0]===0x52&&u[1]===0x49?'image/webp':'image/jpeg'});try{box&&await box.put(key,new Response(blob,{headers:{'Content-Type':blob.type}}))}catch(e){}return blob}
   async function create(o,put){await auth();const q=`wed_quota/${uid}_${day()}`,r=await net(`${DOCS}/${q}`,{headers:{Authorization:'Bearer '+tok}});
@@ -48,9 +52,12 @@ const CLOUD=(function(){
   /* các thiệp tạo trên máy này (kèm mã bí mật), để lần sau mở ra sửa không cần dán link */
   const mine=()=>(Array.isArray(ls('wedMine'))?ls('wedMine'):[]).filter(x=>x&&ID.test(x.id)&&SEC.test(x.sec));
   const keep=(c,o)=>set('wedMine',[{id:c.id,sec:c.sec,a:o.a,b:o.b,d:o.d},...mine().filter(x=>x.id!==c.id)].slice(0,30));
-  const forget=id=>set('wedMine',mine().filter(x=>x.id!==id));
+  const forget=id=>{set('wedMine',mine().filter(x=>x.id!==id));guests(id,'')};
+  /* danh sách khách của từng thiệp, chỉ nhớ trên máy người tạo */
+  const gs=()=>{const x=ls('wedGs');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}};
+  const guests=(id,t)=>{const x=gs();if(t===undefined)return typeof x[id]==='string'?x[id]:'';delete x[id];if(t.trim())x[id]=t.slice(0,24e3);const k=Object.keys(x);while(k.length>30)delete x[k.shift()];set('wedGs',x)};
   const base=f=>new URL(f,location.href.split(/[?#]/)[0]).href;
-  return{read,create,update,remove,photo,mine,keep,forget,
+  return{read,last,seen,guests,create,update,remove,photo,mine,keep,forget,
     guestLink:(id,g)=>base('mau.html')+'#'+id+(g?'.'+WED.b64(g):''),manageLink:c=>base('tao.html')+'#'+c.id+'.'+c.sec,
     parseGuest:h=>{const m=/^#?([A-Za-z0-9]{10})(?:\.([\w-]+))?$/.exec(h);return m?{id:m[1],guest:m[2]?WED.unName(m[2]):''}:null},
     parseManage:t=>{const m=/tao\.html#([A-Za-z0-9]{10})\.([A-Za-z0-9]{24})(?![A-Za-z0-9])/.exec(t);return m?{id:m[1],sec:m[2],n:0}:null}};

@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="../assets/site.css?v=6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Charm:wght@400;700&family=Be+Vietnam+Pro:wght@300;400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="fx.css?v=2">
 <style>
@@ -41,6 +42,15 @@
   .fx{position:absolute;pointer-events:none}
   .hint{position:absolute;left:0;right:0;bottom:92px;z-index:20;text-align:center}
   .hint button{border:0;border-radius:999px;padding:.8rem 1.5rem;font:700 var(--fs-button) var(--font-body);color:#4b2430;background:rgba(255,255,255,.94);box-shadow:0 10px 26px rgba(0,0,0,.3);cursor:pointer;animation:hop 1.6s ease-in-out infinite}
+  /* điện thoại xoay ngang: lời mời chạm và tên khách sang hai bên thiệp, không nằm dưới thanh chuyển mẫu */
+  @media(orientation:landscape) and (max-height:520px){
+    .stage{--w:calc((100vh - 116px)*.714);min-height:0}
+    .scene{margin-top:-52px}.guest .scene{margin-top:0}
+    body .stage .hint{left:auto;right:20px;bottom:auto;top:50%;transform:translateY(-50%);width:calc(50vw - var(--w)/2 - 36px)}
+    .hint button{padding:.7rem 1rem;font-size:.9rem}
+    .stage .to{left:20px;right:auto;top:50%;transform:translateY(-50%);width:calc(50vw - var(--w)/2 - 36px)}
+  }
+  .oldv{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:74;transform:translateX(-50%);padding:.5rem 1.1rem;border-radius:999px;background:rgba(255,255,255,.96);color:#4b2430;font-size:.82rem;font-weight:700;text-align:center;width:max-content;max-width:calc(100vw - 24px);box-shadow:0 8px 20px rgba(0,0,0,.25);pointer-events:none}
   .hint button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   @keyframes hop{50%{transform:translateY(-6px)}}
   body:not([class*="m-"]) .hint{visibility:hidden}      /* chưa tải xong thì chưa hiện nút, tránh chạm hụt */
@@ -428,8 +438,8 @@
 <footer>© <span id="y"></span> · duongdinhphuc.github.io</footer>
 <nav class="nav" aria-label="Chuyển mẫu thiệp"><a id="prev">‹</a><span id="tname"></span><button type="button" id="again" aria-label="Xem lại hiệu ứng mở" title="Xem lại hiệu ứng mở">↻</button><a id="next">›</a><a class="use" id="use">Dùng mẫu này</a></nav>
 <script src="../assets/site.js?v=6"></script>
-<script src="templates.js?v=7"></script>
-<script src="cloud.js?v=2"></script>
+<script src="templates.js?v=8"></script>
+<script src="cloud.js?v=3"></script>
 <script type="module">
 const $=id=>document.getElementById(id),root=document.documentElement;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -438,13 +448,14 @@ const Q=new URLSearchParams(location.search),PV=Q.get('pv')==='1'&&parent!==wind
 addEventListener('hashchange',()=>location.reload());
 /* màn báo lỗi; again = có nút thử lại */
 function bad(h,p,again){document.body.insertAdjacentHTML('beforeend',`<div class="bad"><h2>${h}</h2><p>${p}</p>${again?'<button type="button" class="btn f" onclick="location.reload()">Thử lại</button>':'<a href="./">Xem các mẫu thiệp</a>'}</div>`)}
-let HASH=null;
+let HASH=null,OLD=false;                              // OLD = đang xem bản lưu trên máy
 if(location.hash.length>1){
   const g=CLOUD.parseGuest(location.hash);
   if(g){                                              // link ngắn: thiệp nằm trên Firebase
     $('wait').hidden=false;
-    try{HASH={card:(await CLOUD.read(g.id)).card,guest:g.guest,id:g.id}}
-    catch(e){if(e.code==='gone')bad('Thiệp này không còn nữa','Có thể link bị thiếu khi sao chép, hoặc cô dâu chú rể đã gỡ thiệp.');else bad('Chưa tải được thiệp','Bạn kiểm tra mạng rồi thử lại nhé.',1);$('wait').hidden=true;throw e}
+    const sv=CLOUD.last(g.id);
+    try{const r=await CLOUD.read(g.id,sv?7e3:15e3);CLOUD.seen(g.id,r.d);HASH={card:r.card,guest:g.guest,id:g.id}}
+    catch(e){if(e.code!=='gone'&&sv){HASH={card:sv,guest:g.guest,id:g.id};OLD=true}else{if(e.code==='gone')bad('Thiệp này không còn nữa','Có thể link bị thiếu khi sao chép, hoặc cô dâu chú rể đã gỡ thiệp.');else bad('Chưa tải được thiệp','Bạn kiểm tra mạng rồi thử lại nhé.',1);$('wait').hidden=true;throw e}}
     $('wait').hidden=true;
   }else{HASH=WED.dec(location.hash);if(!HASH){bad('Link thiệp chưa đúng','Có thể link bị thiếu khi sao chép. Bạn xin lại link từ cô dâu chú rể nhé.');throw new Error('link')}}
 }
@@ -566,10 +577,14 @@ function albumInit(){clearTimeout(atm);aio.disconnect();aseen=false;const sg=$('
   sg.onclick=()=>{if(moved)return;setAuto(false);lbShow(ai,0)}}
 $('main').addEventListener('click',e=>{const b=e.target.closest('#ath button');if(b)albumShow(+b.dataset.i)});
 /* xem ảnh phóng to: vuốt hoặc bấm mũi tên */
-let li=0;async function lbShow(i,dir){const a=D.ph.a;li=(i+a.length)%a.length;let u;try{u=await photoUrl(a[li][0])}catch(e){return}const m=$('lbi');m.src=u;m.alt='Ảnh cưới '+(li+1);m.style.setProperty('--dir',dir||0);m.classList.remove('in');void m.offsetWidth;m.classList.add('in');$('lbn').textContent=`${li+1}/${a.length}`;$('lb').classList.toggle('one',a.length<2);$('lb').hidden=false;document.body.classList.add('locked');albumRun()}
-function lbHide(){if($('lb').hidden)return;$('lb').hidden=true;document.body.classList.remove('locked');if(li!==ai)albumShow(li,true);else albumRun()}
+/* mở ảnh thì thêm một mốc lịch sử: nút Back của điện thoại đóng ảnh chứ không rời thiệp */
+let li=0,lbf=null;async function lbShow(i,dir){const a=D.ph.a;li=(i+a.length)%a.length;let u;try{u=await photoUrl(a[li][0])}catch(e){return}const m=$('lbi');m.src=u;m.alt='Ảnh cưới '+(li+1);m.style.setProperty('--dir',dir||0);m.classList.remove('in');void m.offsetWidth;m.classList.add('in');$('lbn').textContent=`${li+1}/${a.length}`;$('lb').classList.toggle('one',a.length<2);if($('lb').hidden){lbf=document.activeElement;history.pushState({lb:1},'');$('lb').hidden=false;$('lbx').focus()}document.body.classList.add('locked');albumRun()}
+function lbHide(){if($('lb').hidden)return;if(history.state&&history.state.lb)history.back();else lbOff()}
+addEventListener('popstate',()=>lbOff());
+function lbOff(){if($('lb').hidden)return;$('lb').hidden=true;document.body.classList.remove('locked');if(lbf&&lbf.isConnected)lbf.focus({preventScroll:true});lbf=null;if(li!==ai)albumShow(li,true);else albumRun()}
 $('lbx').onclick=lbHide;$('lbp').onclick=()=>lbShow(li-1,-1);$('lbq').onclick=()=>lbShow(li+1,1);$('lb').onclick=e=>{if(e.target===$('lb'))lbHide()};
-addEventListener('keydown',e=>{if($('lb').hidden)return;if(e.key==='Escape')lbHide();if(e.key==='ArrowLeft')lbShow(li-1,-1);if(e.key==='ArrowRight')lbShow(li+1,1)});
+addEventListener('keydown',e=>{if($('lb').hidden)return;if(e.key==='Escape')lbHide();
+  if(e.key==='Tab'){const f=[...$('lb').querySelectorAll('button')].filter(x=>x.offsetParent),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}if(e.key==='ArrowLeft')lbShow(li-1,-1);if(e.key==='ArrowRight')lbShow(li+1,1)});
 {let x0=null;$('lb').addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});$('lb').addEventListener('touchend',e=>{if(x0==null)return;const d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>45)lbShow(li+(d<0?1:-1),d<0?1:-1)})}
 /* hoạ tiết ngăn phần của từng mẫu (nét tự vẽ khi cuộn tới) */
 const O=(p,d='')=>`<svg class="orn" viewBox="0 0 170 40" aria-hidden="true">${p.map(x=>`<path pathLength="1" d="${x}"/>`).join('')}${d}</svg>`,dot=(x,y,r=3)=>`<circle class="dt" cx="${x}" cy="${y}" r="${r}"/>`;
@@ -612,14 +627,14 @@ addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onS
 const side=(n,x,y)=>x||y?`<div><small>${n}</small><p>${[x,y].filter(Boolean).map(esc).join('<br>')}</p></div>`:'';
 function renderMain(){
   const a=esc(D.a),b=esc(D.b),L=lunar(DD,M,Y),lt=`ngày ${L.d} tháng ${L.m}${L.leap?' nhuận':''} năm ${L.can}`;
-  const fam=side('Nhà trai',D.p[0],D.p[1])+side('Nhà gái',D.p[2],D.p[3]),ev=D.e.map((v,i)=>[v,i]).filter(([v])=>v.t||v.pl||v.n),st=D.s.filter(v=>v.t||v.x);
+  const fam=side('Nhà trai',D.p[0],D.p[1])+side('Nhà gái',D.p[2],D.p[3]),ev=D.e.map((v,i)=>[v,i]).filter(([v])=>WED.evOn(v,D.d)),st=D.s.filter(v=>v.t||v.x);
   $('main').innerHTML=`
 <section><p class="lead rv">Trân trọng kính mời<br><b class="gname">${GUEST?esc(GUEST):'Bạn và gia đình'}</b><br>${D.w?esc(D.w):'tới dự lễ cưới của chúng mình'}</p>
   <div class="names rv"><span>${a}</span><i>&amp;</i><span>${b}</span></div>${D.ph.c?'<div class="cov rv"><img data-k="0" alt="Ảnh cưới"></div>':''}${fam?`<div class="fam rv">${fam}</div>`:''}</section>
 <section>${ORN}<h2 class="rv">Ngày chung đôi</h2><p class="lead rv">${THU[day.getDay()]}, ngày ${DD} tháng ${M} năm ${Y}</p>
   <div class="box cal rv"><b>Tháng ${M} / ${Y}</b><div class="g">${calendar()}</div><p>Âm lịch: ${lt}</p></div>
   <div class="cd rv" id="cd"></div></section>
-${ev.length?`<section>${ORN}<h2 class="rv">Lịch lễ cưới</h2><div class="evs">${ev.map(([v,i])=>{const[y,m,d]=evDate(v);return `<div class="box ev rv">${v.k?`<small>${esc(v.k)}</small>`:''}<h3>${esc(v.t||'Lễ cưới')}</h3><p>${v.h?v.h+' · ':''}${p2(d)}/${p2(m)}/${y}${v.n?`<br><b class="vn">${esc(v.n)}</b>`:''}${v.pl?'<br>'+esc(v.pl):''}</p><div class="acts">${WED.route(v)?`<a class="btn f" target="_blank" rel="noopener noreferrer" href="${esc(WED.route(v))}">📍 Chỉ đường</a>`:''}<button type="button" class="btn" data-ev="${i}">📅 Thêm vào lịch</button></div></div>`}).join('')}</div></section>`:''}
+${ev.length?`<section>${ORN}<h2 class="rv">Lịch lễ cưới</h2><div class="evs">${ev.map(([v,i])=>{const[y,m,d]=evDate(v);return `<div class="box ev rv">${v.k?`<small>${esc(v.k)}</small>`:''}<h3>${esc(v.t||'Lễ cưới')}</h3><p>${v.h?v.h+' · ':''}${p2(d)}/${p2(m)}/${y}${v.n?`<br><b class="vn">${esc(v.n)}</b>`:''}${v.pl?'<br>'+esc(v.pl):''}</p><div class="acts">${WED.route(v)?`<a class="btn f" target="_blank" rel="noopener noreferrer" href="${esc(WED.route(v))}">📍 Chỉ đường</a>`:''}<button type="button" class="btn" data-ev="${i}" aria-expanded="false">📅 Thêm vào lịch</button></div></div>`}).join('')}</div></section>`:''}
 ${st.length?`<section>${ORN}<h2 class="rv">Chuyện chúng mình</h2><ul class="tl"><svg aria-hidden="true"><path class="p0"/><path class="p1" pathLength="1"/></svg>${st.map((v,i)=>`<li class="rv"><span class="nd" aria-hidden="true">${['💫','💕','💍','🏡','🎉'][i%5]}</span>${v.t?`<b>${esc(v.t)}</b>`:''}${v.x?`<p>${esc(v.x)}</p>`:''}</li>`).join('')}</ul></section>`:''}
 ${D.ph.a.length?`<section>${ORN}<h2 class="rv">Album ảnh</h2><div class="alw rv"><button type="button" class="asg" id="asg" aria-label="Phóng to ảnh đang xem"><img alt=""><img alt=""><span class="gl"></span></button>${D.ph.a.length>1?`<div class="ath" id="ath">${D.ph.a.map(([k],i)=>`<button type="button" data-i="${i}" style="--n:${i}" aria-label="Xem ảnh ${i+1}"><img data-k="${k}" alt=""></button>`).join('')}</div>`:''}</div>${DEMO?'<p class="lead rv" style="font-size:.86rem;margin-top:14px">Ảnh minh hoạ. Bạn thêm được 1 ảnh bìa và tối đa 6 ảnh album.</p>':''}</section>`:''}
 ${REAL||PV||D.ph.a.length?'':`<section>${ORN}<h2 class="rv">Album ảnh</h2><p class="lead rv">Chỗ dành cho ảnh của hai bạn: 1 ảnh bìa và tối đa 6 ảnh album</p><div class="alb rv">${[1,2,3,4].map(i=>`<div>Ảnh ${i}</div>`).join('')}</div></section>`}
@@ -636,12 +651,20 @@ function tick(){const ms=day-Date.now(),s=Math.floor(ms/1e3),box=$('cd');
   if(cdKey!=='run'){cdKey='run';box.innerHTML=v.map(([,l])=>`<div><b></b><small>${l}</small></div>`).join('')}
   box.querySelectorAll('b').forEach((b,i)=>{const x=String(v[i][0]);if(b.textContent!==x){const first=!b.textContent;b.textContent=x;if(!first){b.classList.remove('tk');void b.offsetWidth;b.classList.add('tk')}}})}
 tick();setInterval(tick,1000);
-/* Thêm vào lịch: tạo file .ics ngay trên máy, giờ Việt Nam đổi sang UTC */
-$('main').addEventListener('click',e=>{const bt=e.target.closest('[data-ev]');if(!bt)return;const v=D.e[bt.dataset.ev],[y,m,d]=evDate(v),q=s=>s.replace(/([\\,;])/g,'\\$1');
-  let when;if(v.h){const[hh,mm]=v.h.split(':').map(Number),st=Date.UTC(y,m-1,d,hh-7,mm),f=x=>new Date(x).toISOString().replace(/[-:]|\.\d+/g,'');when=['DTSTART:'+f(st),'DTEND:'+f(st+72e5)]}
-  else{const f=x=>new Date(x).toISOString().slice(0,10).replace(/-/g,'');when=['DTSTART;VALUE=DATE:'+f(Date.UTC(y,m-1,d)),'DTEND;VALUE=DATE:'+f(Date.UTC(y,m-1,d+1))]}
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//thiep-cuoi//VN','BEGIN:VEVENT',`UID:${y}${m}${d}-${bt.dataset.ev}-${Date.now()}@thiep-cuoi`,'DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),...when,'SUMMARY:'+q(`${v.t||'Lễ cưới'}: ${D.a} & ${D.b}`),...(v.n||v.pl?['LOCATION:'+q([v.n,v.pl].filter(Boolean).join(', '))]:[]),'END:VEVENT','END:VCALENDAR'].join('\r\n');
-  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));l.download='le-cuoi.ics';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),4000)});
+/* Thêm vào lịch: bấm thì hiện hai lựa chọn. Trình duyệt trong Zalo, Messenger… hay chặn tải file nên chỉ còn Google Calendar.
+   Giờ Việt Nam đổi sang UTC; không có giờ thì là sự kiện cả ngày */
+const INAPP=/Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\//i.test(navigator.userAgent);
+function evTime(v){const[y,m,d]=evDate(v);
+  if(v.h){const[hh,mm]=v.h.split(':').map(Number),st=Date.UTC(y,m-1,d,hh-7,mm),f=x=>new Date(x).toISOString().replace(/[-:]|\.\d+/g,'');return[f(st),f(st+72e5)]}
+  const f=x=>new Date(x).toISOString().slice(0,10).replace(/-/g,'');return[f(Date.UTC(y,m-1,d)),f(Date.UTC(y,m-1,d+1))]}
+const evName=v=>`${v.t||'Lễ cưới'}: ${D.a} & ${D.b}`,evPlace=v=>[v.n,v.pl].filter(Boolean).join(', ');
+const gcal=v=>'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:evName(v),dates:evTime(v).join('/'),...(evPlace(v)?{location:evPlace(v)}:{})});
+function icsSave(v,i){const q=s=>s.replace(/([\\,;])/g,'\\$1'),[s0,s1]=evTime(v),k=v.h?'':';VALUE=DATE';
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//thiep-cuoi//VN','BEGIN:VEVENT',`UID:${s0}-${i}-${Date.now()}@thiep-cuoi`,'DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),`DTSTART${k}:${s0}`,`DTEND${k}:${s1}`,'SUMMARY:'+q(evName(v)),...(evPlace(v)?['LOCATION:'+q(evPlace(v))]:[]),'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));l.download='le-cuoi.ics';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),4000)}
+$('main').addEventListener('click',e=>{const ic=e.target.closest('[data-ics]');if(ic){icsSave(D.e[ic.dataset.ics],ic.dataset.ics);return}
+  const bt=e.target.closest('[data-ev]');if(!bt)return;const i=bt.dataset.ev,v=D.e[i],old=bt.closest('.ev').querySelector('.calp');bt.setAttribute('aria-expanded',!old);if(old){old.remove();return}
+  bt.closest('.acts').insertAdjacentHTML('afterend',`<div class="acts calp"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(gcal(v))}">Google Calendar</a>${INAPP?'':`<button type="button" class="btn" data-ics="${i}">Lịch trên máy</button>`}</div>`)});
 
 /* ---------- Hiệu ứng nền theo mẫu: giấy vàng, cánh hoa, sao, bong bóng, bụi sáng ---------- */
 const cv=$('amb'),g=cv.getContext('2d');let W,H,ps=[];
@@ -681,6 +704,7 @@ const link=(el,k)=>{const o=T[(idx+k+T.length)%T.length];el.href='mau.html?m='+o
 link($('prev'),-1);link($('next'),1);$('tname').innerHTML=`${idx+1}/${T.length}<i> · ${esc(t.n)}</i>`;$('use').href='tao.html?m='+t.id+DOI;$('y').textContent=new Date().getFullYear();
 Site.init({homeHref:SW?'./?doi=1':'./'});
 if(!reduce){const b=document.createElement('button');b.type='button';b.id='auto';b.className='site-btn';b.style.fontSize='1rem';b.onclick=()=>{if(!stage.classList.contains('done')){openCard();return}if(!auto&&scrollY>=document.documentElement.scrollHeight-innerHeight-4)scrollTo({top:0,behavior:'instant'});setAuto(!auto)};document.querySelector('.site-ctrls').prepend(b);setAuto(false)}
+if(OLD){document.body.insertAdjacentHTML('beforeend','<div class="oldv" role="status">Chưa kết nối được, đang hiện bản đã xem lần trước</div>');setTimeout(()=>document.querySelector('.oldv').remove(),7000)}
 const hb=document.querySelector('.site-home');
 if(REAL)hb.remove();                                  // khách mời không cần nút về danh sách mẫu
 else{hb.title='Về danh sách mẫu';hb.setAttribute('aria-label','Về danh sách mẫu')}

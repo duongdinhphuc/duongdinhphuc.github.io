@@ -100,7 +100,9 @@ const T=[
 const WED=(function(){
   const KEY='wedDraft',LIM={a:22,b:22,p:40,w:140,c:160,k:24,t:40,pl:120,n:60,url:400,album:6,st:40,sx:160,ev:4,story:5,g:60};
   const DEF={a:'Hoàng Nam',b:'Thu Hà',d:'2027-02-14'};
-  const EV=()=>[{k:'Nhà gái',t:'Lễ vu quy',h:'09:00',d:'',n:'',pl:'',g:''},{k:'Nhà trai',t:'Lễ thành hôn',h:'11:00',d:'',n:'',pl:'',g:''},{k:'Tiệc cưới',t:'Tiệc mừng',h:'17:30',d:'',n:'',pl:'',g:''}];
+  const EV=()=>[{k:'Nhà gái',t:'Lễ vu quy',h:'',d:'',n:'',pl:'',g:''},{k:'Nhà trai',t:'Lễ thành hôn',h:'',d:'',n:'',pl:'',g:''},{k:'Tiệc cưới',t:'Tiệc mừng',h:'',d:'',n:'',pl:'',g:''}];
+  /* lễ gợi ý sẵn mà người tạo chưa điền gì thì không đưa vào thiệp */
+  const TT=EV().map(v=>v.t),evOn=(v,d)=>!!(v.h||v.n||v.pl||v.g||v.d&&v.d!==d||v.t&&!TT.includes(v.t));
   const str=(v,n)=>typeof v==='string'?[...v.replace(/[\u0000-\u001f\u007f]+/g,' ').trim()].slice(0,n).join(''):'';
   const date=v=>{if(typeof v!=='string'||!/^\d{4}-\d\d-\d\d$/.test(v))return'';const[y,m,d]=v.split('-').map(Number),x=new Date(y,m-1,d);return y>=1900&&y<=2199&&x.getMonth()===m-1&&x.getDate()===d?v:''};
   const time=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:'';
@@ -125,14 +127,14 @@ const WED=(function(){
   const fill=o=>({...o,a:o.a||DEF.a,b:o.b||DEF.b,d:o.d||DEF.d});
   /* thiệp mẫu: chỗ nào chưa điền thì thay bằng nội dung mẫu */
   function sample(o){const r=fill(o),P=['Ông Nguyễn Văn A','Bà Trần Thị B','Ông Lê Văn C','Bà Phạm Thị D'];
-    r.p=o.p.some(Boolean)?o.p:P;r.e=o.e.map((v,i)=>v.n||v.pl?v:({...v,n:['Tư gia nhà gái','Tư gia nhà trai','Nhà hàng tiệc cưới'][i]||'',pl:'Địa chỉ mẫu'}));
+    r.p=o.p.some(Boolean)?o.p:P;r.e=o.e.map((v,i)=>v.n||v.pl?v:({...v,h:v.h||['09:00','11:00','17:30'][i]||'',n:['Tư gia nhà gái','Tư gia nhà trai','Nhà hàng tiệc cưới'][i]||'',pl:'Địa chỉ mẫu'}));
     if(!o.s.length)r.s=[{t:'Lần đầu gặp nhau',x:'Một buổi chiều rất đỗi bình thường, rồi thành đặc biệt.'},{t:'Bắt đầu hẹn hò',x:'Cùng nhau đi qua những con phố quen, kể nhau nghe chuyện cũ.'},{t:'Lời cầu hôn',x:'Một câu hỏi run run và một cái gật đầu thật nhanh.'}];return r}
   const cover=o=>{const r=fill(o),v=r.d.split('-');return{a:r.a,b:r.b,dt:`${v[2]} · ${v[1]} · ${v[0]}`}};
   /* ---- link: JSON gọn -> UTF-8 -> base64url; tên khách nối sau dấu chấm ---- */
   const b64=t=>{let x='';new TextEncoder().encode(t).forEach(c=>x+=String.fromCharCode(c));return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
   const un=t=>new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
   function enc(o,guest){const n=norm(o),g=str(guest||'',LIM.g);
-    const data=[1,n.m,n.a,n.b,n.d,n.p,n.w,n.c,n.e.filter(v=>v.t||v.pl||v.n).map(v=>{const x=[v.k,v.t,v.h,v.d===n.d?'':v.d,v.pl];if(v.n||v.g)x.push(v.n,v.g);return x}),n.s.filter(v=>v.t||v.x).map(v=>[v.t,v.x])];
+    const data=[1,n.m,n.a,n.b,n.d,n.p,n.w,n.c,n.e.filter(v=>evOn(v,n.d)).map(v=>{const x=[v.k,v.t,v.h,v.d===n.d?'':v.d,v.pl];if(v.n||v.g)x.push(v.n,v.g);return x}),n.s.filter(v=>v.t||v.x).map(v=>[v.t,v.x])];
     if(n.ph.c||n.ph.a.length)data.push([n.ph.c,n.ph.a]);
     return b64(JSON.stringify(data))+(g?'.'+b64(g):'')}
   function dec(h){try{const[x,g]=h.replace(/^#/,'').split('.'),j=JSON.parse(un(x));if(!Array.isArray(j)||j[0]!==1)return null;
@@ -141,14 +143,14 @@ const WED=(function(){
   /* link chứa sẵn nội dung thì không mang theo ảnh */
   const link=(o,g)=>new URL('mau.html',location.href.split(/[?#]/)[0]).href+'#'+enc({...o,ph:null},g);
   const unName=x=>{try{return str(un(x),LIM.g)}catch(e){return''}};
-  return{LIM,DEF,norm,load,save,fill,sample,cover,enc,dec,link,str,gmap,route,unName,b64:x=>b64(str(x,LIM.g))};
+  return{LIM,DEF,norm,evOn,load,save,fill,sample,cover,enc,dec,link,str,gmap,route,unName,b64:x=>b64(str(x,LIM.g))};
 })();
 
-/* Giữ tạm thiệp đang làm (cả ảnh) lúc ra ngoài chọn mẫu khác: nằm trong IndexedDB của máy, dùng một lần, quá 2 giờ thì bỏ */
+/* Giữ tạm thiệp đang làm (cả ảnh) trong IndexedDB của máy: 'd' = lúc ra ngoài chọn mẫu khác, dùng một lần, quá 2 giờ thì bỏ; 'n' = bản nháp tự lưu, quá 7 ngày thì bỏ */
 const SWAP=(function(){
   const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('wedSwap',1);r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
   const run=async(mode,f)=>{const d=await db();try{return await new Promise((ok,no)=>{const t=d.transaction('x',mode),q=f(t.objectStore('x'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}};
-  const drop=()=>run('readwrite',x=>x.delete('d')).catch(()=>{});
-  return{put:v=>run('readwrite',x=>x.put({...v,t:Date.now()},'d')),drop,
-    async get(){try{const v=await run('readonly',x=>x.get('d'));if(!v)return null;if(Date.now()-v.t>72e5){drop();return null}return v}catch(e){return null}},
+  const drop=(k='d')=>run('readwrite',x=>x.delete(k)).catch(()=>{});
+  return{put:(v,k='d')=>run('readwrite',x=>x.put({...v,t:Date.now()},k)),drop,
+    async get(k='d'){try{const v=await run('readonly',x=>x.get(k));if(!v)return null;if(Date.now()-v.t>(k==='n'?6048e5:72e5)){drop(k);return null}return v}catch(e){return null}},
     on:new URLSearchParams(location.search).get('doi')==='1'}})();
