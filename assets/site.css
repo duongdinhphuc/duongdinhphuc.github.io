@@ -109,3 +109,13 @@ html[data-theme="light"][data-phase] .site-tint .dawn, html[data-theme="light"][
 .site-fade, .site-fade * { transition: background-color .6s, color .6s, border-color .6s, box-shadow .6s, fill .6s !important; }
 
 @media (prefers-reduced-motion: reduce) { .site-btn, .site-home, .site-orb, .site-orb::after { transition: none; } .site-btn.is-on .site-eq i { animation: none; } }
+
+/* ---------- Không cho kéo ngang trang ----------
+   Chỉ đặt overflow-x:hidden trên body thì điện thoại vẫn kéo ngang được (giá trị bị chuyển lên khung nhìn).
+   Cắt ở cả html và body; lúc khoá cuộn (body.locked / body.rv-open) thì khoá luôn html. */
+@supports (overflow: clip) {
+  html { overflow-x: clip; }
+  html body { overflow-x: clip; }
+}
+html:has(> body.locked), html:has(> body.rv-open) { overflow: hidden; }
+@supports not (overflow: clip) { html { overflow-x: hidden; } }   /* Safari cũ (trước 16) */
