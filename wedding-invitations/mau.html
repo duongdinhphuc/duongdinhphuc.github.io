@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Thiệp cưới 💌">
 <meta property="og:description" content="Trân trọng kính mời bạn tới chung vui cùng chúng mình. Chạm để mở thiệp nhé!">
-<meta property="og:image" content="https://duongdinhphuc.github.io/create-wedding-invitations/og-image.jpg">
+<meta property="og:image" content="https://duongdinhphuc.github.io/wedding-invitations/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="vi_VN">
@@ -441,6 +441,10 @@
   .inf{display:grid;gap:16px;margin-top:24px}
   .inf h3,.gft h3{font:800 var(--fs-h4)/1.35 var(--font-heading);margin-bottom:8px}
   .inf p,.gft p{color:var(--mut);overflow-wrap:anywhere}
+  .ofs{display:flex;justify-content:center;gap:22px;margin-bottom:8px}
+  .ofs svg{width:66px;height:86px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.22))}
+  .in .ofs svg{animation:gin .7s .2s cubic-bezier(.2,1.3,.4,1) both}.in .ofs svg+svg{animation-delay:.4s}
+  .pv .ofs svg{animation:none!important}
   .sws{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
   .sws i{width:40px;height:40px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line),0 6px 14px rgba(0,0,0,.18)}
   .in .sws i{animation:alb .6s calc(var(--n)*.12s + .2s) cubic-bezier(.2,1.4,.4,1) both}
@@ -697,8 +701,11 @@ function planHtml(){const g=WED.planOn(D);if(!g)return'';const many=g.length>1,t
   ${g.map((x,i)=>`<div${many?` role="tabpanel" id="pp${i}" aria-labelledby="pt${i}"`:''}${i===planSel?'':' hidden'}><ol class="dsc">${x.l.map(v=>`<li class="rv"><b>${v.h}</b><i aria-hidden="true">${WED.ICON[v.i]}</i><span>${esc(v.t)}</span></li>`).join('')}</ol></div>`).join('')}</section>`}
 function planTab(i){planSel=i;document.querySelectorAll('[data-pt]').forEach((b,k)=>b.setAttribute('aria-selected',k===i));document.querySelectorAll('#plan [role=tabpanel]').forEach((p,k)=>p.hidden=k!==i);onScroll()}
 $('main').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(b)planTab(+b.dataset.pt)});
+/* bộ vest và váy, tô theo màu trang phục đã chọn; chưa chọn màu thì dùng màu nhấn của mẫu */
+function outfit(dc){const a=dc[0]||'var(--acc)',b=dc[1]||dc[0]||'var(--acc)',ln='stroke="#3a2a2a" stroke-opacity=".45" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+  return`<div class="ofs" role="img" aria-label="Bộ vest và váy"><svg viewBox="0 0 100 130"><path d="M38 8L20 18C13 22 10 30 9 40L6 92H20L22 52V122H78V52L80 92H94L91 40C90 30 87 22 80 18L62 8L50 20Z" fill="${b}" ${ln}/><path d="M38 8L50 58L62 8L50 18Z" fill="#fff" ${ln}/><path d="M38 8L30 24L38 32L50 62L62 32L70 24L62 8L50 46Z" fill="${b}" ${ln}/><path d="M50 22L43 18V27ZM50 22L57 18V27Z" fill="#2b2b2b"/><circle cx="50" cy="76" r="2.6" fill="#3a2a2a"/><circle cx="50" cy="92" r="2.6" fill="#3a2a2a"/><path d="M50 62V122M62 48H72" fill="none" ${ln}/></svg><svg viewBox="0 0 100 130"><path d="M37 8L38 28M63 8L62 28" fill="none" stroke="${a}" stroke-width="4" stroke-linecap="round"/><path d="M34 24Q40 30 50 30T66 24L64 44Q62 54 64 60Q82 92 92 120Q50 132 8 120Q18 92 36 60Q38 54 36 44Z" fill="${a}" ${ln}/><path d="M36 58Q50 64 64 58" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="4" stroke-linecap="round"/><path d="M42 66Q34 94 30 122M58 66Q66 94 70 122M50 66V124" fill="none" ${ln}/></svg></div>`}
 function infoHtml(){const v=WED.infoOn(D);if(!v)return'';const b=[];
-  if(v.dc.length||v.dn)b.push(`<h3>👗 Trang phục</h3>${v.dc.length?`<div class="sws" role="img" aria-label="${v.dc.length} màu trang phục gợi ý">${v.dc.map((c,i)=>`<i style="background:${c};--n:${i}"></i>`).join('')}</div>`:''}${v.dn?`<p>${esc(v.dn)}</p>`:''}`);
+  if(v.dc.length||v.dn)b.push(`${outfit(v.dc)}<h3>Trang phục</h3>${v.dc.length?`<div class="sws" role="img" aria-label="${v.dc.length} màu trang phục gợi ý">${v.dc.map((c,i)=>`<i style="background:${c};--n:${i}"></i>`).join('')}</div>`:''}${v.dn?`<p>${esc(v.dn)}</p>`:''}`);
   if(v.x)b.push(`<h3>📝 Dặn dò thêm</h3><p>${esc(v.x)}</p>`);
   if(v.ph.length)b.push(`<h3>📞 Liên hệ</h3><div class="acts">${v.ph.map(x=>DEMO?`<span class="btn">${esc(x.n)}</span>`:`<a class="btn" href="tel:${esc(x.t)}">${x.n?esc(x.n)+' · ':''}${esc(x.t)}</a>`).join('')}</div>`);
   return`<section>${ORN}<h2 class="rv">Thông tin cho khách</h2><div class="inf">${b.map(x=>`<div class="box rv">${x}</div>`).join('')}</div></section>`}

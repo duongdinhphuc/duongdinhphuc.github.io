@@ -6,7 +6,7 @@
 | Giáng Sinh | https://duongdinhphuc.github.io/christmas/ | `christmas/` |
 | Sinh nhật (5/12) | https://duongdinhphuc.github.io/birthday/ | `birthday/` — xem `birthday/README.md` |
 | Tết | https://duongdinhphuc.github.io/lunar-new-year/ | `lunar-new-year/` — xem mục Trang Tết và `lunar-new-year/FIREBASE.md` |
-| Thiệp cưới online | https://duongdinhphuc.github.io/create-wedding-invitations/ | `create-wedding-invitations/` — `index.html` là lưới mẫu, `mau.html?m=<id>` là trang chi tiết (thiệp thật: `mau.html#<dữ liệu>`), `tao.html` là trang tạo thiệp, `cloud.js` lưu thiệp lên Firebase (xem `create-wedding-invitations/FIREBASE.md`), `templates.js` chứa hình bìa, màu của từng mẫu và cách mã hoá thiệp vào link. Trang tạo và thiệp của khách để `noindex`. |
+| Thiệp cưới online | https://duongdinhphuc.github.io/wedding-invitations/ | `wedding-invitations/` — `index.html` là lưới mẫu, `mau.html?m=<id>` là trang chi tiết (thiệp thật: `mau.html#<dữ liệu>`), `tao.html` là trang tạo thiệp, `cloud.js` lưu thiệp lên Firebase (xem `wedding-invitations/FIREBASE.md`), `templates.js` chứa hình bìa, màu của từng mẫu và cách mã hoá thiệp vào link. Trang tạo và thiệp của khách để `noindex`. |
 
 Thêm trang mới: tạo thư mục mới có `index.html` bên trong, rồi thêm một thẻ vào `index.html` ở trang chủ.
 
@@ -34,7 +34,7 @@ Khi sửa file trong `assets/`, tăng số `?v=` ở các thẻ `<link>`/`<scrip
 
 Licensed under Creative Commons: By Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
 
-## Nhạc trang cưới (`create-wedding-invitations/nhac/`)
+## Nhạc trang cưới (`wedding-invitations/nhac/`)
 
 Nén lại sang AAC 96 kbps:
 
