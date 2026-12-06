@@ -180,34 +180,63 @@ function gioList(fromDate, years) {
   return out.sort((a, b) => a.date - b.date || G.num(a.id) - G.num(b.id));
 }
 const gioName = n => n === 1 ? 'Giỗ đầu' : n === 2 ? 'Giỗ hết (đoạn tang)' : n > 2 ? 'Giỗ lần thứ ' + n : 'Ngày giỗ';
-let gw = null;
+/* sinh nhật (dương lịch) của người còn sống có ghi đủ ngày/tháng/năm sinh */
+function bdOf(p) {
+  const m = String(p.b || '').match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); if (!m) return null;
+  const dt = new Date(+m[3], +m[2] - 1, +m[1]); return dt.getMonth() === +m[2] - 1 ? { d: +m[1], m: +m[2], y: +m[3] } : null;
+}
+const bdDate = (b, y) => { const t = new Date(y, b.m - 1, b.d); return t.getMonth() === b.m - 1 ? t : new Date(y, b.m - 1, 28); };   // 29/2 năm thường → 28/2
+function snList(fromDate, years) {
+  const P = G.P, out = [], from = day0(fromDate), end = new Date(from); end.setFullYear(end.getFullYear() + years);
+  for (const id of Object.keys(P)) {
+    const p = P[id], b = !p.dead && bdOf(p); if (!b) continue;
+    for (let y = from.getFullYear(); y <= end.getFullYear(); y++) { const dt = bdDate(b, y); if (dt >= from && dt < end && y > b.y) out.push({ sn: true, id, date: dt, age: y - b.y, b }); }
+  }
+  return out;
+}
+let gw = null, gf = 'all';
 function openGio() {
   const P = G.P, today = day0(new Date());
   const ids = Object.keys(P).filter(i => P[i].dead);
-  if (!ids.length) { G.toast('Gia phả chưa có ai đã mất.'); return; }
-  const list = gioList(today, 1), miss = ids.filter(i => !P[i].gio);
+  const list = gioList(today, 1).concat(snList(today, 1)).sort((a, b) => a.date - b.date || (a.sn ? 1 : 0) - (b.sn ? 1 : 0));
+  if (!ids.length && !list.length) { G.toast('Chưa có ai đã mất hay ghi đủ ngày sinh.'); return; }
+  const miss = ids.filter(i => !P[i].gio), noBd = Object.keys(P).filter(i => !P[i].dead && G.yr(P[i].b) && !bdOf(P[i]));
   const lt = LU.s2l(today), g0 = G.doc.g0 || 1;
   const rel = id => { const p = P[id], par = p.f || p.m; return 'Đời ' + (g0 + (G.L0.gen[id] ?? 0)) + (par ? ' · con ' + [p.f, p.m].filter(Boolean).map(k => G.title(k) + ' ' + G.nm(k)).join(' và ') : p.s.length ? ' · ' + (p.g === 'f' ? 'vợ' : 'chồng') + ' ' + G.title(p.s[0]) + ' ' + G.nm(p.s[0]) : ''); };
-  const item = g => {
-    const left = Math.round((g.date - today) / 864e5);
+  const item = (g, i) => {
+    const left = Math.round((g.date - today) / 864e5), when = left === 0 ? 'Hôm nay' : left === 1 ? 'Ngày mai' : 'Còn ' + left + ' ngày';
+    if (g.sn) { const ld = LU.s2l(g.date); return `<li class="sn${left <= 7 ? ' soon' : ''}"><div class="gd"><b>${g.date.getDate()}</b><small>th ${g.date.getMonth() + 1}</small></div>
+      <div class="gi"><a data-go="${g.id}">🎂 ${esc(G.nm(g.id))}</a>
+      <small>${THU[g.date.getDay()]} ${dmy(g.date)} · ngày ${ld.d} tháng ${ld.m} âm lịch</small>
+      <small>${esc(rel(g.id))}</small></div>
+      <div class="gr"><em>${when}</em><small>Sinh nhật ${g.age} tuổi</small>
+      <a class="gc" target="_blank" rel="noopener" href="${gcalSn(g)}" title="Thêm vào Google Calendar, nhắc hằng năm">＋ Google Lịch</a></div></li>`; }
     return `<li${left <= 7 ? ' class="soon"' : ''}><div class="gd"><b>${g.date.getDate()}</b><small>th ${g.date.getMonth() + 1}</small></div>
       <div class="gi"><a data-go="${g.id}">${esc(G.title(g.id) ? G.title(g.id) + ' ' : '')}${esc(G.nm(g.id))}</a>
       <small>${THU[g.date.getDay()]} ${dmy(g.date)} · ngày ${g.d}${g.short ? ' (tháng thiếu, làm ngày 29)' : ''} tháng ${g.m} âm lịch</small>
       <small>${esc(rel(g.id))}</small></div>
-      <div class="gr"><em>${left === 0 ? 'Hôm nay' : left === 1 ? 'Ngày mai' : 'Còn ' + left + ' ngày'}</em><small>${gioName(g.n)}</small>
-      <a class="gc" target="_blank" rel="noopener" href="${gcal(g)}" title="Thêm vào Google Calendar">＋ Google Lịch</a></div></li>`;
+      <div class="gr"><em>${when}</em><small>${gioName(g.n)}</small>
+      <span class="gbt"><button class="gc" type="button" data-vk="${i}">📜 Văn khấn</button><a class="gc" target="_blank" rel="noopener" href="${gcal(g)}" title="Thêm vào Google Calendar">＋ Google Lịch</a></span></div></li>`;
   };
+  const nG = list.filter(x => !x.sn).length, nS = list.length - nG;
   gw = overlay('gw', `<div class="gwin">
-    <div class="ph"><h2>🕯️ Lịch giỗ</h2><button class="x" type="button" data-x aria-label="Đóng">✕</button></div>
-    <p class="note">Hôm nay ${THU[today.getDay()]} ${dmy(today)}, tức ngày ${lt.d} tháng ${lt.m}${lt.leap ? ' (nhuận)' : ''} năm ${LU.canChi(lt.y)}. Các ngày giỗ trong 12 tháng tới, đã đổi sang dương lịch:</p>
+    <div class="ph"><h2>🕯️ Lịch giỗ, sinh nhật</h2><button class="x" type="button" data-x aria-label="Đóng">✕</button></div>
+    <p class="note">Hôm nay ${THU[today.getDay()]} ${dmy(today)}, tức ngày ${lt.d} tháng ${lt.m}${lt.leap ? ' (nhuận)' : ''} năm ${LU.canChi(lt.y)}. Các ngày giỗ và sinh nhật trong 12 tháng tới:</p>
+    ${nG && nS ? `<div class="seg gf" role="group" aria-label="Lọc"><button type="button" data-f="all">Tất cả (${list.length})</button><button type="button" data-f="gio">🕯️ Ngày giỗ (${nG})</button><button type="button" data-f="sn">🎂 Sinh nhật (${nS})</button></div>` : ''}
     ${list.length ? `<ul class="gl2">${list.map(item).join('')}</ul>` : '<p class="empty">Chưa ai được ghi ngày giỗ.</p>'}
     ${miss.length ? `<p class="note">Chưa ghi ngày giỗ (bấm tên để thêm): ${miss.map(i => `<a data-go="${i}">${esc(G.nm(i))}</a>`).join(', ')}</p>` : ''}
-    <div class="acts"><button class="btn pri" type="button" data-ics${list.length ? '' : ' disabled'}>📅 Thêm cả lịch giỗ 10 năm vào điện thoại (.ics)</button></div>
-    <p class="note">File .ics mở được bằng Lịch trên iPhone, Google Lịch, Outlook. Mỗi ngày giỗ có lời nhắc trước 1 ngày. Âm lịch đổi ra dương lịch mỗi năm một khác nên lịch ghi sẵn cho 10 năm; sau đó tải lại file mới.</p>
+    ${noBd.length ? `<p class="note">Mới ghi năm sinh, chưa có ngày tháng nên chưa hiện sinh nhật: ${noBd.slice(0, 12).map(i => `<a data-go="${i}">${esc(G.nm(i))}</a>`).join(', ')}${noBd.length > 12 ? '…' : ''}. Ghi ngày sinh dạng 12/3/1990.</p>` : ''}
+    <div class="acts"><button class="btn pri" type="button" data-ics${list.length ? '' : ' disabled'}>📅 Thêm cả lịch vào điện thoại (.ics)</button></div>
+    <p class="note">File .ics mở được bằng Lịch trên iPhone, Google Lịch, Outlook, có lời nhắc trước 1 ngày. Ngày giỗ theo âm lịch nên đổi ra dương lịch mỗi năm một khác, lịch ghi sẵn cho 10 năm rồi tải lại file mới; sinh nhật tự lặp lại hằng năm.</p>
   </div>`);
+  gw.list = list;
+  const filt = f => { gf = f; gw.querySelectorAll('.gf button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f)); gw.querySelectorAll('.gl2 li').forEach(li => li.hidden = f !== 'all' && (f === 'sn') !== li.classList.contains('sn')); };
+  if (nG && nS) filt(gf); else gf = 'all';
   gw.addEventListener('click', e => {
-    const t = e.target.closest('[data-x],[data-go],[data-ics]'); if (!t) return;
+    const t = e.target.closest('[data-x],[data-go],[data-ics],[data-f],[data-vk]'); if (!t) return;
     if (t.dataset.go) { closeGio(); G.setView('tree'); G.pick(t.dataset.go, true); }
+    else if (t.dataset.f) filt(t.dataset.f);
+    else if (t.dataset.vk) openVK(gw.list[+t.dataset.vk]);
     else if (t.dataset.ics !== undefined) ics();
     else closeGio();
   });
@@ -224,6 +253,10 @@ function gcal(g) {
   const e = new Date(g.date); e.setDate(e.getDate() + 1);
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(gioTitle(g)) + '&dates=' + ymd(g.date) + '/' + ymd(e) + '&details=' + encodeURIComponent(gioDesc(g));
 }
+function gcalSn(g) {
+  const e = new Date(g.date); e.setDate(e.getDate() + 1);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('🎂 Sinh nhật ' + G.nm(g.id)) + '&dates=' + ymd(g.date) + '/' + ymd(e) + '&recur=' + encodeURIComponent('RRULE:FREQ=YEARLY') + '&details=' + encodeURIComponent('Sinh ngày ' + g.b.d + '/' + g.b.m + '/' + g.b.y + (G.doc.name ? '\n' + G.doc.name : ''));
+}
 function ics() {
   const t = s => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   // dòng dài hơn 75 byte phải gấp lại (chuẩn iCalendar)
@@ -233,9 +266,16 @@ function ics() {
     return ['BEGIN:VEVENT', `UID:giapha-${G.slug(G.doc.name) || 'gp'}-${g.id}-${g.y}@duongdinhphuc.github.io`, 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + ymd(g.date), 'DTEND;VALUE=DATE:' + ymd(e),
       'SUMMARY:' + t('🕯️ ' + gioTitle(g)), 'DESCRIPTION:' + t(gioDesc(g)), 'TRANSP:TRANSPARENT',
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + t('Ngày mai: ' + gioTitle(g)), 'TRIGGER:-PT15H', 'END:VALARM', 'END:VEVENT'].map(fold).join('\r\n'); });
-  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//duongdinhphuc.github.io//Gia pha//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + t('Ngày giỗ · ' + (G.doc.name || 'Gia phả')), ...ev, 'END:VCALENDAR'].join('\r\n');
+  const sn = Object.keys(G.P).filter(id => !G.P[id].dead && bdOf(G.P[id])).map(id => {
+    const b = bdOf(G.P[id]), d0 = bdDate(b, b.y), e = new Date(d0); e.setDate(e.getDate() + 1);
+    return ['BEGIN:VEVENT', `UID:giapha-${G.slug(G.doc.name) || 'gp'}-${id}-sn@duongdinhphuc.github.io`, 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + ymd(d0), 'DTEND;VALUE=DATE:' + ymd(e), 'RRULE:FREQ=YEARLY',
+      'SUMMARY:' + t('🎂 Sinh nhật ' + G.nm(id)), 'DESCRIPTION:' + t('Sinh ngày ' + b.d + '/' + b.m + '/' + b.y + (G.doc.name ? '\n' + G.doc.name : '')), 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + t('Ngày mai: sinh nhật ' + G.nm(id)), 'TRIGGER:-PT15H', 'END:VALARM', 'END:VEVENT'].map(fold).join('\r\n');
+  });
+  ev.push(...sn);
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//duongdinhphuc.github.io//Gia pha//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + t('Giỗ, sinh nhật · ' + (G.doc.name || 'Gia phả')), ...ev, 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar;charset=utf-8' }));
-  a.download = 'lich-gio-' + (G.slug(G.doc.name) || 'gia-pha') + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  a.download = 'lich-gio-sinh-nhat-' + (G.slug(G.doc.name) || 'gia-pha') + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
   G.toast(G.IOS ? 'Đã tải file lịch. Mở file trong app Tệp (Files) rồi chọn "Thêm tất cả" để đưa vào Lịch.' : 'Đã tải ' + a.download + '. Mở file để thêm vào lịch.', 6000);
 }
 G.HK.act.gio = openGio;
@@ -266,7 +306,7 @@ const XH = (function () {
     for (const [id, v] of ua) if (ub.has(id)) { const s = v.d + ub.get(id).d; if (!best || s < best.s) best = { id, s, da: v.d, db: ub.get(id).d }; }
     if (!best) return null;
     const pa = pathUp(ua, best.id), pb = pathUp(ub, best.id), da = best.da, db = best.db, g = da - db, C = best.id;
-    const r = { C, da, db, g };
+    const r = { C, da, db, g, path: pa.concat(pb.slice(0, -1).reverse()) };
     if (db === 0) {                                     // b là tổ tiên trực hệ của a
       const side = P()[pa[1]].g === 'f' ? 'ngoại' : 'nội';
       r.kind = 'anc'; r.t = da === 1 ? sx(b, 'bố', 'mẹ', 'bố/mẹ') : da === 2 ? sx(b, 'ông', 'bà') + ' ' + side : da === 3 ? 'cụ ' + side : da === 4 ? 'kỵ' : 'tổ tiên ' + da + ' đời trên';
@@ -298,7 +338,7 @@ const XH = (function () {
   }
   /* b là dâu/rể: gọi theo quan hệ của a với người s (vợ/chồng của b) */
   function inlaw(r, b, s) {
-    const dr = sx(b, 'rể', 'dâu', 'dâu/rể'), o = { kind: 'in', via: s };
+    const dr = sx(b, 'rể', 'dâu', 'dâu/rể'), o = { kind: 'in', via: s, path: r.path.concat(b) };
     if (r.kind === 'anc') o.t = r.da === 1 ? sx(b, 'bố dượng', 'mẹ kế', 'bố dượng/mẹ kế') : r.da === 2 ? sx(b, 'ông', 'bà') + r.t.slice(r.t.indexOf(' ')) : r.t;
     else if (r.kind === 'desc') o.t = (r.db === 1 ? 'con ' : r.db === 2 ? 'cháu ' : 'chắt ') + dr;
     else if (r.kind === 'sib') o.t = (r.sen ? sx(b, 'anh rể', 'chị dâu', 'anh rể/chị dâu') : 'em ' + dr) + (r.ho ? ' họ' : '');
@@ -314,14 +354,14 @@ const XH = (function () {
   function rel(a, b, depth) {
     if (a === b) return { t: 'chính mình' };
     const pa = P()[a];
-    if (pa.s.includes(b)) { const ly = G.mar(a, b).st === 'ly'; return { kind: 'sp', t: sx(b, 'chồng', 'vợ', 'vợ/chồng') + (ly ? ' cũ' : ''), sub: ly ? '' : sx(b, 'thường gọi "anh", xưng "em"', 'thường gọi "em", xưng "anh"', '') }; }
+    if (pa.s.includes(b)) { const ly = G.mar(a, b).st === 'ly'; return { kind: 'sp', path: [a, b], t: sx(b, 'chồng', 'vợ', 'vợ/chồng') + (ly ? ' cũ' : ''), sub: ly ? '' : sx(b, 'thường gọi "anh", xưng "em"', 'thường gọi "em", xưng "anh"', '') }; }
     const r = blood(a, b); if (r) return r;
     for (const s of P()[b].s) { const q = blood(a, s); if (q) return inlaw(q, b, s); }
     if ((depth || 0) < 1) for (const s of pa.s) {
       const q = rel(s, b, 1); if (!q || !q.t) continue;
       // em của chồng/vợ: thường gọi thay con là chú, cô
-      if (q.kind === 'sib' && !q.sen) return Object.assign({}, q, { by: s, t: sx(b, 'chú', 'cô', 'chú/cô') + (q.ho ? ' họ' : ''), sub: 'gọi thay con, cũng có thể gọi "em"', self: 'em' });
-      return Object.assign({}, q, { by: s });
+      if (q.kind === 'sib' && !q.sen) return Object.assign({}, q, { by: s, path: [a].concat(q.path || []), t: sx(b, 'chú', 'cô', 'chú/cô') + (q.ho ? ' họ' : ''), sub: 'gọi thay con, cũng có thể gọi "em"', self: 'em' });
+      return Object.assign({}, q, { by: s, path: [a].concat(q.path || []) });
     }
     return null;
   }
@@ -349,10 +389,15 @@ function openXH(a) {
     let why = '';
     if (r1.via) why = `${esc(G.nm(B))} là ${G.P[B].g === 'f' ? 'vợ' : 'chồng'} của ${esc(G.nm(r1.via))}. `;
     if (r1.C && r1.da && r1.db && !r1.by) why += `Tổ tiên chung gần nhất là ${esc(G.title(r1.C))} ${esc(G.nm(r1.C))}: ${esc(G.nm(A))} cách ${r1.da} đời, ${esc(G.nm(B))} cách ${r1.db} đời.`;
-    o.innerHTML = line(A, B, r1, r2) + line(B, A, r2, r1) + (why ? `<p class="note">${why}</p>` : '') + (r1.unsure || r2.unsure ? '<p class="note">⚠ Chưa rõ ai lớn hơn (thiếu "con thứ" hoặc năm sinh), đang tạm tính theo thứ tự nhập vào gia phả.</p>' : '');
+    o.innerHTML = line(A, B, r1, r2) + line(B, A, r2, r1) + (why ? `<p class="note">${why}</p>` : '') + (r1.unsure || r2.unsure ? '<p class="note">⚠ Chưa rõ ai lớn hơn (thiếu "con thứ" hoặc năm sinh), đang tạm tính theo thứ tự nhập vào gia phả.</p>' : '')
+      + (r1.path && r1.path.length > 1 ? `<div class="acts"><button class="btn pri" type="button" data-hl>🌳 Tô đường quan hệ trên cây</button></div>` : '');
+    xw.hlPath = r1.path; xw.hlTxt = G.nm(A) + ' gọi ' + G.nm(B) + ' là ' + r1.t;
   };
   xw.addEventListener('change', show);
-  xw.addEventListener('click', e => { if (e.target.closest('[data-x]')) { xw.remove(); xw = null; } });
+  xw.addEventListener('click', e => {
+    if (e.target.closest('[data-x]')) { xw.remove(); xw = null; }
+    else if (e.target.closest('[data-hl]')) { const p = xw.hlPath, t = xw.hlTxt; xw.remove(); xw = null; G.setHL(p, t); }
+  });
   show();
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && xw) { xw.remove(); xw = null; } });
@@ -906,5 +951,112 @@ function openBook() {
 function closeBook() { if (bw) bw.remove(); bw = null; document.body.classList.remove('printing'); }
 addEventListener('keydown', e => { if (e.key === 'Escape' && bw) closeBook(); });
 G.HK.act.book = openBook;
+/* ================= 12. VĂN KHẤN NGÀY GIỖ ================= */
+let vw = null, vo = null;
+/* cách gọi người mất trong bài khấn, theo quan hệ với người đứng khấn */
+function vkRef(tc, id) {
+  const P = G.P, n = G.nm(id);
+  if (!tc || !P[tc]) return (G.title(id) || 'cụ') + ' ' + n;
+  const r = XH.rel(tc, id), f = P[id].g === 'f';
+  if (r && r.kind === 'anc') {
+    const h = ['', 'Hiển khảo', 'Hiển tổ khảo', 'Hiển tằng tổ khảo', 'Hiển cao tổ khảo'][r.da];
+    if (h) return (f ? h.replace('khảo', 'tỷ') : h) + ' ' + n;
+    return 'Tiên tổ ' + n;
+  }
+  if (r && r.kind === 'sp') return (f ? 'Hiền thê ' : 'Phu quân ') + n;
+  if (r && r.t) return r.t.split('/')[0] + ' ' + n;
+  return (G.title(id) || 'cụ') + ' ' + n;
+}
+function vkText(g, o) {
+  const P = G.P, p = P[g.id], ld = LU.s2l(g.date), ref = vkRef(o.tc, g.id);
+  const kind = g.n === 1 ? 'ngày giỗ đầu (Tiểu tường)' : g.n === 2 ? 'ngày giỗ hết (Đại tường)' : 'ngày giỗ';
+  const ho = (o.name.trim() || (p.f || p.m ? G.nm(g.id) : p.s[0] ? G.nm(p.s[0]) : G.nm(g.id))).trim().split(/\s+/)[0];
+  const bio = [G.yr(p.b) ? 'sinh năm ' + G.yr(p.b) : '', p.d.trim() ? 'mất ' + (/\//.test(p.d) ? 'ngày ' : 'năm ') + p.d.trim() : '', G.age(p) ? G.age(p).toLowerCase() : ''].filter(Boolean).join(', ');
+  const dots = '……………………………………';
+  return [
+    o.nam ? 'Nam mô A Di Đà Phật! (3 lần)' : '',
+    'Con lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng thiên, Hậu thổ, chư vị Tôn thần.\nCon kính lạy ngài Đông trù Tư mệnh Táo phủ Thần quân, ngài Bản gia Thổ địa Long mạch Tôn thần.\nCon kính lạy các cụ Tổ khảo, Tổ tỷ, chư vị Hương linh gia tiên họ ' + ho + '.',
+    `Hôm nay là ngày ${ld.d} tháng ${ld.m}${ld.leap ? ' (nhuận)' : ''} năm ${LU.canChi(ld.y)}, tức ${THU[g.date.getDay()].toLowerCase()} ngày ${dmy(g.date)}, là ${kind} của ${ref}${bio ? ' (' + bio + ')' : ''}.` + (p.bur ? `\nAn táng tại ${p.bur}.` : ''),
+    `Tín chủ con là: ${o.name.trim() || dots}\nNgụ tại: ${o.addr.trim() || dots}`,
+    `Tín chủ con cùng toàn gia con cháu thành tâm sắm sửa hương hoa, lễ vật, trà quả, thắp nén tâm hương dâng lên trước án.\nThành khẩn kính mời ${ref} linh thiêng về chứng giám lòng thành, thụ hưởng lễ vật.\nKính xin phù hộ độ trì cho toàn gia con cháu luôn mạnh khoẻ, bình an, gia đạo hưng long, mọi sự tốt lành.\nTín chủ con lại kính mời các cụ Tổ khảo, Tổ tỷ, bá thúc, cô dì, huynh đệ, tỷ muội và các vị Hương linh nội ngoại cùng về hâm hưởng.`,
+    'Tín chủ con lễ bạc tâm thành, trước án kính lễ, cúi xin chứng giám.',
+    o.nam ? 'Nam mô A Di Đà Phật! (3 lần)' : ''
+  ].filter(Boolean);
+}
+function vkRender() {
+  const pv = vw.querySelector('.prv'), [w, h] = BOOK[vo.size];
+  pv.style.setProperty('--pw', w + 'mm'); pv.style.setProperty('--ph', h + 'mm'); pv.style.setProperty('--bf', vo.size === 'A5' ? '12pt' : '14pt');
+  const ps = vkText(vo.g, vo);
+  pv.innerHTML = `<div class="vkp" contenteditable="true" spellcheck="false"><h1>Văn khấn ${esc(vo.g.n === 1 ? 'giỗ đầu' : vo.g.n === 2 ? 'giỗ hết' : 'ngày giỗ')}</h1>${ps.map(x => `<p${/^Nam mô/.test(x) ? ' class="c"' : ''}>${esc(x).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+  $('pgsz').textContent = `@page{size:${w}mm ${h}mm;margin:${vo.size === 'A5' ? '14mm 13mm' : '22mm 20mm'}}`;
+  try { localStorage.setItem('giapha:vk', JSON.stringify({ tc: vo.tc, name: vo.name, addr: vo.addr, size: vo.size, nam: vo.nam })); } catch (e) {}
+}
+function openVK(g) {
+  if (!g) return;
+  if (!$('pgsz')) { const st = document.createElement('style'); st.id = 'pgsz'; document.head.appendChild(st); }
+  const P = G.P; let sv = {}; try { sv = JSON.parse(localStorage.getItem('giapha:vk') || '{}') || {}; } catch (e) {}
+  const tc = sv.tc && P[sv.tc] && !P[sv.tc].dead ? sv.tc : '';
+  vo = { g, tc, name: tc ? G.nm(tc) : (sv.name || ''), addr: sv.addr || '', size: sv.size === 'A5' ? 'A5' : 'A4', nam: sv.nam !== false };
+  const alive = Object.keys(P).filter(i => !P[i].dead && i !== g.id).sort((a, b) => (G.L0.gen[a] ?? 0) - (G.L0.gen[b] ?? 0) || G.fold(G.nm(a)).localeCompare(G.fold(G.nm(b))));
+  const opt = (v, t, c) => `<option value="${v}"${c === v ? ' selected' : ''}>${t}</option>`;
+  vw = overlay('prw vkw', `
+    <form class="prs" onsubmit="return false">
+      <div class="ph"><h2>📜 Văn khấn</h2><button class="x" type="button" data-x aria-label="Đóng">✕</button></div>
+      <p class="note">${esc(gioName(g.n))} ${esc(G.title(g.id))} ${esc(G.nm(g.id))}, ${THU[g.date.getDay()].toLowerCase()} ${dmy(g.date)}.</p>
+      <label>Người đứng khấn<select name="tc"><option value="">Người khác (gõ tên bên dưới)</option>${alive.map(i => opt(i, esc(G.nm(i)), tc)).join('')}</select><span class="note">Chọn người trong gia phả để bài khấn tự gọi người mất cho đúng (Hiển khảo, Hiển tỷ, Hiển tổ khảo…).</span></label>
+      <label>Tên người khấn<input type="text" name="name" maxlength="80" value="${esc(vo.name)}" placeholder="Để trống để điền tay sau khi in"></label>
+      <label>Ngụ tại<input type="text" name="addr" maxlength="160" value="${esc(vo.addr)}" placeholder="Địa chỉ nơi làm giỗ"></label>
+      <label class="chk"><input type="checkbox" name="nam"${vo.nam ? ' checked' : ''}> Mở đầu, kết thúc bằng "Nam mô A Di Đà Phật"</label>
+      <label>Khổ giấy<select name="size">${opt('A4', 'A4', vo.size)}${opt('A5', 'A5 (nửa tờ A4)', vo.size)}</select></label>
+      <button class="btn pri" type="button" data-print>🖨 In hoặc lưu PDF</button>
+      <button class="btn" type="button" data-copy>📋 Chép chữ để gửi</button>
+      <p class="note">Bài khấn theo mẫu phổ biến, mỗi vùng, mỗi nhà có thể khác. Bấm vào bản bên phải để sửa trực tiếp trước khi in (đổi các ô bên trái sẽ soạn lại từ đầu).</p>
+    </form>
+    <div class="prv"></div>`);
+  document.body.classList.add('printing');
+  const f = vw.querySelector('form');
+  f.addEventListener('input', e => {
+    const t = e.target; vo[t.name] = t.type === 'checkbox' ? t.checked : t.value;
+    if (t.name === 'tc') { vo.name = t.value ? G.nm(t.value) : ''; f.elements.name.value = vo.name; }
+    if (t.name === 'name' && vo.tc && t.value !== G.nm(vo.tc)) { vo.tc = ''; f.elements.tc.value = ''; }
+    clearTimeout(f.t); f.t = setTimeout(vkRender, t.type === 'text' ? 250 : 0);
+  });
+  vw.addEventListener('click', async e => {
+    if (e.target.closest('[data-x]')) closeVK();
+    else if (e.target.closest('[data-print]')) window.print();
+    else if (e.target.closest('[data-copy]')) {
+      const tx = [...vw.querySelectorAll('.vkp p')].map(p => p.innerText.trim()).join('\n\n');
+      try { await navigator.clipboard.writeText(tx); G.toast('Đã chép bài khấn. Dán vào Zalo, tin nhắn để gửi.'); } catch (er) { G.toast('Trình duyệt không cho chép, hãy bôi đen chữ rồi chép tay.'); }
+    }
+  });
+  vkRender();
+}
+function closeVK() { if (vw) vw.remove(); vw = null; if (!document.querySelector('.prw')) document.body.classList.remove('printing'); }
+addEventListener('keydown', e => { if (e.key === 'Escape' && vw) { e.stopImmediatePropagation(); closeVK(); } }, true);
+/* ================= 13. CÀI NHƯ ỨNG DỤNG, DÙNG KHÔNG CẦN MẠNG ================= */
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installEv = null;
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; });
+addEventListener('appinstalled', () => { installEv = null; G.toast('Đã cài Gia phả. Mở từ biểu tượng trên màn hình chính.', 5000); });
+if (STANDALONE) { document.querySelector('[data-a=install]')?.remove(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
+async function openInstall() {
+  if (installEv) { installEv.prompt(); const r = await installEv.userChoice.catch(() => null); if (r && r.outcome === 'accepted') installEv = null; return; }
+  const android = /Android/i.test(navigator.userAgent), ios = G.IOS && !android;
+  const steps = G.INAPP ? '<li>Bấm <b>⋯</b> ở góc màn hình, chọn <b>Mở bằng trình duyệt</b> (Safari hoặc Chrome).</li><li>Mở lại trang này rồi làm theo hướng dẫn cài.</li>'
+    : ios ? '<li>Mở trang này bằng <b>Safari</b>.</li><li>Bấm nút <b>Chia sẻ</b> (hình vuông có mũi tên ⬆) ở thanh dưới.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b>, rồi bấm <b>Thêm</b>.</li>'
+    : android ? '<li>Mở trang này bằng <b>Chrome</b>.</li><li>Bấm <b>⋮</b> ở góc trên bên phải.</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li>'
+    : '<li>Dùng <b>Chrome</b> hoặc <b>Edge</b>.</li><li>Bấm biểu tượng cài đặt (màn hình có mũi tên ⬇) ở cuối thanh địa chỉ, hoặc vào menu <b>⋮</b> → <b>Cài đặt trang này như ứng dụng</b>.</li>';
+  const w = overlay('tw', `<div class="gwin">
+    <div class="ph"><h2>📲 Cài vào điện thoại</h2><button class="x" type="button" data-x aria-label="Đóng">✕</button></div>
+    <p>Gia phả sẽ có biểu tượng riêng trên màn hình chính, mở ra như một ứng dụng và <b>dùng được cả khi không có mạng</b> (lên quê, vào nhà thờ họ không có sóng vẫn xem, sửa được).</p>
+    <ol class="sl">${steps}</ol>
+    ${ios ? '<p class="cks">⚠ Trên iPhone, bản cài có bộ nhớ riêng, không thấy nháp đang làm trong Safari. Hãy <b>Xuất file</b> ở đây trước, rồi mở file đó trong bản vừa cài.</p>' : ''}
+    <p class="note">Không cần tải từ App Store hay CH Play. Muốn gỡ thì nhấn giữ biểu tượng rồi xoá như ứng dụng bình thường; nhớ xuất file trước khi gỡ.</p>
+  </div>`);
+  w.addEventListener('click', e => { if (e.target.closest('[data-x]')) w.remove(); });
+}
+G.HK.act.install = openInstall;
 /* @end */
 })();

@@ -1,0 +1,16 @@
+{
+  "name": "Gia phả dòng họ",
+  "short_name": "Gia phả",
+  "description": "Lập cây gia phả, lịch giỗ, in phả đồ. Dữ liệu chỉ nằm trên máy bạn.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17130f",
+  "theme_color": "#17130f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

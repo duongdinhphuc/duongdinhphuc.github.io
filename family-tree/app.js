@@ -23,6 +23,7 @@ let sel = null, closed = new Set(), dirty = false, expAt = 0, view = 'tree', noD
 let undo = [], redo = [];
 let L = null, L0 = null;          // L: cây đang hiện; L0: cả cây (dùng để tính đời, con cái)
 let bv = null;                    // xem theo nhánh: { t: 'down' | 'up', id }
+let hl = null;                    // tô đường quan hệ: { ids: [mã theo thứ tự đường đi], txt }
 /* Ảnh: không nằm trong doc (để hoàn tác và lưu nháp nhẹ), doc chỉ giữ mã ảnh person.ph.
    PHB[mã] = { blob, url }: ảnh 600×750 JPEG, url là blob: để hiện trên trang. Nháp lưu ảnh vào IndexedDB. */
 const PHB = {};
@@ -338,10 +339,20 @@ function render() {
   for (let r = 0; r < L.rows; r++) h += `<div class="gl" style="left:0;top:${r * (CH + GY0) + CH / 2 - 7}px">Đời ${g0 + L.rowGen(r)}</div>`;
   const bn = $('bvBar');
   if (bv) { bn.hidden = false; $('bvTxt').textContent = (bv.t === 'up' ? 'Đang xem tổ tiên của ' : 'Đang xem con cháu của ') + nm(bv.id); } else bn.hidden = true;
+  if (hl && !hl.ids.every(id => P[id])) hl = null;
+  const hs = new Set(hl ? hl.ids : []);
+  $('hlBar').hidden = !hl; if (hl) $('hlTxt').textContent = hl.txt;
+  cv.classList.toggle('hlon', !!hl);
+  if (hl) {                          // đường nối các người trên đường quan hệ
+    const pos = {}; L.nodes.forEach(n => pos[n.id] = [n.x + CW / 2, n.y + CH / 2]);
+    const pts = hl.ids.map(id => pos[id]).filter(Boolean);
+    let d = ''; pts.forEach(([x, y], i) => { if (!i) { d = `M${x} ${y}`; return; } const [px, py] = pts[i - 1]; d += py === y ? `H${x}` : `V${(py + y) / 2}H${x}V${y}`; });
+    h += `<svg class="hlp" width="${L.W}" height="${Math.max(L.H, 1)}"><path d="${d}"/></svg>`;
+  }
   const cl = chiOn ? chiList() : [];
   for (const n of L.nodes) {
     const p = P[n.id], y = years(p), ch = chiOn && chiOf(n.id), ci = ch ? cl.indexOf(ch.n) : -1;
-    h += `<button type="button" class="pc ${p.g}${n.sp ? ' sp' : ''}${p.dead ? ' dead' : ''}${n.id === sel ? ' on' : ''}${ci >= 0 ? ' ch' : ''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px${ci >= 0 ? ';--chi:' + CHIC[ci % CHIC.length] : ''}"${ch ? ` title="${esc(ch.n)}"` : ''}>` + avatar(n.id) +
+    h += `<button type="button" class="pc ${p.g}${n.sp ? ' sp' : ''}${p.dead ? ' dead' : ''}${n.id === sel ? ' on' : ''}${ci >= 0 ? ' ch' : ''}${hs.has(n.id) ? ' hl' : ''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px${ci >= 0 ? ';--chi:' + CHIC[ci % CHIC.length] : ''}"${ch ? ` title="${esc(ch.n)}"` : ''}>` + avatar(n.id) +
       `<span class="tx"><b class="${p.n.trim() ? '' : 'no'}">${esc(nm(n.id))}</b>${p.dead ? `<span>${SEAL}${esc(y)}</span>${age(p) ? `<span class="ht">${age(p)}</span>` : ''}` : y || p.a ? `<span>${esc(y || p.a)}</span>` : ''}</span></button>`;
     const tag = n.sp && marTag(n.id, n.of);
     if (tag) h += `<span class="mt${mar(n.id, n.of).st === 'ly' ? ' ly' : ''}" style="left:${n.x + 10}px;top:${n.y - 10}px">${esc(tag)}</span>`;
@@ -638,6 +649,24 @@ function setBranch(b) {
   else if (sel) focusOn(sel); else fit(true);
 }
 $('bvOff').onclick = () => setBranch(null);
+/* tô đường quan hệ giữa hai người (từ công cụ xưng hô) */
+function setHL(ids, txt) {
+  hl = ids && ids.length ? { ids, txt } : null;
+  if (hl) {
+    bv = null; setView('tree');
+    for (const id of ids) { let up = id; const seen = new Set(); while (up && !seen.has(up)) { seen.add(up); const p = P[up]; for (const k of [p.f, p.m]) if (k) closed.delete(k); up = p.f || p.m; } }
+  }
+  render();
+  if (!hl) return;
+  sel = null; openPanel();
+  const ns = L.nodes.filter(n => hl.ids.includes(n.id)); if (!ns.length) return;
+  const x0 = Math.min(...ns.map(n => n.x)), x1 = Math.max(...ns.map(n => n.x)) + CW, y0 = Math.min(...ns.map(n => n.y)), y1 = Math.max(...ns.map(n => n.y)) + CH;
+  const r = vp.getBoundingClientRect(), w = r.width;
+  sc = clamp(Math.min((w - 60) / (x1 - x0), (r.height - 140) / (y1 - y0)), .2, 1);
+  tx = (w - (x1 - x0) * sc) / 2 - x0 * sc; ty = (r.height - (y1 - y0) * sc) / 2 - y0 * sc + 20;
+  apply(true);
+}
+$('hlOff').onclick = () => setHL(null);
 
 /* ---------------- Cách xem, tìm ---------------- */
 function setView(v) {
@@ -979,7 +1008,7 @@ window.GP = {
   get doc() { return doc; }, chiOf, get chiOn() { return chiOn; }, CHIC, chiList, get P() { return P; }, get L0() { return L0; }, get sel() { return sel; }, get dirty() { return dirty; },
   HK, $, esc, nm, yr, years, age, title, fold, str, int, clamp, num, mk, mar, marTag, person, clean, phUrl, keepPhoto, PHB, initial, SEAL, LIM, MAXS,
   readGP, histAdd, histList, histRestore, histClear: () => IDB.clear('hist').then(() => { lastHist = { t: 0, j: '' }; }), get idbOk() { return idbOk; }, savePhoto: (id, b) => { keepPhoto(id, b); if (idbOk) IDB.put('ph', id, b).catch(() => {}); },
-  build, buildUp, toast, snap, commit, pick, setDoc, setView, render, openPanel, askReplace, pack, unpack, slug, focusOn, IOS, INAPP
+  build, buildUp, toast, snap, commit, pick, setDoc, setView, render, openPanel, askReplace, pack, unpack, slug, focusOn, setHL, IOS, INAPP
 };
 Site.init({ homeHref: '../' });
 })();

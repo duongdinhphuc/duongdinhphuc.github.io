@@ -15,10 +15,15 @@
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://duongdinhphuc.github.io/family-tree/og-image.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17130f">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gia phả">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>">
 <script src="../assets/theme-init.js?v=6"></script>
 <link rel="stylesheet" href="../assets/site.css?v=6">
-<link rel="stylesheet" href="tools.css?v=10">
+<link rel="stylesheet" href="tools.css?v=12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Noto+Serif:wght@500;600;700&display=swap" rel="stylesheet">
@@ -160,6 +165,15 @@
   .bvb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bvb .btn{padding:.3rem .8rem}
   .main:has(.bvb:not([hidden])) .hint{display:none}
+  .hlb{background:var(--gold);color:#2a1d10}
+  .hlb .btn{color:var(--ink)}
+  .cv.hlon .pc:not(.hl){opacity:.28;filter:saturate(.4)}
+  .cv.hlon>svg:not(.hlp),.cv.hlon .mt,.cv.hlon .tg{opacity:.3}
+  .cv .pc.hl{box-shadow:0 0 0 3px var(--gold),0 0 22px color-mix(in srgb,var(--gold) 55%,transparent);z-index:2}
+  .hlp{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+  .hlp path{fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 9;animation:hlm 1s linear infinite}
+  @keyframes hlm{to{stroke-dashoffset:-11}}
+  @media (prefers-reduced-motion:reduce){.hlp path{animation:none}}
   .fm{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;margin-top:14px}
   .fm label{display:block;font-weight:700;font-size:var(--fs-label);color:var(--muted)}
   .fm .w{grid-column:1/-1}
@@ -269,7 +283,7 @@
         <button type="button" data-a="fit">⤢ Xem toàn bộ cây</button>
         <button type="button" data-a="chi">🎨 Tô màu theo chi, ngành</button>
         <hr>
-        <button type="button" data-a="gio">🕯️ Lịch giỗ</button>
+        <button type="button" data-a="gio">🕯️ Lịch giỗ, sinh nhật</button>
         <button type="button" data-a="xh">👪 Cách xưng hô</button>
         <button type="button" data-a="stats">📊 Thống kê</button>
         <button type="button" data-a="check">🩺 Kiểm tra lỗi dữ liệu</button>
@@ -280,6 +294,8 @@
         <hr>
         <button type="button" data-a="merge">🔀 Gộp với file khác</button>
         <button type="button" data-a="hist">🕘 Lịch sử phiên bản</button>
+        <hr>
+        <button type="button" data-a="install">📲 Cài vào điện thoại, dùng không cần mạng</button>
         <hr>
         <button type="button" data-a="new">＋ Gia phả mới</button>
         <button type="button" data-a="demo">👀 Xem gia phả mẫu</button>
@@ -292,6 +308,7 @@
 <div class="main" id="main">
   <div class="vp" id="vp"><div class="cv" id="cv"></div></div>
   <div class="bvb" id="bvBar" hidden><span id="bvTxt"></span><button class="btn" type="button" id="bvOff">✕ Xem cả cây</button></div>
+  <div class="bvb hlb" id="hlBar" hidden><span id="hlTxt"></span><button class="btn" type="button" id="hlOff">✕ Tắt</button></div>
   <div class="zm" id="zm"><button type="button" id="zIn" aria-label="Phóng to">+</button><button type="button" id="zOut" aria-label="Thu nhỏ">−</button><button type="button" id="zFit" aria-label="Xem toàn bộ cây" title="Xem toàn bộ cây">⤢</button></div>
   <div class="lg" id="lg" aria-hidden="true"><span><i class="cd">Cố</i> &nbsp;Đã mất</span><span><i class="sp"></i>Dâu, rể</span><span><i class="ln2"></i>Vợ chồng</span><span><svg class="lgs" width="24" height="14" viewBox="0 0 24 14"><path d="M0 7H24" stroke="var(--muted)" stroke-width="2.5"/><path d="M7 13L11 1M13 13L17 1" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>Đã ly hôn</span><span><i class="mt">Vợ kế</i>Thứ bậc vợ/chồng</span><span class="lgc" id="lgChi"></span></div>
   <div class="hint" id="hint">Bấm vào một người để sửa và thêm cha mẹ, vợ chồng, con. Kéo để di chuyển, Ctrl + cuộn để phóng to.</div>
@@ -342,7 +359,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../assets/site.js?v=7"></script>
-<script src="app.js?v=16"></script>
-<script src="tools.js?v=12"></script>
+<script src="app.js?v=19"></script>
+<script src="tools.js?v=16"></script>
 </body>
 </html>
