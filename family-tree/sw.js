@@ -21,7 +21,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
   const key = url.origin + url.pathname;                     // bỏ ?v=… để bản cất vẫn khớp khi đổi phiên bản
   e.respondWith(fetch(req).then(r => {
-    if (r.ok && r.type === 'basic') { const cp = r.clone(); caches.open(CACHE).then(c => c.put(key, cp)); }
+    if (r.status === 200 && r.type === 'basic') { const cp = r.clone(); caches.open(CACHE).then(c => c.put(key, cp)); }
     return r;
   }).catch(() => caches.match(key).then(hit => hit || (req.mode === 'navigate' ? caches.match(new URL('./', self.registration.scope).href) : undefined)).then(hit => hit || Response.error())));
 });

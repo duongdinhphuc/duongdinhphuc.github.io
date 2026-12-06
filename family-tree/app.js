@@ -197,7 +197,7 @@ function setDoc(d, opt) {
   if (!(opt && opt.keepHist)) histAdd('swap', true);
   // ảnh cũ vẫn giữ trong máy cho lịch sử phiên bản, khi tải lại trang mới dọn ảnh không còn ai dùng
   if (idbOk) Promise.all(Object.values(d.people).filter(p => p.ph && PHB[p.ph]).map(p => IDB.put('ph', p.ph, PHB[p.ph].blob))).catch(() => {});
-  doc = d; P = doc.people; sel = null; closed = new Set(); undo = []; redo = []; bv = null;
+  doc = d; P = doc.people; sel = null; closed = new Set(); undo = []; redo = []; bv = null; hl = null;
   dirty = !!(opt && opt.dirty); expAt = 0;
   save(); render(); openPanel(); fit(false); $('bUndo').disabled = true;
 }
@@ -644,7 +644,7 @@ $('zFit').onclick = () => fit(true);
 
 /* xem theo nhánh */
 function setBranch(b) {
-  bv = b; render(); openPanel(true); save();
+  bv = b; if (b) hl = null; render(); openPanel(true); save();
   if (b) { fit(true); if (matchMedia('(max-width:760px)').matches) { $('panel').hidden = true; } }
   else if (sel) focusOn(sel); else fit(true);
 }

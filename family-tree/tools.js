@@ -114,7 +114,7 @@ function openPrint() {
   });
   prRender();
 }
-function closePrint() { if (pw) pw.remove(); pw = null; document.body.classList.remove('printing'); }
+function closePrint() { if (pw) pw.remove(); pw = null; document.body.classList.remove('printing'); $('pgsz').textContent = ''; }
 addEventListener('keydown', e => { if (e.key === 'Escape' && pw) closePrint(); });
 addEventListener('resize', () => pw && prZoom());
 G.HK.act.print = openPrint;
@@ -948,7 +948,7 @@ function openBook() {
   });
   bookRender();
 }
-function closeBook() { if (bw) bw.remove(); bw = null; document.body.classList.remove('printing'); }
+function closeBook() { if (bw) bw.remove(); bw = null; document.body.classList.remove('printing'); $('pgsz').textContent = ''; }
 addEventListener('keydown', e => { if (e.key === 'Escape' && bw) closeBook(); });
 G.HK.act.book = openBook;
 /* ================= 12. VĂN KHẤN NGÀY GIỖ ================= */
@@ -1031,7 +1031,7 @@ function openVK(g) {
   });
   vkRender();
 }
-function closeVK() { if (vw) vw.remove(); vw = null; if (!document.querySelector('.prw')) document.body.classList.remove('printing'); }
+function closeVK() { if (vw) vw.remove(); vw = null; if (!document.querySelector('.prw')) { document.body.classList.remove('printing'); $('pgsz').textContent = ''; } }
 addEventListener('keydown', e => { if (e.key === 'Escape' && vw) { e.stopImmediatePropagation(); closeVK(); } }, true);
 /* ================= 13. CÀI NHƯ ỨNG DỤNG, DÙNG KHÔNG CẦN MẠNG ================= */
 const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
