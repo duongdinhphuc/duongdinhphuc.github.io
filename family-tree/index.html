@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Gia phả online 🌳</title>
+<title>Gia phả dòng họ 🌳</title>
 <meta name="description" content="Tự tạo cây gia phả dòng họ ngay trên trình duyệt, xuất ra file để lưu và mở lại khi muốn sửa. Dữ liệu không gửi lên mạng.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://duongdinhphuc.github.io/family-tree/">
@@ -152,7 +152,7 @@
   .rel .g{display:inline-block;padding:0 .5rem;border-radius:999px;background:var(--gold);color:#fff;font-weight:800;font-size:.75rem;margin-right:4px}
   .add{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px}
   .add .btn{padding:.5rem .3rem;border-radius:10px;white-space:normal;text-align:center;line-height:1.25}
-  .add.two{grid-template-columns:1fr 1fr;margin-top:0}
+  .add.two{grid-template-columns:1fr 1fr;margin-top:16px}
   .pc.ch{border-left:6px solid var(--chi)}
   .lgc{display:contents}
   .lg .lc{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -206,11 +206,17 @@
   .start{position:absolute;inset:0;z-index:15;display:grid;place-items:center;padding:20px;overflow:auto;
          background:radial-gradient(70% 50% at 50% 0%,color-mix(in srgb,var(--gold) 18%,transparent),transparent 70%),var(--bg)}
   .start .box{max-width:560px;text-align:center}
+  body.atstart .bar{background:none;border-color:transparent;box-shadow:none}body.atstart .bar .tools,body.atstart .bar .ttl{visibility:hidden}
   .start svg{width:150px;height:auto;margin:0 auto 6px;display:block}
   .start h1{font:700 clamp(2rem,6vw,2.8rem)/1.2 var(--serif);color:var(--red)}
   .start p{color:var(--muted);font-size:var(--fs-lead);margin-top:10px;text-wrap:balance}
   .start .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
   .start .acts .btn{font-size:1rem;padding:.75rem 1.3rem}
+  .start .sgw{flex-basis:100%;display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:4px}
+  .start .sgw:has(.sgo[hidden]){display:none}
+  .start p.sgwarn{margin:0;font-size:.86rem;color:var(--red);font-weight:700;text-wrap:balance}
+  .start .sgo{width:100%;max-width:420px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .start .sgo small{font-size:.8rem;font-weight:600;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .start ul{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:28px;text-align:left}
   .start li{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:.86rem;color:var(--muted)}
   .start li b{display:block;color:var(--ink);font-size:.92rem;margin-bottom:2px}
@@ -231,6 +237,8 @@
   .pc .av img,.pimg img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
   .pc .av.dd{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px #9a7436}
   .pp{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
+  .fm.fm1{grid-template-columns:1fr;margin-top:10px}
+  .fm1 input{font-size:1.05rem}
   .pimg{flex:none;width:96px;height:120px;border-radius:8px;border:1px solid var(--line);overflow:hidden;padding:0;background:var(--paper2);color:var(--muted);display:grid;place-items:center;align-content:center;gap:4px}
   .pimg.dd{border:4px double #9a7436}
   .pimg small{font-size:.72rem}
@@ -257,11 +265,18 @@
     .ic,.tools>.btn{width:36px;padding:.45rem 0}
     .tools>#bUndo{width:auto;padding:.45rem .5rem}
     .tx{display:none}
-    .panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:72%;border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.25)}
+    .panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:60%;border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.25)}
     .panel::before{content:"";display:block;width:42px;height:5px;border-radius:9px;background:var(--line);margin:-6px auto 10px}
     .start ul{grid-template-columns:1fr}
     .hint{display:none}
     .lg{right:auto;left:66px}
+    /* đang sửa một người: thanh trên gọn lại một hàng tên + một hàng nút */
+    body.pnopen .srch,body.pnopen .ttl small{display:none}
+    body.pnopen .bar{padding-top:8px;padding-bottom:8px}
+    body.pnopen .ttl{min-height:44px;display:flex;align-items:center}
+    /* thông báo hiện phía trên, không đè lên khung sửa */
+    .toast{top:calc(64px + env(safe-area-inset-top));bottom:auto;transform:translate(-50%,-180px)}
+    .toast.show{transform:translate(-50%,0)}
   }
   @media (max-width:389px){ .ug{display:none} }
   @media print{.bar,.zm,.hint,.panel,.site-ctrls,.site-home{display:none!important}}
@@ -321,6 +336,7 @@
       <h1>Gia phả dòng họ</h1>
       <p>Ghi lại tổ tiên, ông bà, cha mẹ và con cháu thành một cây gia phả. Làm xong thì xuất ra file để giữ, lần sau mở file đó ra làm tiếp.</p>
       <div class="acts">
+        <div class="sgw" id="sGoW"><button class="btn pri sgo" type="button" id="sGo" hidden>▶ Tiếp tục làm<small id="sGoTx"></small><small id="sGoAt"></small></button><p class="sgwarn" id="sGoWarn" hidden></p></div>
         <button class="btn pri" type="button" id="sNew">＋ Bắt đầu gia phả mới</button>
         <button class="btn" type="button" id="sOpen">📂 Mở file đã lưu</button>
         <button class="btn" type="button" id="sDemo">👀 Xem gia phả mẫu</button>
@@ -359,7 +375,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../assets/site.js?v=7"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=24"></script>
 <script src="tools.js?v=17"></script>
 </body>
 </html>

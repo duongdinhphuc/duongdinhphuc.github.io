@@ -24,6 +24,8 @@ let undo = [], redo = [];
 let L = null, L0 = null;          // L: cây đang hiện; L0: cả cây (dùng để tính đời, con cái)
 let bv = null;                    // xem theo nhánh: { t: 'down' | 'up', id }
 let hl = null;                    // tô đường quan hệ: { ids: [mã theo thứ tự đường đi], txt }
+let editAt = 0, isDemo = false;    // lần sửa nội dung cuối (ms); bản nháp là gia phả mẫu
+let atStart = !(history.state && history.state.gp === 'tree');   // đang ở màn đầu (trang chung) hay trong cây
 /* Ảnh: không nằm trong doc (để hoàn tác và lưu nháp nhẹ), doc chỉ giữ mã ảnh person.ph.
    PHB[mã] = { blob, url }: ảnh 600×750 JPEG, url là blob: để hiện trên trang. Nháp lưu ảnh vào IndexedDB. */
 const PHB = {};
@@ -147,7 +149,7 @@ function save() {
   clearTimeout(save.t);
   save.t = setTimeout(() => {
     if (dirty) histAdd('auto');
-    const st = { doc, dirty, expAt, sel, closed: [...closed], bv };
+    const st = { doc, dirty, expAt, editAt, demo: isDemo, sel, closed: [...closed], bv };
     const lsSave = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); noDraft = false; } catch (e) { noDraft = true; } status(); };
     if (!idbOk) return lsSave();
     IDB.put('kv', 'draft', JSON.parse(JSON.stringify(st))).then(() => { noDraft = false; status(); try { localStorage.removeItem(KEY); } catch (e) {} }, () => { idbOk = false; lsSave(); });
@@ -181,7 +183,9 @@ async function histRestore(k) {
 function status() {
   const n = Object.keys(P).length;
   $('ttlName').textContent = doc.name || (n ? 'Gia phả chưa đặt tên' : 'Gia phả');
-  document.title = (doc.name || 'Gia phả') + ' 🌳';
+  const home = atStart || !n;                     // trang chung: tiêu đề chung, không hiện tên gia phả đang làm
+  document.title = home ? 'Gia phả dòng họ 🌳' : (doc.name || 'Gia phả') + ' 🌳';
+  document.body.classList.toggle('atstart', home);
   const dot = $('dot'), st = $('stat');
   document.body.classList.toggle('ro', !!doc.ro);
   if (!n) { dot.className = ''; st.textContent = 'Chưa có dữ liệu'; return; }
@@ -198,8 +202,8 @@ function setDoc(d, opt) {
   // ảnh cũ vẫn giữ trong máy cho lịch sử phiên bản, khi tải lại trang mới dọn ảnh không còn ai dùng
   if (idbOk) Promise.all(Object.values(d.people).filter(p => p.ph && PHB[p.ph]).map(p => IDB.put('ph', p.ph, PHB[p.ph].blob))).catch(() => {});
   doc = d; P = doc.people; sel = null; closed = new Set(); undo = []; redo = []; bv = null; hl = null;
-  dirty = !!(opt && opt.dirty); expAt = 0;
-  save(); render(); openPanel(); fit(false); $('bUndo').disabled = true;
+  dirty = !!(opt && opt.dirty); expAt = 0; editAt = Date.now(); isDemo = !!(opt && opt.demo);
+  goTree(); save(); render(); openPanel(); fit(false); $('bUndo').disabled = true;
 }
 
 /* ---------------- Hoàn tác ---------------- */
@@ -210,7 +214,7 @@ function back(from, to) {
   if (sel && !P[sel]) sel = null;
   $('bUndo').disabled = !undo.length; commit(true);
 }
-function commit(keepPanel) { if (doc.ro) { render(); openPanel(true); return; } dirty = true; save(); render(); if (!keepPanel || !sel) openPanel(); else openPanel(true); }
+function commit(keepPanel) { if (doc.ro) { render(); openPanel(true); return; } dirty = true; editAt = Date.now(); save(); render(); if (!keepPanel || !sel) openPanel(); else openPanel(true); }
 
 /* ---------------- Dựng cây ----------------
    build(o): o.cw, o.ch, o.sg, o.gx, o.gy, o.lbl kích thước (mặc định là cỡ trên màn hình),
@@ -361,7 +365,8 @@ function render() {
   cv.innerHTML = h;
   $('lgChi').innerHTML = cl.map((c, i) => `<span><i class="lc" style="background:${CHIC[i % CHIC.length]}"></i>${esc(c)}</span>`).join('');
   cv.style.width = L.W + 'px'; cv.style.height = L.H + 'px';
-  $('start').hidden = !!Object.keys(P).length;
+  $('start').hidden = !!Object.keys(P).length && !atStart;
+  startInfo(); HK.nav && HK.nav();
   if (view === 'list') renderList();
   status();
 }
@@ -390,7 +395,7 @@ function renderList() {
 /* ---------------- Bảng chi tiết ---------------- */
 function openPanel(keepScroll) {
   const pn = $('panel');
-  if (!sel || !P[sel]) { pn.hidden = true; sel = null; mark(); return; }
+  if (!sel || !P[sel]) { pn.hidden = true; sel = null; mark(); pnState(); return; }
   const p = P[sel], g0 = doc.g0 || 1, gen = L.gen[sel], st = keepScroll ? pn.scrollTop : 0;
   const link = k => `<a data-go="${k}">${esc((title(k) ? title(k) + ' ' : '') + nm(k))}</a>`;
   const kids = (L.kids[sel] || []).slice().sort((a, b) => (P[a].o || 99) - (P[b].o || 99) || num(a) - num(b));
@@ -427,13 +432,11 @@ function openPanel(keepScroll) {
       <button class="btn" type="button" data-bv="up"${p.f || p.m ? '' : ' disabled'}>⬆ Tổ tiên</button></div>
     ${hook('panel', sel)}
     <dl class="ro">${row('Tên thường gọi', p.a)}${row('Con thứ', p.o || '')}${row('Giới tính', p.g === 'm' ? 'Nam' : p.g === 'f' ? 'Nữ' : '')}${row('Sinh', p.b)}${row('Mất', p.dead ? p.d : '')}${row('Ngày giỗ', p.dead && p.gio ? p.gio.replace('/', ' tháng ') + ' âm lịch' : '')}${row('Nơi an táng', p.dead ? p.bur : '')}${row('Tên húy', p.h)}${row('Tên tự', p.tu)}${row('Thụy hiệu', p.hieu)}${row('Chi, ngành', c ? c.n : '')}${row('Con nuôi', p.ad ? 'Có' : '')}${row('Ghi chú', p.x)}</dl>`;
-    pn.hidden = false; pn.scrollTop = st; mark(); return;
+    pn.hidden = false; pn.scrollTop = st; mark(); pnState(); return;
   }
   pn.innerHTML = `
     <div class="ph"><h2 id="pName">${esc(nm(sel))}</h2><button class="x" type="button" id="pClose" aria-label="Đóng">✕</button></div>
-    <div class="pp"><button type="button" class="pimg${P[sel].dead ? ' dd' : ''}" id="pImg" aria-label="${phUrl(p.ph) ? 'Xem ảnh lớn' : 'Thêm ảnh'}">${phUrl(p.ph) ? `<img src="${phUrl(p.ph)}" alt="Ảnh ${esc(nm(sel))}">` : `<i>${esc(initial(sel))}</i><small>Chưa có ảnh</small>`}</button>
-      <div class="pbt"><button class="btn" type="button" id="phAdd">📷 ${phUrl(p.ph) ? 'Đổi ảnh' : 'Thêm ảnh'}</button>${phUrl(p.ph) ? '<button class="btn" type="button" id="phDel">Xoá ảnh</button>' : ''}<span class="note">Ảnh được lưu đủ nét để in phả đồ treo tường.</span></div></div>
-    <div class="rel">${gen !== undefined ? `<span class="g">Đời ${g0 + gen}</span>` : ''}<span class="st">${p.dead ? 'Đã mất' + (age(p) ? ' · ' + age(p).toLowerCase() : '') : 'Còn sống'}</span><br>${rel.join('<br>')}</div>
+    <div class="fm fm1"><label class="w">Họ và tên<input type="text" data-k="n" maxlength="${LIM.n}" value="${esc(p.n)}" placeholder="Ví dụ: Nguyễn Văn An" autocomplete="off" enterkeyhint="done"></label></div>
     <div class="add">
       <button class="btn" type="button" data-add="f"${p.f ? ' disabled' : ''}>＋ Cha</button>
       <button class="btn" type="button" data-add="m"${p.m ? ' disabled' : ''}>＋ Mẹ</button>
@@ -442,13 +445,11 @@ function openPanel(keepScroll) {
       <button class="btn" type="button" data-add="dau">＋ Con gái</button>
       <button class="btn" type="button" data-add="center">◎ Tìm trên cây</button>
     </div>
-    <div class="add two">
-      <button class="btn" type="button" data-bv="down"${(L0.kids[sel] || []).length ? '' : ' disabled'}>⬇ Chỉ xem con cháu</button>
-      <button class="btn" type="button" data-bv="up"${p.f || p.m ? '' : ' disabled'}>⬆ Chỉ xem tổ tiên</button>
-    </div>
     ${hook('panel', sel)}
+    <div class="pp"><button type="button" class="pimg${P[sel].dead ? ' dd' : ''}" id="pImg" aria-label="${phUrl(p.ph) ? 'Xem ảnh lớn' : 'Thêm ảnh'}">${phUrl(p.ph) ? `<img src="${phUrl(p.ph)}" alt="Ảnh ${esc(nm(sel))}">` : `<i>${esc(initial(sel))}</i><small>Chưa có ảnh</small>`}</button>
+      <div class="pbt"><button class="btn" type="button" id="phAdd">📷 ${phUrl(p.ph) ? 'Đổi ảnh' : 'Thêm ảnh'}</button>${phUrl(p.ph) ? '<button class="btn" type="button" id="phDel">Xoá ảnh</button>' : ''}<span class="note">Ảnh được lưu đủ nét để in phả đồ treo tường.</span></div></div>
+    <div class="rel">${gen !== undefined ? `<span class="g">Đời ${g0 + gen}</span>` : ''}<span class="st">${p.dead ? 'Đã mất' + (age(p) ? ' · ' + age(p).toLowerCase() : '') : 'Còn sống'}</span><br>${rel.join('<br>')}</div>
     <div class="fm">
-      <label class="w">Họ và tên<input type="text" data-k="n" maxlength="${LIM.n}" value="${esc(p.n)}" placeholder="Ví dụ: Nguyễn Văn An" autocomplete="off"></label>
       <label>Tên thường gọi<input type="text" data-k="a" maxlength="${LIM.a}" value="${esc(p.a)}" placeholder="Cụ Cả, ông Hai…" autocomplete="off"></label>
       <label>Con thứ<input type="number" data-k="o" min="0" max="99" inputmode="numeric" value="${p.o || ''}" placeholder="1, 2…"></label>
       <label class="w">Chi, ngành<input type="text" data-k="chi" maxlength="${LIM.chi}" value="${esc(p.chi)}" list="chiDl" placeholder="${(() => { const c = chiOf(sel); return c && c.from !== sel ? esc('Đang thuộc ' + c.n + ' (theo ' + nm(c.from) + ')') : 'Ví dụ: Chi Giáp, Ngành trưởng'; })()}" autocomplete="off"><datalist id="chiDl">${chiList().map(c => `<option value="${esc(c)}">`).join('')}</datalist><span class="note">Chỉ cần ghi ở người đứng đầu chi, con cháu tự thuộc chi đó.</span></label>
@@ -469,10 +470,19 @@ function openPanel(keepScroll) {
       ${p.f || p.m ? `<label class="w chk"><input type="checkbox" data-k="ad"${p.ad ? ' checked' : ''}> Là con nuôi</label>` : ''}
       <label class="w">Ghi chú<textarea data-k="x" maxlength="${LIM.x}" placeholder="Tiểu sử, công đức, nghề nghiệp, quê quán…">${esc(p.x)}</textarea></label>
     </div>
+    <div class="add two">
+      <button class="btn" type="button" data-bv="down"${(L0.kids[sel] || []).length ? '' : ' disabled'}>⬇ Chỉ xem con cháu</button>
+      <button class="btn" type="button" data-bv="up"${p.f || p.m ? '' : ' disabled'}>⬆ Chỉ xem tổ tiên</button>
+    </div>
     <button class="btn del" type="button" id="pDel">Xoá người này</button>`;
   pn.hidden = false; pn.scrollTop = st;
-  mark();
+  mark(); pnState();
 }
+/* đang mở khung sửa: trên điện thoại thu gọn thanh trên để cây còn chỗ */
+function pnState() { document.body.classList.toggle('pnopen', !$('panel').hidden); }
+new MutationObserver(pnState).observe($('panel'), { attributes: true, attributeFilter: ['hidden'] });
+/* Enter trong ô chữ một dòng: xong, cất bàn phím (điện thoại) */
+$('panel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[type=text]')) { e.preventDefault(); e.target.blur(); } });
 function mark() {
   document.querySelectorAll('.pc.on,.row.on').forEach(e => e.classList.remove('on'));
   if (sel) document.querySelectorAll(`[data-id="${sel}"]`).forEach(e => e.classList.add('on'));
@@ -582,9 +592,12 @@ function focusOn(id) {
   while (up && !seen.has(up)) { seen.add(up); const p = P[up]; for (const k of [p.f, p.m]) if (k && closed.delete(k)) opened = true; up = p.f || p.m; }
   if (opened) render();
   const n = L.nodes.find(x => x.id === id); if (!n) return;
-  const r = vp.getBoundingClientRect(), mob = matchMedia('(max-width:760px)').matches;
+  const r = vp.getBoundingClientRect(), mob = matchMedia('(max-width:760px)').matches, pn = $('panel');
+  // trên điện thoại khung sửa che nửa dưới: đặt người vào giữa phần cây còn nhìn thấy
+  const vis = mob && !pn.hidden ? Math.max(120, pn.getBoundingClientRect().top - r.top) : r.height;
   if (sc < .6) sc = .8;
-  tx = r.width / 2 - (n.x + CW / 2) * sc; ty = (mob ? r.height * .22 : r.height * .4) - (n.y + CH / 2) * sc;
+  if (mob && !pn.hidden) sc = Math.min(sc, (vis - 16) / (CH * 1.9), r.width / (CW * 2.3));
+  tx = r.width / 2 - (n.x + CW / 2) * sc; ty = (mob ? vis * (pn.hidden ? .5 : .62) : r.height * .4) - (n.y + CH / 2) * sc;
   apply(true); mark();
   const el = cv.querySelector(`.pc[data-id="${id}"]`);
   if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
@@ -841,6 +854,46 @@ addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; $('drop').h
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('drop').hidden = true; const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) openFile(f); });
 
+/* ---------------- Màn đầu ↔ cây, nút Back ----------------
+   Màn đầu là mục đầu tiên trong lịch sử trình duyệt; vào cây thì thêm một mục.
+   Back trong cây → về màn đầu; Back ở màn đầu → về trang chủ. */
+function startInfo() {
+  const n = Object.keys(P).length, b = $('sGo');
+  b.hidden = !n; $('sNew').classList.toggle('pri', !n);
+  if (!n) return;
+  $('sGoTx').textContent = (doc.name || 'Gia phả đang làm') + ' · ' + n + ' người';
+  const w = $('sGoAt');
+  w.textContent = editAt ? 'Sửa lần cuối ' + whenTx(editAt) : '';
+  const warn = dirty && !isDemo && !doc.ro;
+  $('sGoWarn').hidden = !warn;
+  if (warn) $('sGoWarn').textContent = expAt ? '⚠ Có thay đổi chưa xuất ra file (lần xuất trước: ' + whenTx(expAt) + ')' : '⚠ Chưa xuất ra file lần nào. Hãy xuất file để không mất dữ liệu.';
+}
+/* "hôm nay lúc 21:40", "hôm qua lúc 8:05", "ngày 3/12 lúc 9:00", khác năm thì thêm năm */
+function whenTx(t) {
+  const d = new Date(t), now = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const hm = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'), k = Math.round((day(now) - day(d)) / 864e5);
+  if (k === 0) return 'hôm nay lúc ' + hm;
+  if (k === 1) return 'hôm qua lúc ' + hm;
+  return 'ngày ' + d.getDate() + '/' + (d.getMonth() + 1) + (d.getFullYear() !== now.getFullYear() ? '/' + d.getFullYear() : '') + ' lúc ' + hm;
+}
+function goTree() {
+  if (!atStart) return;
+  atStart = false; history.pushState({ gp: 'tree' }, '');
+  $('start').hidden = !!Object.keys(P).length;
+}
+function showStart() {
+  atStart = true;
+  document.querySelectorAll('.ov [data-x]').forEach(b => b.click());          // đóng các cửa sổ in, sách, lịch giỗ… đang mở
+  $('res').hidden = true; $('more').hidden = true; $('panel').hidden = true;
+  render();
+}
+function goStart() { if (history.state && history.state.gp === 'tree') history.back(); else showStart(); }
+addEventListener('popstate', e => {
+  if (e.state && e.state.gp === 'tree') { if (!Object.keys(P).length) { history.back(); return; } atStart = false; render(); openPanel(); fit(false); }
+  else showStart();
+});
+$('sGo').onclick = () => { goTree(); render(); openPanel(); fit(false); if (sel) focusOn(sel); };
+
 function newDoc() {
   if (!askReplace()) return;
   const d = blank(); d.people.p1 = person({ g: 'm' }); d.next = 2;
@@ -882,7 +935,7 @@ function demo() {
   add('p27', { n: 'Mai Hà Phương', g: 'f', o: 2, f: 'p25', m: 'p19', b: '1996' });
   d.mar = { 'p6|p7': { r: 'ca', st: 'goa' }, 'p6|p8': { r: 'ke' }, 'p19|p24': { r: 'ca', st: 'ly' }, 'p19|p25': { r: 'ke' } };
   d.next = 28;
-  setDoc(d, { dirty: true }); setView('tree');
+  setDoc(d, { dirty: true, demo: true }); setView('tree');
   toast('Đây là gia phả mẫu. Bấm vào một người để xem và thử sửa.', 4500);
 }
 $('sNew').onclick = newDoc;
@@ -984,7 +1037,7 @@ if (INAPP) document.body.insertAdjacentHTML('afterbegin', '<div class="warn" sty
   if (idbOk) { try { s = await IDB.get('kv', 'draft'); } catch (e) { idbOk = false; } }
   if (!s) { try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
   try {
-    if (s && s.doc) { doc = clean(s.doc, { refs: true }); P = doc.people; dirty = !!s.dirty; expAt = +s.expAt || 0; closed = new Set((s.closed || []).filter(k => P[k])); sel = P[s.sel] ? s.sel : null; bv = s.bv && P[s.bv.id] && (s.bv.t === 'up' || s.bv.t === 'down') ? s.bv : null; }
+    if (s && s.doc) { doc = clean(s.doc, { refs: true }); P = doc.people; dirty = !!s.dirty; expAt = +s.expAt || 0; editAt = +s.editAt || 0; isDemo = !!s.demo; closed = new Set((s.closed || []).filter(k => P[k])); sel = P[s.sel] ? s.sel : null; bv = s.bv && P[s.bv.id] && (s.bv.t === 'up' || s.bv.t === 'down') ? s.bv : null; }
   } catch (e) {}
   // nạp ảnh của nháp, bỏ ảnh không còn ai dùng
   if (idbOk) {
@@ -998,8 +1051,9 @@ if (INAPP) document.body.insertAdjacentHTML('afterbegin', '<div class="warn" sty
     } catch (e) {}
   }
   for (const p of Object.values(P)) if (p.ph && !PHB[p.ph]) p.ph = '';
-  render(); fit(false); openPanel(); setView('tree');
-  if (sel) focusOn(sel);
+  if (!Object.keys(P).length && !atStart) atStart = true;
+  render(); fit(false); if (!atStart) openPanel(); setView('tree');
+  if (sel && !atStart) focusOn(sel);
 })();
 addEventListener('resize', () => { clearTimeout(fit.t); fit.t = setTimeout(() => { if (!sel) fit(false); }, 200); });
 $('hint').addEventListener('click', () => { $('hint').hidden = hintOff = true; try { localStorage.setItem('giapha:hint', '0'); } catch (e) {} });
@@ -1010,5 +1064,88 @@ window.GP = {
   readGP, histAdd, histList, histRestore, histClear: () => IDB.clear('hist').then(() => { lastHist = { t: 0, j: '' }; }), get idbOk() { return idbOk; }, savePhoto: (id, b) => { keepPhoto(id, b); if (idbOk) IDB.put('ph', id, b).catch(() => {}); },
   build, buildUp, toast, snap, commit, pick, setDoc, setView, render, openPanel, askReplace, pack, unpack, slug, focusOn, setHL, IOS, INAPP
 };
-Site.init({ homeHref: '../' });
+/* ---------------- Nhạc nền riêng của trang ----------------
+   Tiếng gảy kiểu đàn tranh trên thang ngũ cung (Rê – Mi – Sol – La – Si), có luyến lên nốt, rung ở nốt dài,
+   thỉnh thoảng vuốt dây một chuỗi nốt; bè trầm Rê – La giữ nền. Tự sinh bằng Web Audio, không cần file. */
+const GPM = (function () {
+  let ac = null, master = null, delay = null, timer = 0, nextT = 0, droneT = 0, playing = false, pos = 9, q = [];
+  const BEAT = .62, SC = [0, 2, 5, 7, 9], rnd = Math.random;
+  const mid = i => 50 + 12 * Math.floor(i / 5) + SC[((i % 5) + 5) % 5], hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function setup() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800; master.connect(lp).connect(ac.destination);
+    delay = ac.createDelay(1); delay.delayTime.value = .37;
+    const fb = ac.createGain(), dlp = ac.createBiquadFilter(); fb.gain.value = .34; dlp.type = 'lowpass'; dlp.frequency.value = 1600;
+    const wet = ac.createGain(); wet.gain.value = .4; delay.connect(dlp).connect(fb).connect(delay); dlp.connect(wet).connect(master);
+  }
+  function pluck(m, t, v, bend, len) {
+    const f = hz(m), o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), g2 = ac.createGain();
+    o.type = 'triangle'; o2.type = 'sine'; g2.gain.value = .22;
+    if (bend) { o.frequency.setValueAtTime(f * .9, t); o.frequency.exponentialRampToValueAtTime(f, t + .16); o2.frequency.setValueAtTime(f * 1.8, t); o2.frequency.exponentialRampToValueAtTime(f * 2, t + .16); }
+    else { o.frequency.setValueAtTime(f, t); o2.frequency.setValueAtTime(f * 2, t); }
+    if (len > 3) {                                    // rung dây ở nốt ngân dài
+      const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .008, t + .6);
+      l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + len);
+    }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+    o.connect(g); o2.connect(g2).connect(g); g.connect(master); g.connect(delay);
+    o.start(t); o2.start(t); o.stop(t + len + .05); o2.stop(t + len + .05);
+  }
+  function drone(t, len) {
+    [38, 45].forEach((m, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = hz(m);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(i ? .03 : .045, t + 2); g.gain.setValueAtTime(i ? .03 : .045, t + len - 2); g.gain.linearRampToValueAtTime(0, t + len + .5);
+      o.connect(g).connect(master); o.start(t); o.stop(t + len + .6);
+    });
+  }
+  function phrase() {
+    const out = [];
+    if (rnd() < .3) out.push({ gl: 1 });
+    const n = 4 + ((rnd() * 4) | 0);
+    for (let k = 0; k < n; k++) {
+      pos = Math.max(5, Math.min(14, pos + [-2, -1, -1, 1, 1, 2][(rnd() * 6) | 0]));
+      out.push({ i: pos, d: [1, 1, 1, 2, .5][(rnd() * 5) | 0] });
+    }
+    pos = rnd() < .6 ? (pos < 10 ? 5 + 5 * (rnd() < .5) : 10) : pos;      // kết câu về Rê hoặc La
+    if (rnd() < .5 && pos % 5 === 0) pos += 3;
+    out.push({ i: pos, d: 3, end: 1 }, { d: 1.5 });
+    return out;
+  }
+  function schedule() {
+    while (nextT < ac.currentTime + .3) {
+      if (nextT >= droneT) { drone(droneT, 10); droneT += 10; }
+      if (!q.length) q = phrase();
+      const it = q.shift();
+      if (it.gl) { for (let k = 0; k < 5; k++) pluck(mid(pos - 4 + k), nextT + k * .075, .05 + k * .008, false, 1.6); nextT += .55; continue; }
+      if (it.i != null) pluck(mid(it.i), nextT, it.end ? .14 : .1 + rnd() * .03, it.d >= 2 && rnd() < .6, it.d >= 2 ? 3.6 : 2.2);
+      nextT += it.d * BEAT;
+    }
+  }
+  function start() {
+    if (!ac) setup(); if (ac.state === 'suspended') ac.resume();
+    playing = true; nextT = droneT = ac.currentTime + .1; q = [];
+    master.gain.cancelScheduledValues(ac.currentTime); master.gain.setValueAtTime(master.gain.value, ac.currentTime);
+    master.gain.linearRampToValueAtTime(.6, ac.currentTime + 2.5);
+    clearInterval(timer); timer = setInterval(schedule, 90); schedule();
+  }
+  function stop() {
+    if (!ac) return; playing = false; clearInterval(timer);
+    master.gain.cancelScheduledValues(ac.currentTime); master.gain.setValueAtTime(master.gain.value, ac.currentTime);
+    master.gain.linearRampToValueAtTime(0, ac.currentTime + .8);
+    setTimeout(() => { if (!playing) ac.suspend(); }, 900);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!ac || !playing) return;
+    if (document.hidden) { clearInterval(timer); ac.suspend(); } else { ac.resume(); nextT = droneT = ac.currentTime + .1; timer = setInterval(schedule, 90); }
+  });
+  return { start, stop };
+})();
+Site.init({ homeHref: '../', music: GPM });
+{
+  const a = document.querySelector('.site-home');
+  const sync = () => { if (!a) return; const t = atStart || !Object.keys(P).length ? 'Về trang chủ' : 'Về trang đầu gia phả'; a.title = t; a.setAttribute('aria-label', t); };
+  if (a) a.addEventListener('click', e => { if (atStart || !Object.keys(P).length) return; e.preventDefault(); goStart(); });
+  HK.nav = sync; sync();
+}
 })();

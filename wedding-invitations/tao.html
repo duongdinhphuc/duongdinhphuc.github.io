@@ -118,13 +118,18 @@
   @media(max-width:520px){.phs{grid-template-columns:minmax(0,1fr)}#gc{max-width:150px}}
   .sec{margin-top:18px;padding:14px 16px;border:2px solid var(--accent);border-radius:16px}
   .btn[disabled]{opacity:.6;cursor:wait}
-  .see{display:none}
+  .see{display:none}.mbar{display:none}
   .toast{position:fixed;left:50%;bottom:24px;z-index:95;transform:translate(-50%,120px);opacity:0;transition:transform .3s,opacity .3s;background:var(--text);color:var(--bg);padding:.7rem 1.2rem;border-radius:999px;font-size:.92rem;font-weight:700;max-width:92vw;text-align:center}
   .toast.show{transform:translate(-50%,0);opacity:1}
   footer{text-align:center;color:var(--muted);font-size:var(--fs-label);padding-bottom:40px;margin-top:-50px}
   @media(max-width:900px){
     .wrap{grid-template-columns:minmax(0,1fr)}
-    .see{display:block;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:78;box-shadow:0 10px 26px rgba(0,0,0,.3);white-space:nowrap}
+    .mbar{display:flex;gap:8px;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:78;transition:transform .25s,opacity .25s}
+    .mbar .btn{box-shadow:0 10px 26px rgba(0,0,0,.3);white-space:nowrap}
+    .mbar .see{display:block;background:var(--surface)}
+    body.typing .mbar{transform:translate(-50%,140%);opacity:0;pointer-events:none}   /* đang gõ: không che ô nhập phía trên bàn phím */
+    .x{min-height:40px;padding:.45rem 1rem;font-size:.86rem}                          /* nút nhỏ đủ lớn để chạm */
+    footer{padding-bottom:110px}
     .pv{position:fixed;inset:0;z-index:77;padding:66px 14px 78px;background:rgba(28,14,20,.9);visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
     .pv.show{visibility:visible;opacity:1}
     .phone{max-width:400px;height:100%;margin:0 auto}.phone iframe{height:100%}.pv p{display:none}
@@ -149,11 +154,11 @@
     <p class="done" id="done" role="status" hidden><span></span> <button type="button" class="x" id="undo">Hoàn tác</button></p>
     <div class="tpl"><span id="tp"></span><p>Mẫu đang dùng: <b id="tn"></b><br><button type="button" class="x" id="chg">Đổi mẫu</button></p></div>
     <fieldset><legend>Cô dâu và chú rể</legend>
-      <div class="two"><label class="f">Chú rể<input id="a" maxlength="22" placeholder="Hoàng Nam"><span class="err" hidden></span></label><label class="f">Cô dâu<input id="b" maxlength="22" placeholder="Thu Hà"><span class="err" hidden></span></label></div>
+      <div class="two"><label class="f">Chú rể<input id="a" autocapitalize="words" autocomplete="off" maxlength="22" placeholder="Hoàng Nam"><span class="err" hidden></span></label><label class="f">Cô dâu<input id="b" autocapitalize="words" autocomplete="off" maxlength="22" placeholder="Thu Hà"><span class="err" hidden></span></label></div>
       <label class="f">Ngày cưới<input id="d" type="date" min="1900-01-01" max="2199-12-31"><span class="err" hidden></span></label>
     </fieldset>
     <fieldset><legend>Cha mẹ hai bên</legend><p class="note">Để trống thì thiệp không hiện phần này.</p>
-      <div class="two"><label class="f">Cha chú rể<input id="p0" maxlength="40" placeholder="Ông Nguyễn Văn A"></label><label class="f">Mẹ chú rể<input id="p1" maxlength="40" placeholder="Bà Trần Thị B"></label><label class="f">Cha cô dâu<input id="p2" maxlength="40" placeholder="Ông Lê Văn C"></label><label class="f">Mẹ cô dâu<input id="p3" maxlength="40" placeholder="Bà Phạm Thị D"></label></div>
+      <div class="two"><label class="f">Cha chú rể<input id="p0" autocapitalize="words" autocomplete="off" maxlength="40" placeholder="Ông Nguyễn Văn A"></label><label class="f">Mẹ chú rể<input id="p1" autocapitalize="words" autocomplete="off" maxlength="40" placeholder="Bà Trần Thị B"></label><label class="f">Cha cô dâu<input id="p2" autocapitalize="words" autocomplete="off" maxlength="40" placeholder="Ông Lê Văn C"></label><label class="f">Mẹ cô dâu<input id="p3" autocapitalize="words" autocomplete="off" maxlength="40" placeholder="Bà Phạm Thị D"></label></div>
     </fieldset>
     <fieldset><legend>Lịch lễ cưới</legend><p class="note">Lễ gợi ý sẵn mà bạn chưa điền giờ hoặc địa điểm thì thiệp không hiện.</p><div id="evs"></div><button type="button" class="btn" id="addEv">+ Thêm một lễ</button></fieldset>
     <fieldset class="opt"><legend>Lịch trình</legend><label class="tg"><input type="checkbox" id="scOn" aria-controls="scBox"><i aria-hidden="true"></i><span>Hiện mục này trên thiệp</span></label>
@@ -164,8 +169,8 @@
       <div id="nfBox" hidden><p class="note">Chỗ nào để trống thì không hiện. Ai có link thiệp đều xem được số điện thoại.</p>
         <p class="cap">Màu trang phục <span id="dcN"></span></p><div class="dcs" id="dcs"></div>
         <label class="f">Ghi chú trang phục<input id="nfDn" maxlength="80" placeholder="Tông màu ấm, tránh màu trắng"></label>
-        <div class="two"><label class="f">Người liên hệ 1<input id="nfN0" maxlength="30" placeholder="Chú rể"></label><label class="f">Số điện thoại<input id="nfT0" type="tel" inputmode="tel" maxlength="20" placeholder="0912 345 678"><span class="err" hidden></span></label></div>
-        <div class="two"><label class="f">Người liên hệ 2<input id="nfN1" maxlength="30" placeholder="Cô dâu"></label><label class="f">Số điện thoại<input id="nfT1" type="tel" inputmode="tel" maxlength="20" placeholder="0912 345 678"><span class="err" hidden></span></label></div>
+        <div class="two"><label class="f">Người liên hệ 1<input id="nfN0" autocapitalize="words" autocomplete="off" maxlength="30" placeholder="Chú rể"></label><label class="f">Số điện thoại<input id="nfT0" type="tel" inputmode="tel" maxlength="20" placeholder="0912 345 678"><span class="err" hidden></span></label></div>
+        <div class="two"><label class="f">Người liên hệ 2<input id="nfN1" autocapitalize="words" autocomplete="off" maxlength="30" placeholder="Cô dâu"></label><label class="f">Số điện thoại<input id="nfT1" type="tel" inputmode="tel" maxlength="20" placeholder="0912 345 678"><span class="err" hidden></span></label></div>
         <label class="f">Dặn dò thêm<textarea id="nfX" maxlength="240" placeholder="Chỗ gửi xe, xe đưa đón, giờ khai tiệc…"></textarea></label></div>
     </fieldset>
     <fieldset class="opt"><legend>Mừng cưới (mã QR)</legend><label class="tg"><input type="checkbox" id="gfOn" aria-controls="gfBox"><i aria-hidden="true"></i><span>Hiện mục này trên thiệp</span></label>
@@ -206,7 +211,7 @@
   <div class="pv" id="pv"><div class="phone"><iframe id="fr" title="Xem trước thiệp"></iframe></div><p>Xem trước nội dung. Bấm “Mở thử” để xem cả hiệu ứng mở.</p></div>
 </div>
 <footer>© <span id="y"></span> · duongdinhphuc.github.io<br><small>Nhạc: “Canon in D for Two Harps” – <a href="https://incompetech.com" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.vi" target="_blank" rel="noopener">CC BY 4.0</a></small></footer>
-<button type="button" class="btn f2 see" id="see">👀 Xem trước</button>
+<div class="mbar" id="mbar"><button type="button" class="btn see" id="see">👀 Xem trước</button><button type="button" class="btn f2" id="msave">💌 Lưu và lấy link</button></div>
 <div class="crop" id="crop" role="dialog" aria-modal="true" aria-label="Căn ảnh" hidden><div class="cin"><p>Kéo ảnh để căn, kéo thanh để phóng to</p><div class="cfr" id="cfr"><img id="cim" alt="" draggable="false"></div><input type="range" id="cz" min="1" max="4" step="0.01" aria-label="Phóng to"><div class="acts" style="justify-content:center"><button type="button" class="btn" id="cno">Bỏ qua</button><button type="button" class="btn f2" id="cok">Dùng khung này</button></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/site.js?v=7"></script>
@@ -321,7 +326,7 @@ async function restore(){const v=await SWAP.get();SWAP.drop();history.replaceSta
 function fail(k,m){const e=$(k).parentElement.querySelector('.err');if(!e)return;e.textContent=m;e.hidden=!m;$(k).setAttribute('aria-invalid',!!m)}
 
 /* ---------- Danh sách: các lễ, các cột mốc ---------- */
-function field(label,type,val,max,ph,on,ds){const l=document.createElement('label');l.className='f';l.append(label);const i=document.createElement(type==='area'?'textarea':'input');if(type!=='area')i.type=type;if(max)i.maxLength=max;i.placeholder=ph||'';i.value=val;Object.assign(i.dataset,ds||{});i.addEventListener('input',()=>{on(i.value);changed()});l.appendChild(i);return l}
+function field(label,type,val,max,ph,on,ds,cap){const l=document.createElement('label');l.className='f';l.append(label);const i=document.createElement(type==='area'?'textarea':'input');if(type!=='area')i.type=type;if(max)i.maxLength=max;i.placeholder=ph||'';i.value=val;Object.assign(i.dataset,ds||{});if(cap)i.setAttribute('autocapitalize',cap);i.addEventListener('input',()=>{on(i.value);changed()});l.appendChild(i);return l}
 function head(txt,del){const h=document.createElement('div');h.className='hd';const s=document.createElement('span');s.textContent=txt;const x=document.createElement('button');x.type='button';x.className='x';x.textContent='Xoá';x.setAttribute('aria-label','Xoá '+txt);x.onclick=del;h.append(s,x);return h}
 const row=(...n)=>{const d=document.createElement('div');d.className='two s';d.append(...n);return d};
 /* link Google Maps: chỉ nhận link của Google Maps; nút thử mở đúng nơi khách sẽ được dẫn tới */
@@ -381,7 +386,7 @@ function drawGf(){$('gfs').replaceChildren(...o.gf.l.map((v,i)=>{const b=documen
   const sl=document.createElement('label');sl.className='f';sl.append('Ngân hàng');const se=document.createElement('select');se.append(new Option('Chọn ngân hàng',''),...[...BANKS].sort((x,y)=>x[1].localeCompare(y[1])).map(x=>new Option(x[1],x[0])));if(v.b&&!bankName(v.b))se.append(new Option('Ngân hàng '+v.b,v.b));se.value=v.b;sl.append(se);
   const nf=field('Số tài khoản','text',v.n,30,'0123456789',x=>{v.n=WED.accNo(x);er('')}),er=m=>{e.textContent=m;e.hidden=!m},e=document.createElement('span');e.className='err';e.hidden=true;nf.append(e);const ni=nf.querySelector('input');ni.setAttribute('inputmode','numeric');ni.id='gfN'+i;ni.onblur=()=>er(accBad(v));
   se.onchange=()=>{v.b=se.value;er('');changed()};
-  b.append(h,row(field('Của bên','text',v.w,L.k,'Nhà trai',x=>v.w=x),sl),row(nf,field('Chủ tài khoản','text',v.h,L.hn,'NGUYEN VAN A',x=>v.h=x)));return b}))}
+  b.append(h,row(field('Của bên','text',v.w,L.k,'Nhà trai',x=>v.w=x),sl),row(nf,field('Chủ tài khoản','text',v.h,L.hn,'NGUYEN VAN A',x=>v.h=x,{},'characters')));return b}))}
 function fillOpt(){drawSc();$('nfDn').value=o.nf.dn;$('nfX').value=o.nf.x;[0,1].forEach(i=>{$('nfN'+i).value=o.nf.ph[i].n;$('nfT'+i).value=o.nf.ph[i].t;fail('nfT'+i,'')});drawDc();drawGf();optBox()}
 
 /* ---------- Đổ dữ liệu vào biểu mẫu; mở thiệp cũ từ link để sửa ---------- */
@@ -464,7 +469,17 @@ $('gs').addEventListener('input',()=>{guests();if(cloud)CLOUD.guests(cloud.id,$(
 $('cpa').onclick=()=>copy(gl.map(x=>x.n+': '+x.u).join('\n\n'),`Đã sao chép ${gl.length} link`);
 
 /* ---------- Điện thoại: bật/tắt khung xem trước ---------- */
-$('see').onclick=()=>{const on=$('pv').classList.toggle('show');$('see').textContent=on?'✏️ Sửa tiếp':'👀 Xem trước'};
+/* điện thoại: khung xem trước che cả màn hình, nút Back của máy đóng nó thay vì rời trang */
+function pvSet(on){$('pv').classList.toggle('show',on);$('see').textContent=on?'✏️ Sửa tiếp':'👀 Xem trước'}
+$('see').onclick=()=>{if(!$('pv').classList.contains('show')){pvSet(true);history.pushState({pv:1},'')}else if(history.state&&history.state.pv)history.back();else pvSet(false)};
+addEventListener('popstate',()=>{if($('pv').classList.contains('show'))pvSet(false)});
+/* nút Lưu ở thanh dưới: bấm hộ nút Lưu cuối trang, chữ và trạng thái giống hệt */
+$('msave').onclick=()=>{if($('pv').classList.contains('show'))$('see').click();$('save').click()};
+{const m=()=>{$('msave').textContent=$('save').textContent;$('msave').disabled=$('save').disabled};new MutationObserver(m).observe($('save'),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled']});m()}
+/* đang gõ (bàn phím mở): ẩn thanh dưới */
+const typing=e=>e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]),textarea,select');
+addEventListener('focusin',e=>{if(typing(e.target))document.body.classList.add('typing')});
+addEventListener('focusout',()=>setTimeout(()=>{if(!typing(document.activeElement))document.body.classList.remove('typing')},60));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pv').classList.contains('show'))$('see').click()});
 
 fillForm();drawPh();loadFrame();drawMine();dirty();
