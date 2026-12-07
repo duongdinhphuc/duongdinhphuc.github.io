@@ -246,17 +246,22 @@ async function push() {
         let r; try { r = await R.get(ID); } catch (x) { if (x.code === 'denied') status('local'); else netSt(); return; }
         const rn = r ? r.n : 0;
         if (rn === baseN) { status('local'); return; }
-        if (r) { doc = merge(doc, tidy(await unseal(r.d, CK))); snap = clone(doc); baseN = rn; saveLocal(); render(); } else baseN = 0;
+        if (r) { doc = merge(doc, tidy(await unseal(r.d, CK))); snap = clone(doc); baseN = rn; saveLocal(); render(); }
+        else if (baseN > 0) { lost(); return; }   // người kia đã xoá sổ tay: không tự tạo lại
+        else baseN = 0;
       }
     }
     status('err');
   } catch (e) { status('err'); }
   finally { busy = false; if (again) { again = false; push(); } }
 }
+/* sổ tay đã bị xoá trên mạng (người kia bấm "Xoá sổ tay này"): ngừng đồng bộ, nội dung vẫn xem được trên máy */
+function lost() { gone = true; status('err'); $('syncT').textContent = 'Sổ tay đã bị xoá trên mạng'; toast('Sổ tay này đã bị xoá trên mạng. Những gì đang thấy chỉ còn trên máy này.', 6000); }
 async function pull() {
   if (!ID || busy || gone || document.hidden) return;
   try {
     const v = await R.ver(ID);
+    if (!v && baseN > 0 && !(await R.get(ID))) { lost(); return; }
     if (v > baseN) {
       const r = await R.get(ID); if (!r) return;
       const L0 = doc.l; doc = merge(doc, tidy(await unseal(r.d, CK))); baseN = r.n; saveLocal(); render();
@@ -823,8 +828,12 @@ function lineOf(l) {
   s = s.replace(/(\+?84|0)[\d .-]{8,13}\d/, m => { const t = telOf(m); if (t) { tel = t; return ' '; } return m; });
   s = s.replace(/\(([^)]*)\)/g, (m, x) => { const k = sideOf(x); if (k) { sd = k; return ' '; } return m; });
   s = s.replace(/[,;–—|\t-]\s*(nh[àa] trai|nh[àa] g[áa]i|b[êe]n trai|b[êe]n g[áa]i)\s*(?=[,;–—|\t-]|$)/i, (m, x) => { sd = sideOf(x); return ' '; });
-  s = s.replace(/(^|[,;–—|\t-]|\s)\s*(\d{1,2})\s*(người|nguoi|ng|khách|suất)?\.?\s*$/i, (m, a, n) => { c = +n; return ' '; });
-  s = s.replace(/(\d{1,2})\s*(người|ng)\b/i, (m, n) => { if (!c) c = +n; return ' '; });
+  /* số đứng cuối dòng là số người, trừ khi nó thuộc tên nhóm: "Bạn Hải lớp 12", "Anh Nam phòng 3" */
+  s = s.replace(/(^|[,;–—|\t-]|\s)\s*(\d{1,2})\s*(người|nguoi|ng|khách|suất)?\.?\s*$/iu, (m, a, n, u, at, all) => {
+    if (!u && /\s/.test(a || ' ') && /(^|\s)(lớp|lop|khoá|khóa|khoa|k|phòng|phong|tổ|to|đội|doi|nhóm|nhom|số|so|tầng|tang|xóm|xom|khu|ngõ|ngo|đơn vị|team|câu lạc bộ|clb)\s*$/iu.test(all.slice(0, at))) return m;
+    c = +n; return ' ';
+  });
+  s = s.replace(/(\d{1,2})\s*(người|ng)(?![\p{L}\p{M}])/iu, (m, n) => { if (!c) c = +n; return ' '; });
   const n = s.replace(/\s+[,;–—|-]\s*$/, '').replace(/^[\s,;–—|-]+|[\s,;–—|-]+$/g, '').replace(/\s+/g, ' ');
   return { n, c, tel, sd };
 }
@@ -1567,7 +1576,7 @@ async function openPlan(k) {
     if (N.length && seen0) toast(`Có ${N.length} thay đổi mới từ lần trước bạn mở`, 3500);
     inbox(0); askWho(); cardCheck();
   } else if (c) {
-    if (baseN > 0 && !pend) { gone = true; status('err'); $('syncT').textContent = 'Sổ tay đã bị xoá trên mạng'; return; }
+    if (baseN > 0 && !pend) { lost(); return; }
     baseN = 0; remember(); push();
   } else showErr('Không tìm thấy sổ tay này. Có thể sổ tay đã bị xoá, hoặc người tạo chưa lưu lên mạng được.');
 }
