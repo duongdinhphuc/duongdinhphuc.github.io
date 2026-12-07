@@ -148,6 +148,11 @@
   .tile:hover .fan img:nth-child(2),.tile:focus-visible .fan img:nth-child(2){transform:rotate(27deg) translateX(30px)}
   .tile:hover .fan img:nth-child(3),.tile:focus-visible .fan img:nth-child(3){transform:translateY(-18px) scale(1.04)}
   .wide .emo{position:absolute;right:8%;bottom:8%;font-size:46px}
+  .bdm{--c1:#3fbf8a;--c2:#1d6b4c;--c3:#ffd84a}
+  .bdm .go{background:linear-gradient(135deg,#25875f,#1d6b4c)}
+  .bshot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%;transition:transform .6s cubic-bezier(.2,1.3,.4,1)}
+  .bdm:hover .bshot,.bdm:focus-visible .bshot{transform:scale(1.05)}
+  .bdm .emo{z-index:2}
   :root:not([data-theme="light"]) .wed{box-shadow:var(--shadow),0 0 40px rgba(240,163,177,.16)}
   @media(max-width:680px){.wide .card,.wide.fam .card{flex-direction:column}.wide .art{flex:none;height:240px;min-height:0}.wide .body{padding:22px 22px 24px}.wide .card h2{font-size:var(--fs-h3)}}
   .tet{--c1:#f6b73c;--c2:#c8202c;--c3:#ff8fa3}
@@ -320,6 +325,21 @@
           <h2>Gia phả dòng họ</h2>
           <p>Ghi lại tổ tiên và con cháu thành cây gia phả, xuất ra file để giữ và mở lại khi muốn làm tiếp.</p>
           <div class="meta"><span class="go">Lập gia phả <span aria-hidden="true">→</span></span></div>
+        </div>
+      </div>
+    </a>
+    <a class="tile bdm wide rise" style="--rd:.85s" href="badminton/" data-pop="🏸 💪 ✨ 🔥 🎯">
+      <div class="card">
+        <div class="glare"></div>
+        <div class="art">
+          <span class="badge">Hoạt hình 3D</span>
+          <img class="bshot" src="badminton/bia.jpg" width="960" height="680" alt="" loading="lazy">
+          <span class="emo">🏸</span>
+        </div>
+        <div class="body">
+          <h2>Kỹ thuật cầu lông</h2>
+          <p>Học từ cơ bản đến nâng cao và đánh đôi. Xem chậm từng bước, xoay mọi góc, so sánh cách đúng và cách sai.</p>
+          <div class="meta"><span class="go">Học ngay <span aria-hidden="true">→</span></span></div>
         </div>
       </div>
     </a>
