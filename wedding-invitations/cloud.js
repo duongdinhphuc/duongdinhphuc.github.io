@@ -57,7 +57,9 @@ const CLOUD=(function(){
   const gs=()=>{const x=ls('wedGs');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}};
   const guests=(id,t)=>{const x=gs();if(t===undefined)return typeof x[id]==='string'?x[id]:'';delete x[id];if(t.trim())x[id]=t.slice(0,24e3);const k=Object.keys(x);while(k.length>30)delete x[k.shift()];set('wedGs',x)};
   const base=f=>new URL(f,location.href.split(/[?#]/)[0]).href;
-  return{read,last,seen,guests,create,update,remove,photo,mine,keep,forget,
+  /* dùng chung cho sổ tay cưới (so-tay.js): đăng nhập ẩn danh, ghi nhiều document một lần */
+  const fs={auth,commit,net,DOCS,NAME,KEY,day,S,I,uid:()=>uid,tok:()=>tok,Err};
+  return{fs,read,last,seen,guests,create,update,remove,photo,mine,keep,forget,
     guestLink:(id,g)=>base('mau.html')+'#'+id+(g?'.'+WED.b64(g):''),manageLink:c=>base('tao.html')+'#'+c.id+'.'+c.sec,
     parseGuest:h=>{const m=/^#?([A-Za-z0-9]{10})(?:\.([\w-]+))?$/.exec(h);return m?{id:m[1],guest:m[2]?WED.unName(m[2]):''}:null},
     parseManage:t=>{const m=/tao\.html#([A-Za-z0-9]{10})\.([A-Za-z0-9]{24})(?![A-Za-z0-9])/.exec(t);return m?{id:m[1],sec:m[2],n:0}:null}};

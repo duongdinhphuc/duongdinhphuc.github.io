@@ -477,6 +477,21 @@
   .nav span{padding:0 8px;font:700 .88rem/1.25 var(--font-body);text-align:center;min-width:132px}
   @media(max-width:480px){.fam{gap:12px}.nav span{min-width:0}.nav span i{display:none}.alb{grid-template-columns:repeat(2,1fr)}.alb div:nth-child(1){grid-area:auto/span 2;aspect-ratio:3/2}.alb div:nth-child(4){grid-column:span 2;aspect-ratio:5/2}}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv,.cal .g span,.names.rv i{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}.names.rv span{clip-path:none!important}.orn path{stroke-dashoffset:0}.orn .dt{transform:none}}
+  /* trả lời có đến hay không */
+  .rsv{max-width:460px;margin:24px auto 0;text-align:left}
+  .rsv .rch{display:grid;gap:10px}
+  .rsv .rch button{min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:none;color:inherit;font:700 1rem/1.3 var(--font-body);cursor:pointer;padding:.5rem 1rem;transition:background .2s,color .2s,border-color .2s}
+  .rsv .rch [aria-checked=true]{border-color:var(--acc);background:var(--acc);color:var(--on)}
+  .rsv .rf{display:block;margin-top:16px;font-weight:700;font-size:.92rem}
+  .rsv .rf small{font-weight:500;color:var(--mut)}
+  .rsv input,.rsv textarea{display:block;width:100%;margin-top:6px;padding:.7rem .85rem;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font:500 1rem/1.5 var(--font-body);resize:vertical}
+  .rsv input:focus,.rsv textarea:focus,.rsv button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .rsv .rstep{display:flex;align-items:center;gap:16px;margin-top:6px}
+  .rsv .rstep button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--acc);background:none;color:var(--acc);font:700 1.3rem/1 var(--font-body);cursor:pointer}
+  .rsv .rstep b{min-width:2ch;text-align:center;font-size:1.3rem}
+  .rsv .sm{font-size:.88rem;color:var(--mut)}.rsv .rse{color:#c0392b;margin-top:10px;font-weight:700}
+  .rsv .rdone{text-align:center}.rsv .rdone .ic{font-size:2.4rem;line-height:1.2}
+  .rsv .btn[disabled]{opacity:.6;cursor:wait}
   footer small{font-size:.78rem}footer a{color:inherit}
 </style>
 </head>
@@ -493,7 +508,8 @@
 <script src="nhac.js?v=3"></script>
 <script src="templates.js?v=18"></script>
 <script src="qr.js?v=1"></script>
-<script src="cloud.js?v=3"></script>
+<script src="cloud.js?v=4"></script>
+<script src="rsvp.js?v=1"></script>
 <script type="module">
 const $=id=>document.getElementById(id),root=document.documentElement;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -724,6 +740,37 @@ $('main').addEventListener('click',async e=>{
   const c=e.target.closest('[data-cp]'),d=e.target.closest('[data-dl]'),l=WED.giftOn(D);if(!l)return;
   if(c){const v=l[c.dataset.cp];try{await navigator.clipboard.writeText(v.n);tip('Đã sao chép số tài khoản')}catch(x){prompt('Sao chép:',v.n)}}
   if(d){const a=document.createElement('a');a.href=$('main').querySelector(`img[data-q="${d.dataset.dl}"]`).src;a.download='qr-mung-cuoi.png';a.click()}});
+/* ---------- Khách trả lời có đến hay không: chỉ có ở link gửi từ sổ tay cưới (?r=hộp&k=mã khách) ---------- */
+const RB=REAL&&HASH.id&&typeof RSVP!=='undefined'&&RSVP.BOX.test(Q.get('r')||'')?Q.get('r'):'',RK=RB&&RSVP.GID.test(Q.get('k')||'')?Q.get('k'):'';
+const rsKey='wedRsvp:'+RB+':'+RK;
+let rs=null;try{rs=JSON.parse(localStorage.getItem(rsKey)||'null')}catch(e){}
+let rsEdit=!rs,rsSt=rs?rs.st:0,rsC=rs&&rs.c?rs.c:1,rsName=rs?rs.n||'':'',rsMsg=rs?rs.x||'':'',rsBusy=false;
+function rsvpHtml(){return RB?`<section id="rsvp">${ORN}<h2 class="rv">Bạn sẽ đến chứ?</h2><p class="lead rv">Báo giúp cô dâu chú rể một tiếng để chuẩn bị chỗ ngồi chu đáo nhé.</p><div class="box rsv rv" id="rsv">${rsvpBody()}</div></section>`:''}
+function rsvpBody(){
+  if(!rsEdit&&rs)return`<div class="rdone"><p class="ic" aria-hidden="true">${rs.st===2?'🥂':'💌'}</p><p><b>${rs.st===2?'Bạn sẽ đến'+(rs.c>1?`, tổng cộng ${rs.c} người`:''):'Bạn báo không đến được'}</b></p><p class="sm">${rs.st===2?'Cảm ơn bạn! Cô dâu chú rể đã nhận được. Hẹn gặp bạn trong ngày vui nhé.':'Cảm ơn bạn đã báo. Cô dâu chú rể đã nhận được.'}</p><div class="acts"><button type="button" class="btn" data-rs="edit">Sửa câu trả lời</button></div></div>`;
+  return`${GUEST?'':`<label class="rf" style="margin:0 0 16px">Tên của bạn<input id="rsN" maxlength="60" autocomplete="name" value="${esc(rsName)}" placeholder="Ví dụ: Chị Lan, bạn đại học"></label>`}
+  <div class="rch" role="radiogroup" aria-label="Bạn sẽ đến chứ"><button type="button" role="radio" data-rs="2" aria-checked="${rsSt===2}">🥂 Mình sẽ đến</button><button type="button" role="radio" data-rs="3" aria-checked="${rsSt===3}">Tiếc quá, mình không đến được</button></div>
+  ${rsSt===2?`<div class="rf">Đi mấy người, tính cả bạn<div class="rstep"><button type="button" data-rs="dec" aria-label="Bớt một người">−</button><b id="rsC" aria-live="polite">${rsC}</b><button type="button" data-rs="inc" aria-label="Thêm một người">+</button></div></div>`:''}
+  ${rsSt?`<label class="rf">Lời nhắn cho cô dâu chú rể <small>(không bắt buộc)</small><textarea id="rsX" maxlength="300" rows="3">${esc(rsMsg)}</textarea></label><div class="acts"><button type="button" class="btn f" data-rs="send"${rsBusy?' disabled':''}>${rsBusy?'Đang gửi…':'Gửi trả lời'}</button></div>`:''}
+  <p class="rse" id="rsE" role="alert" hidden></p>`}
+function rsKeep(){if($('rsN'))rsName=$('rsN').value;if($('rsX'))rsMsg=$('rsX').value}
+function rsDraw(){rsKeep();const b=$('rsv');if(b)b.innerHTML=rsvpBody()}
+function rsErr(m){const e=$('rsE');if(e){e.textContent=m;e.hidden=false}}
+async function rsSend(){const name=(GUEST||rsName).trim();if(!name){rsErr('Bạn ghi tên để cô dâu chú rể biết ai trả lời nhé');$('rsN')&&$('rsN').focus();return}
+  rsBusy=true;rsDraw();
+  try{const F=CLOUD.fs,r=await F.net(`${F.DOCS}/wed_rsvp/${RB}?key=${F.KEY}`,{cache:'no-store'});if(!r.ok)throw new F.Err(r.status===404?'gone':'net');
+    const pub=(await r.json()).fields?.k?.stringValue||'',slot=RK||await RSVP.slotOf(name),x=rsMsg.trim().slice(0,300);
+    const d=await RSVP.seal(pub,{k:RK,n:name,st:rsSt,c:rsSt===2?rsC:0,x,t:Date.now()});
+    await F.auth();await F.commit([{update:{name:`${F.NAME}wed_rsvp/${RB}/r/${F.uid()}_${slot}`,fields:{d:F.S(d)}},updateTransforms:[{fieldPath:'up',setToServerValue:'REQUEST_TIME'}]}]);
+    rs={st:rsSt,c:rsSt===2?rsC:0,x,n:name};try{localStorage.setItem(rsKey,JSON.stringify(rs))}catch(e){}
+    rsEdit=false;rsBusy=false;rsDraw();if(rsSt===2){const q=$('rsv').getBoundingClientRect();hearts(q.left+q.width/2,q.top+40,22)}}
+  catch(e){rsBusy=false;rsDraw();rsErr(e.code==='gone'?'Cô dâu chú rể không còn nhận trả lời qua thiệp. Bạn nhắn trực tiếp cho hai bạn ấy nhé.':'Chưa gửi được. Bạn kiểm tra mạng rồi bấm gửi lại nhé.')}}
+$('main').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b||!RB)return;const a=b.dataset.rs;
+  if(a==='2'||a==='3'){rsSt=+a;rsDraw();if(a==='2'){const r=b.getBoundingClientRect();hearts(r.left+r.width/2,r.top+10,10)}}
+  else if(a==='inc'||a==='dec'){rsC=Math.max(1,Math.min(20,rsC+(a==='inc'?1:-1)));$('rsC').textContent=rsC}
+  else if(a==='edit'){rsEdit=true;rsDraw()}
+  else if(a==='send')rsSend()});
+$('main').addEventListener('input',e=>{if(e.target.id==='rsN'||e.target.id==='rsX')rsKeep()});
 function renderMain(){
   const a=esc(D.a),b=esc(D.b),L=lunar(DD,M,Y),lt=`ngày ${L.d} tháng ${L.m}${L.leap?' nhuận':''} năm ${L.can}`;
   const fam=side('Nhà trai',D.p[0],D.p[1])+side('Nhà gái',D.p[2],D.p[3]),ev=D.e.map((v,i)=>[v,i]).filter(([v])=>WED.evOn(v,D.d)),st=D.s.filter(v=>v.t||v.x);
@@ -737,7 +784,7 @@ ${ev.length?`<section id="evsec">${ORN}<h2 class="rv">Lịch lễ cưới</h2><d
 ${planHtml()}${infoHtml()}${st.length?`<section>${ORN}<h2 class="rv">Chuyện chúng mình</h2><ul class="tl"><svg aria-hidden="true"><path class="p0"/><path class="p1" pathLength="1"/></svg>${st.map((v,i)=>`<li class="rv"><span class="nd" aria-hidden="true">${['💫','💕','💍','🏡','🎉'][i%5]}</span>${v.t?`<b>${esc(v.t)}</b>`:''}${v.x?`<p>${esc(v.x)}</p>`:''}</li>`).join('')}</ul></section>`:''}
 ${D.ph.a.length?`<section>${ORN}<h2 class="rv">Album ảnh</h2><div class="alw rv"><button type="button" class="asg" id="asg" aria-label="Phóng to ảnh đang xem"><img alt=""><img alt=""><span class="gl"></span></button>${D.ph.a.length>1?`<div class="ath" id="ath">${D.ph.a.map(([k],i)=>`<button type="button" data-i="${i}" style="--n:${i}" aria-label="Xem ảnh ${i+1}"><img data-k="${k}" alt=""></button>`).join('')}</div>`:''}</div>${DEMO?'<p class="lead rv" style="font-size:.86rem;margin-top:14px">Ảnh minh hoạ. Bạn thêm được 1 ảnh bìa và tối đa 6 ảnh album.</p>':''}</section>`:''}
 ${REAL||PV||D.ph.a.length?'':`<section>${ORN}<h2 class="rv">Album ảnh</h2><p class="lead rv">Chỗ dành cho ảnh của hai bạn: 1 ảnh bìa và tối đa 6 ảnh album</p><div class="alb rv">${[1,2,3,4].map(i=>`<div>Ảnh ${i}</div>`).join('')}</div></section>`}
-${giftHtml()}<section class="end">${ORN}<h2 class="rv">Trân trọng cảm ơn</h2><p class="lead rv">${D.c?esc(D.c):'Sự hiện diện của bạn là niềm vinh hạnh cho gia đình chúng mình.'}</p><div class="names rv" style="font-size:clamp(1.6rem,6vw,2.4rem)"><span>${a} &amp; ${b}</span></div></section>`;
+${rsvpHtml()}${giftHtml()}<section class="end">${ORN}<h2 class="rv">Trân trọng cảm ơn</h2><p class="lead rv">${D.c?esc(D.c):'Sự hiện diện của bạn là niềm vinh hạnh cho gia đình chúng mình.'}</p><div class="names rv" style="font-size:clamp(1.6rem,6vw,2.4rem)"><span>${a} &amp; ${b}</span></div></section>`;
   decorate();loadPhotos();albumInit();if(giftOpen)giftDraw();
   document.querySelectorAll('.rv,.orn').forEach(e=>PV?e.classList.add('in'):io.observe(e))}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);

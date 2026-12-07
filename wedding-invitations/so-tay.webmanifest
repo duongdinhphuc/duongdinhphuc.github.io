@@ -1,0 +1,17 @@
+{
+  "name": "Sổ tay cưới",
+  "short_name": "Sổ tay cưới",
+  "description": "Cô dâu chú rể cùng lo việc cưới: công việc, chi phí, khách mời, ngày cưới.",
+  "lang": "vi",
+  "id": "so-tay.html",
+  "start_url": "so-tay.html?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c1420",
+  "theme_color": "#1c1420",
+  "icons": [
+    { "src": "icon-so-tay-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-so-tay-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-so-tay-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

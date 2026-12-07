@@ -238,6 +238,61 @@ service cloud.firestore {
         && !exists(wedCard(request.resource.data.last)) && existsAfter(wedCard(request.resource.data.last));
       allow list, delete: if false;
     }
+
+    // ---------- Sổ tay cưới (wedding-invitations/so-tay.html) ----------
+    // Nội dung đã mã hoá trên máy (chìa khoá chỉ nằm trong link). Mã sổ tay là dấu vân tay của chìa khoá,
+    // nên biết mã = có link. Không ai liệt kê được. Mỗi lần ghi phải tăng n đúng 1 (chống ghi đè lẫn nhau).
+    function wedPlanQuota() { return /databases/$(db)/documents/wed_pquota/$(dailyId()); }
+    function wedPlan(id) { return /databases/$(db)/documents/wed_plans/$(id); }
+    function planData() {
+      return request.resource.data.keys().hasOnly(['d','n','up'])
+        && request.resource.data.d is string && request.resource.data.d.size() <= 700000
+        && request.resource.data.d.matches('^[A-Za-z0-9_-]+$')
+        && request.resource.data.n is int
+        && request.resource.data.up == request.time;
+    }
+    match /wed_plans/{id} {
+      allow get: if true;
+      allow create: if request.auth != null
+        && id.matches('^[A-Za-z0-9_-]{20}$') && planData() && request.resource.data.n == 1
+        && getAfter(wedPlanQuota()).data.last == id && getAfter(wedPlanQuota()).data.n <= 3;
+      allow update: if request.auth != null && planData() && request.resource.data.n == resource.data.n + 1;
+      allow delete: if request.auth != null;
+      allow list: if false;
+    }
+    // Mỗi người tạo tối đa 3 sổ tay mỗi ngày
+    match /wed_pquota/{did} {
+      allow get: if request.auth != null && did == dailyId();
+      allow create: if request.auth != null && did == dailyId()
+        && request.resource.data.keys().hasOnly(['n','last']) && request.resource.data.n == 1
+        && !exists(wedPlan(request.resource.data.last)) && existsAfter(wedPlan(request.resource.data.last));
+      allow update: if request.auth != null && did == dailyId()
+        && request.resource.data.keys().hasOnly(['n','last'])
+        && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 3
+        && !exists(wedPlan(request.resource.data.last)) && existsAfter(wedPlan(request.resource.data.last));
+      allow list, delete: if false;
+    }
+    // Khách trả lời "Sẽ đến / Không đến" ngay trên thiệp, gửi về sổ tay cưới.
+    // wed_rsvp/{hộp}: khoá công khai k của sổ tay (tạo một lần, không sửa).
+    // wed_rsvp/{hộp}/r/{mã người}_{mã khách}: câu trả lời đã mã hoá bằng khoá công khai, chỉ sổ tay đọc được.
+    // Mỗi máy khách chỉ ghi được câu trả lời mang mã của chính mình.
+    match /wed_rsvp/{box} {
+      allow get: if true;
+      allow create: if request.auth != null && box.matches('^[A-Za-z0-9_-]{16}$')
+        && request.resource.data.keys().hasOnly(['k'])
+        && request.resource.data.k is string && request.resource.data.k.matches('^[A-Za-z0-9_-]{87}$');
+      allow update, delete, list: if false;
+      match /r/{rid} {
+        allow list: if true;
+        allow create, update: if request.auth != null
+          && rid.matches('^[A-Za-z0-9]{10,40}_[A-Za-z0-9_-]{1,24}$') && rid.split('_')[0] == request.auth.uid
+          && request.resource.data.keys().hasOnly(['d','up'])
+          && request.resource.data.d is string && request.resource.data.d.size() <= 4000
+          && request.resource.data.d.matches('^[A-Za-z0-9_-]+$')
+          && request.resource.data.up == request.time;
+        allow get, delete: if false;
+      }
+    }
   }
 }
 ```

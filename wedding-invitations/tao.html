@@ -204,6 +204,7 @@
         <label class="f" style="margin-top:22px">Link riêng cho từng khách (mỗi dòng một người, tối đa 300; chỉ nhớ trên máy này)<textarea id="gs" rows="4" placeholder="anh Minh và gia đình&#10;chị Lan&#10;nhóm bạn cấp 3"></textarea></label>
         <div id="gbox" hidden><button type="button" class="btn f2" id="cpa">Sao chép tất cả</button><ul class="gl" id="gl"></ul></div>
         <details class="old" id="bk" style="margin-top:18px"><summary>Link dự phòng</summary><p class="note" style="margin-top:8px">Link này chứa sẵn nội dung nên mở được cả khi cơ sở dữ liệu trục trặc, nhưng không tự đổi khi bạn sửa thiệp.</p><div class="lk"><input id="blink" readonly aria-label="Link dự phòng"><button type="button" class="btn" id="bcp">Sao chép</button></div></details>
+        <a class="btn" id="plan" href="so-tay.html" style="margin-top:18px;display:flex;justify-content:center">📒 Sổ tay cưới: gửi thiệp cho từng khách, khách báo có đến không</a>
         <div class="acts"><button type="button" class="x" id="del">Xoá thiệp này</button></div>
       </div>
     </fieldset>
@@ -218,7 +219,7 @@
 <script src="nhac.js?v=3"></script>
 <script src="templates.js?v=18"></script>
 <script src="qr.js?v=1"></script>
-<script src="cloud.js?v=3"></script>
+<script src="cloud.js?v=4"></script>
 <script>
 /* mỗi lần vào trang là biểu mẫu trống; bấm Đổi mẫu thì nội dung được giữ. Thiệp đã lưu mở lại từ danh sách hoặc link quản lý. */
 const $=id=>document.getElementById(id),o=WED.norm({}),L=WED.LIM;
@@ -458,6 +459,7 @@ $('del').onclick=async()=>{if(busy||!cloud||!confirm('Xoá hẳn thiệp này? K
 $('form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault()});
 ['link','mlink','blink'].forEach(k=>$(k).onfocus=e=>e.target.select());
 $('cp').onclick=()=>copy($('link').value,'Đã sao chép link khách');
+$('plan').onclick=e=>{const q=new URLSearchParams();['a','b','d'].forEach(k=>{const v=$(k).value.trim();if(v)q.set(k,v)});if(cloud)q.set('t',cloud.id);e.currentTarget.href='so-tay.html?'+q};
 $('mcp').onclick=()=>copy($('mlink').value,'Đã sao chép link quản lý');
 $('bcp').onclick=()=>copy($('blink').value,'Đã sao chép link dự phòng');
 if(navigator.share){$('sh').hidden=false;$('sh').onclick=()=>navigator.share({text:`Thiệp cưới ${made.a} & ${made.b}`,url:$('link').value}).catch(()=>{})}
