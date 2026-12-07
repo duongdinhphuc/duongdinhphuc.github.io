@@ -203,7 +203,7 @@
   .note{font-size:var(--fs-small);color:var(--muted);margin-top:4px;font-weight:400}
 
   /* ---------- Màn mở đầu ---------- */
-  .start{position:absolute;inset:0;z-index:15;display:grid;place-items:center;padding:20px;overflow:auto;
+  .start{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:72px 20px 20px;overflow:auto;
          background:radial-gradient(70% 50% at 50% 0%,color-mix(in srgb,var(--gold) 18%,transparent),transparent 70%),var(--bg)}
   .start .box{max-width:560px;text-align:center}
   body.atstart .bar{background:none;border-color:transparent;box-shadow:none}body.atstart .bar .tools,body.atstart .bar .ttl{visibility:hidden}
@@ -375,7 +375,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../assets/site.js?v=7"></script>
-<script src="app.js?v=24"></script>
-<script src="tools.js?v=17"></script>
+<script src="app.js?v=26"></script>
+<script src="tools.js?v=18"></script>
 </body>
 </html>

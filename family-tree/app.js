@@ -24,7 +24,7 @@ let undo = [], redo = [];
 let L = null, L0 = null;          // L: cây đang hiện; L0: cả cây (dùng để tính đời, con cái)
 let bv = null;                    // xem theo nhánh: { t: 'down' | 'up', id }
 let hl = null;                    // tô đường quan hệ: { ids: [mã theo thứ tự đường đi], txt }
-let editAt = 0, isDemo = false;    // lần sửa nội dung cuối (ms); bản nháp là gia phả mẫu
+let editAt = 0, isDemo = false, fromFile = false;    // lần sửa nội dung cuối (ms); bản nháp là gia phả mẫu
 let atStart = !(history.state && history.state.gp === 'tree');   // đang ở màn đầu (trang chung) hay trong cây
 /* Ảnh: không nằm trong doc (để hoàn tác và lưu nháp nhẹ), doc chỉ giữ mã ảnh person.ph.
    PHB[mã] = { blob, url }: ảnh 600×750 JPEG, url là blob: để hiện trên trang. Nháp lưu ảnh vào IndexedDB. */
@@ -149,7 +149,7 @@ function save() {
   clearTimeout(save.t);
   save.t = setTimeout(() => {
     if (dirty) histAdd('auto');
-    const st = { doc, dirty, expAt, editAt, demo: isDemo, sel, closed: [...closed], bv };
+    const st = { doc, dirty, expAt, editAt, demo: isDemo, file: fromFile, sel, closed: [...closed], bv };
     const lsSave = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); noDraft = false; } catch (e) { noDraft = true; } status(); };
     if (!idbOk) return lsSave();
     IDB.put('kv', 'draft', JSON.parse(JSON.stringify(st))).then(() => { noDraft = false; status(); try { localStorage.removeItem(KEY); } catch (e) {} }, () => { idbOk = false; lsSave(); });
@@ -202,7 +202,7 @@ function setDoc(d, opt) {
   // ảnh cũ vẫn giữ trong máy cho lịch sử phiên bản, khi tải lại trang mới dọn ảnh không còn ai dùng
   if (idbOk) Promise.all(Object.values(d.people).filter(p => p.ph && PHB[p.ph]).map(p => IDB.put('ph', p.ph, PHB[p.ph].blob))).catch(() => {});
   doc = d; P = doc.people; sel = null; closed = new Set(); undo = []; redo = []; bv = null; hl = null;
-  dirty = !!(opt && opt.dirty); expAt = 0; editAt = Date.now(); isDemo = !!(opt && opt.demo);
+  dirty = !!(opt && opt.dirty); expAt = 0; editAt = Date.now(); isDemo = !!(opt && opt.demo); fromFile = !!(opt && opt.file);
   goTree(); save(); render(); openPanel(); fit(false); $('bUndo').disabled = true;
 }
 
@@ -233,14 +233,16 @@ function build(o) {
   roots = roots.filter(i => !P[i].s.some(s => rs.has(s) && pref(s, i)));
   if (o.root && P[o.root]) roots = [o.root];
 
-  const blood = new Set(), shown = new Set(), nodes = [], lines = [], gen = {};
+  const blood = new Set(), shown = new Set(), hidden = new Set(), nodes = [], lines = [], gen = {};
+  // nhánh đang thu gọn: con cháu (và vợ chồng của họ) không hiện, cũng không bị đưa ra làm cây riêng
+  const hideAll = k => { if (hidden.has(k) || shown.has(k)) return; hidden.add(k); P[k].s.forEach(x => { if (!shown.has(x)) hidden.add(x); }); kids[k].forEach(hideAll); };
   function meas(id) {
     blood.add(id); shown.add(id);
     const p = P[id], sps = p.s.slice().sort((a, b) => RORD[mar(id, a).r || ''] - RORD[mar(id, b).r || '']);
     sps.forEach(s => shown.add(s));
     let ks = kids[id].filter(k => !blood.has(k));
     const t = { id, sps, kids: [], hid: 0, all: ks.length };
-    if (!o.all && closed.has(id) && ks.length) { t.hid = ks.length; ks = []; }
+    if (!o.all && closed.has(id) && ks.length) { t.hid = ks.length; ks.forEach(hideAll); ks = []; }
     const other = k => { const q = P[k], x = q.f === id ? q.m : q.f, j = sps.indexOf(x); return j < 0 ? 99 : j; };
     ks.sort((a, b) => other(a) - other(b) || (P[a].o || 99) - (P[b].o || 99) || (yr(P[a].b) || 9999) - (yr(P[b].b) || 9999) || num(a) - num(b));
     ks.forEach(k => blood.add(k));
@@ -285,7 +287,7 @@ function build(o) {
   roots.forEach(go);
   // ai chưa hiện (dữ liệu lạ) thì đưa lên làm gốc riêng để không mất người
   if (!o.root) for (const id of ids) {
-    if (shown.has(id)) continue;
+    if (shown.has(id) || hidden.has(id)) continue;
     let tp = id; const seen = new Set();
     while (!seen.has(tp)) { seen.add(tp); const p = P[tp], up = [p.f, p.m].find(k => k && !shown.has(k)); if (!up) break; tp = up; }
     go(tp);
@@ -680,6 +682,17 @@ function setHL(ids, txt) {
   apply(true);
 }
 $('hlOff').onclick = () => setHL(null);
+/* đưa cả nhóm người (vd. cha và các con vừa thêm) vào phần cây đang nhìn thấy, không bị khung sửa che */
+function showIds(ids) {
+  if (view !== 'tree') return;
+  const ns = L.nodes.filter(n => ids.includes(n.id)); if (!ns.length) return;
+  const x0 = Math.min(...ns.map(n => n.x)), x1 = Math.max(...ns.map(n => n.x)) + CW, y0 = Math.min(...ns.map(n => n.y)), y1 = Math.max(...ns.map(n => n.y)) + CH;
+  const r = vp.getBoundingClientRect(), pn = $('panel'), mob = matchMedia('(max-width:760px)').matches;
+  const vis = mob && !pn.hidden ? Math.max(120, pn.getBoundingClientRect().top - r.top) : r.height;
+  sc = clamp(Math.min((r.width - 40) / (x1 - x0), (vis - 40) / (y1 - y0), 1), .25, 1);
+  tx = (r.width - (x1 - x0) * sc) / 2 - x0 * sc; ty = (vis - (y1 - y0) * sc) / 2 - y0 * sc;
+  apply(true); mark();
+}
 
 /* ---------------- Cách xem, tìm ---------------- */
 function setView(v) {
@@ -842,7 +855,7 @@ async function openFile(f) {
   const d = got.d;
   for (const p of Object.values(d.people)) if (p.ph && got.photos[p.ph]) keepPhoto(p.ph, got.photos[p.ph]);
   if (!askReplace()) return;
-  setDoc(d); setView(view);
+  setDoc(d, { file: true }); setView(view);
   toast(`Đã mở ${d.ro ? 'bản chỉ xem của ' : ''}gia phả ${d.name ? '"' + d.name + '"' : ''} (${Object.keys(d.people).length} người).`);
 }
 $('bOpen').onclick = $('sOpen').onclick = () => $('file').click();
@@ -866,7 +879,7 @@ function startInfo() {
   w.textContent = editAt ? 'Sửa lần cuối ' + whenTx(editAt) : '';
   const warn = dirty && !isDemo && !doc.ro;
   $('sGoWarn').hidden = !warn;
-  if (warn) $('sGoWarn').textContent = expAt ? '⚠ Có thay đổi chưa xuất ra file (lần xuất trước: ' + whenTx(expAt) + ')' : '⚠ Chưa xuất ra file lần nào. Hãy xuất file để không mất dữ liệu.';
+  if (warn) $('sGoWarn').textContent = expAt ? '⚠ Có thay đổi chưa xuất ra file (lần xuất trước: ' + whenTx(expAt) + ')' : fromFile ? '⚠ Có thay đổi chưa xuất ra file. Hãy xuất file lại để lưu.' : '⚠ Chưa xuất ra file lần nào. Hãy xuất file để không mất dữ liệu.';
 }
 /* "hôm nay lúc 21:40", "hôm qua lúc 8:05", "ngày 3/12 lúc 9:00", khác năm thì thêm năm */
 function whenTx(t) {
@@ -883,12 +896,23 @@ function goTree() {
 }
 function showStart() {
   atStart = true;
-  document.querySelectorAll('.ov [data-x]').forEach(b => b.click());          // đóng các cửa sổ in, sách, lịch giỗ… đang mở
+  ovPop = true; document.querySelectorAll('.ov [data-x]').forEach(b => b.click()); setTimeout(() => { ovPop = false; });   // đóng các cửa sổ in, sách, lịch giỗ… đang mở
   $('res').hidden = true; $('more').hidden = true; $('panel').hidden = true;
   render();
 }
 function goStart() { if (history.state && history.state.gp === 'tree') history.back(); else showStart(); }
+/* cửa sổ (lịch giỗ, thống kê, in…) mở thì thêm một mục lịch sử: Back chỉ đóng cửa sổ */
+let ovBack = 0, ovPop = false;
+new MutationObserver(ms => {
+  for (const m of ms) {
+    for (const n of m.addedNodes) if (n.classList && n.classList.contains('ov') && !atStart) history.pushState({ gp: 'tree', ov: 1 }, '');
+    for (const n of m.removedNodes) if (n.classList && n.classList.contains('ov') && !ovPop && history.state && history.state.ov) { ovBack++; history.back(); }
+  }
+}).observe(document.body, { childList: true });
 addEventListener('popstate', e => {
+  if (ovBack) { ovBack--; return; }                                                   // do đóng cửa sổ bằng nút ✕
+  const ov = [...document.querySelectorAll('.ov')].pop();
+  if (ov && e.state && e.state.gp === 'tree') { ovPop = true; const x = ov.querySelector('[data-x]'); x ? x.click() : ov.remove(); setTimeout(() => { ovPop = false; }); return; }
   if (e.state && e.state.gp === 'tree') { if (!Object.keys(P).length) { history.back(); return; } atStart = false; render(); openPanel(); fit(false); }
   else showStart();
 });
@@ -1037,7 +1061,7 @@ if (INAPP) document.body.insertAdjacentHTML('afterbegin', '<div class="warn" sty
   if (idbOk) { try { s = await IDB.get('kv', 'draft'); } catch (e) { idbOk = false; } }
   if (!s) { try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
   try {
-    if (s && s.doc) { doc = clean(s.doc, { refs: true }); P = doc.people; dirty = !!s.dirty; expAt = +s.expAt || 0; editAt = +s.editAt || 0; isDemo = !!s.demo; closed = new Set((s.closed || []).filter(k => P[k])); sel = P[s.sel] ? s.sel : null; bv = s.bv && P[s.bv.id] && (s.bv.t === 'up' || s.bv.t === 'down') ? s.bv : null; }
+    if (s && s.doc) { doc = clean(s.doc, { refs: true }); P = doc.people; dirty = !!s.dirty; expAt = +s.expAt || 0; editAt = +s.editAt || 0; isDemo = !!s.demo; fromFile = !!s.file; closed = new Set((s.closed || []).filter(k => P[k])); sel = P[s.sel] ? s.sel : null; bv = s.bv && P[s.bv.id] && (s.bv.t === 'up' || s.bv.t === 'down') ? s.bv : null; }
   } catch (e) {}
   // nạp ảnh của nháp, bỏ ảnh không còn ai dùng
   if (idbOk) {
@@ -1062,7 +1086,7 @@ window.GP = {
   get doc() { return doc; }, chiOf, get chiOn() { return chiOn; }, CHIC, chiList, get P() { return P; }, get L0() { return L0; }, get sel() { return sel; }, get dirty() { return dirty; },
   HK, $, esc, nm, yr, years, age, title, fold, str, int, clamp, num, mk, mar, marTag, person, clean, phUrl, keepPhoto, PHB, initial, SEAL, LIM, MAXS,
   readGP, histAdd, histList, histRestore, histClear: () => IDB.clear('hist').then(() => { lastHist = { t: 0, j: '' }; }), get idbOk() { return idbOk; }, savePhoto: (id, b) => { keepPhoto(id, b); if (idbOk) IDB.put('ph', id, b).catch(() => {}); },
-  build, buildUp, toast, snap, commit, pick, setDoc, setView, render, openPanel, askReplace, pack, unpack, slug, focusOn, setHL, IOS, INAPP
+  build, buildUp, toast, snap, commit, pick, setDoc, setView, render, openPanel, showIds, askReplace, pack, unpack, slug, focusOn, setHL, IOS, INAPP
 };
 /* ---------------- Nhạc nền riêng của trang ----------------
    Tiếng gảy kiểu đàn tranh trên thang ngũ cung (Rê – Mi – Sol – La – Si), có luyến lên nốt, rung ở nốt dài,

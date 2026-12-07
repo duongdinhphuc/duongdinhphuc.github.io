@@ -486,13 +486,13 @@ function openBulk() {
     const r = rows(); if (!r.length) return;
     G.snap();
     const other = $('bkS') ? $('bkS').value : '', asMom = p.g === 'f', base = (G.L0.kids[sel] || []).length, doc = G.doc;
-    let first = null;
+    let first = null; const added = [];
     r.forEach((o, i) => {
       const id = 'p' + (doc.next++), q = G.person({ n: o.n, g: o.g, b: o.b, d: o.d, dead: o.dead, o: base + i + 1 });
       q[asMom ? 'm' : 'f'] = sel; if (other) q[asMom ? 'f' : 'm'] = other;
-      P[id] = q; first = first || id;
+      P[id] = q; first = first || id; added.push(id);
     });
-    bw.remove(); G.commit(true); G.focusOn(first);
+    bw.remove(); G.commit(true); G.focusOn(first); G.showIds([sel, ...added]);   // focusOn mở nhánh nếu đang thu gọn
     G.toast(`Đã thêm ${r.length} người con. Bấm ↶ nếu muốn hoàn tác.`);
   });
   $('bkT').focus(); prev();
