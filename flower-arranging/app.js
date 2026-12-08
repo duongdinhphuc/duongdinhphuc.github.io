@@ -394,6 +394,20 @@
   }
   const fullSvg = (S, o = {}) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${o.vb || '-200 -330 400 520'}" width="${o.w || 400}" height="${o.h || 520}" shape-rendering="geometricPrecision">${GDEFS}${scene(S, o)}</svg>`;
   const svgUrl = (S, o) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fullSvg(S, o));
+  /* khung hình vừa khít tác phẩm (bỏ nền, mặt bàn), giữ tỉ lệ 400:440, để các hình xem trước đồng cỡ */
+  let fitBox = null;
+  function fitVb(S, pad = .07) {
+    if (!fitBox) { fitBox = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); fitBox.setAttribute('aria-hidden', 'true');
+      fitBox.style.cssText = 'position:absolute;left:-9999px;top:0;width:400px;height:440px;visibility:hidden'; document.body.appendChild(fitBox); }
+    const body = scene(S).replace(/<rect x="-1200"[^>]*\/>/g, '').replace(/<path d="M-1200,[^>]*\/>/g, '').replace(/<ellipse cx="0" cy="-60" rx="190"[^>]*\/>/, '');
+    fitBox.innerHTML = GDEFS + `<g>${body}</g>`;
+    let b; try { b = fitBox.lastChild.getBBox(); } catch (e) { b = null; }
+    if (!b || !b.width || !b.height) return VB[S.m];
+    const A = 400 / 440; let w = b.width * (1 + 2 * pad), h = b.height * (1 + 2 * pad);
+    if (w / h > A) h = w / A; else w = h * A;
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    return [cx - w / 2, cy - h / 2, w, h].map(v => Math.round(v)).join(' ');
+  }
 
   /* ---------- Dáng cắm: khung mẫu và chấm độ khớp ---------- */
   const pip = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
@@ -940,21 +954,21 @@
   function drawStart() {
     document.querySelectorAll('.mode').forEach(card => {
       const m = card.dataset.m, d = load(m), has = d && d.s.items.length, tk = has && taskOf(d.s);
-      card.querySelector('.pv').src = svgUrl(has ? d.s : sample(m), { vb: VB[m], w: 400, h: 440 });
+      card.querySelector('.pv').src = svgUrl(sample(m), { vb: fitVb(sample(m)), w: 400, h: 440 });
       const dr = card.querySelector('.draft'); dr.hidden = !has;
       if (has) { const n = d.s.items.length; dr.textContent = `${tk ? `Đang làm bài "${tk.n}"` : 'Bản đang làm dở'}: ${n} món${m === 'wrap' ? `, bước ${d.s.step}/5` : ''} · sửa lúc ${fmtTime(d.t)}`; }
       card.querySelector('.acts').innerHTML = has
         ? `<button class="btn pri" type="button" data-go="resume">Tiếp tục làm</button><button class="btn" type="button" data-go="new">Bắt đầu mới</button>`
         : `<button class="btn pri" type="button" data-go="new">Bắt đầu</button><button class="btn" type="button" data-go="sample">Làm từ mẫu</button>`;
     });
-    $('#presets').innerHTML = PRESETS.filter(presetOk).map(p => `<article class="wk" data-p="${p.id}" data-pm="${p.m}" data-pw="${p.wax ? 1 : 0}"><img src="${svgUrl(presetOf(p), { vb: p.cont && /^(sq|round|heart)$/.test(p.cont[0]) ? '-125 -50 250 275' : VB[p.m], w: 400, h: 440 })}" alt="" loading="lazy"><b>${p.n}</b><small>${p.d} · ${p.m === 'vase' ? (CT[p.cont[0]].n) : 'Bó hoa'} · ${p.wax ? 'hoa sáp' : 'hoa tươi'}</small>
+    $('#presets').innerHTML = PRESETS.filter(presetOk).map(p => `<article class="wk" data-p="${p.id}" data-pm="${p.m}" data-pw="${p.wax ? 1 : 0}"><img src="${svgUrl(presetOf(p), { vb: fitVb(presetOf(p)), w: 400, h: 440 })}" alt="" loading="lazy"><b>${p.n}</b><small>${p.d} · ${p.m === 'vase' ? (CT[p.cont[0]].n) : 'Bó hoa'} · ${p.wax ? 'hoa sáp' : 'hoa tươi'}</small>
       <div class="wacts"><button type="button" data-p-a="use">Dùng mẫu này</button></div></article>`).join('');
     pfApply();
     const done = doneGet();
     $('#tasks').innerHTML = TASKS.map(t => `<article class="task${done.includes(t.id) ? ' done' : ''}"><span class="tag">${t.m === 'vase' ? 'Cắm hoa' : 'Gói hoa'}${done.includes(t.id) ? ' · ✓ Đã đạt' : ''}</span><h4>${t.n}</h4><p>${t.d}</p><button class="btn" type="button" data-task="${t.id}">${done.includes(t.id) ? 'Làm lại' : 'Làm bài'}</button></article>`).join('');
     const lib = libGet(); $('#lib').hidden = !lib.length;
     $('#libgrid').innerHTML = lib.map(e => { const St = norm(e.s, e.s.m === 'wrap' ? 'wrap' : 'vase');
-      return `<article class="wk" data-w="${e.id}"><img src="${svgUrl(St, { vb: VB[St.m], w: 400, h: 440 })}" alt=""><b>${escH(e.name)}</b><small>${St.m === 'vase' ? 'Cắm hoa' : 'Gói hoa'} · ${fmtTime(e.t)}</small>
+      return `<article class="wk" data-w="${e.id}"><img src="${svgUrl(St, { vb: fitVb(St), w: 400, h: 440 })}" alt=""><b>${escH(e.name)}</b><small>${St.m === 'vase' ? 'Cắm hoa' : 'Gói hoa'} · ${fmtTime(e.t)}</small>
         <div class="wacts"><button type="button" data-w-a="open">Mở</button><button type="button" data-w-a="share">Gửi link</button><button type="button" data-w-a="ren">Đổi tên</button><button type="button" data-w-a="del">Xoá</button></div></article>`; }).join('');
   }
   /* mở một tác phẩm có sẵn vào bản nháp của chế độ đó (hỏi trước nếu đang có bản dở khác) */
