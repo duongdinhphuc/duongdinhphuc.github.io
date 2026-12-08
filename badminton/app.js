@@ -48,7 +48,7 @@
   /* ---------- danh sách ---------- */
   function renderList() {
     renderNext();
-    $('tabs').innerHTML = [1, 2, 3, 4].map(i => {
+    $('tabs').innerHTML = LV.map((_, i) => i).filter(i => LV[i]).map(i => {
       const all = T.filter(t => t.lv === i), d = all.filter(t => done.has(t.id)).length;
       return `<button type="button" data-lv="${i}" aria-pressed="${i === lv}">${LV[i].n}<small>${d}/${all.length}</small></button>`;
     }).join('');
@@ -70,6 +70,7 @@
     $('info').innerHTML = `<span class="lvb ${LV[t.lv].c}">${LV[t.lv].n}</span>
       <h2>${esc(t.n)}<small>${esc(t.en)}</small></h2><p>${esc(t.s)}</p>
       <button type="button" class="share" id="share">🔗 Gửi bài này</button>
+      ${t.trick ? `<h4>Cách lừa</h4><dl class="trick">${[['👀', 'Đối thủ thấy'], ['🎯', 'Bạn thực sự đánh'], ['🔑', 'Mấu chốt'], ['⏱️', 'Dùng khi']].map(([i, k], n) => `<div><dt><i>${i}</i>${k}</dt><dd>${esc(t.trick[n])}</dd></div>`).join('')}</dl>` : ''}
       ${t.grip ? `<h4>Cầm vợt</h4><button type="button" class="tip" data-t="0"><i>✋</i><b>${esc(t.grip[0])}</b><span>${esc(t.grip[1])}</span></button>` : ''}
       <h4>Các bước</h4><ol class="steps" id="steps">${t.steps.map((s, k) => `<li><button type="button" data-k="${k}"><b>${esc(s.h)}</b><span>${esc(s.d)}</span></button></li>`).join('')}</ol>
       ${t.after ? `<h4>Sau cú đánh</h4><button type="button" class="tip" data-t="${t.after.t}"><i>↩️</i><b>${esc(t.after.h)}</b><span>${esc(t.after.d)}</span></button>` : ''}

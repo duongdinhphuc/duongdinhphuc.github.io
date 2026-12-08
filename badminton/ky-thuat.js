@@ -1066,53 +1066,6 @@ window.TECH = [
   }
 },
 {
-  id: 'lua', lv: 3, n: 'Kỹ thuật lừa', en: 'Deception',
-  s: 'Giữ cùng một động tác chuẩn bị cho nhiều cú đánh khác nhau.',
-  grip: ['Cầm vợt thuận tay, cầm thật lỏng', 'Cầm lỏng để cổ tay đổi hướng vợt vào phút cuối. Ở lưới, cầm ngắn một chút để vẩy nhanh.'],
-  after: { h: 'Lùi về giữa ngay', d: 'Cú lừa hất cầu ra cuối sân nên đối thủ phải lùi gấp. Mình cũng lùi về giữa sân ngay, chuẩn bị cho quả trả về.', t: 1.95 },
-  steps: [
-    { p: 0, h: 'Lên lưới như sắp đánh lưới', d: 'Lên lưới bằng bước đệm, vợt đưa ra trước, mặt vợt ngửa, y hệt lúc chuẩn bị đánh lưới.' },
-    { p: 1, h: 'Giữ vợt (giữ nhịp)', d: 'Bước chặn rồi giữ vợt đứng yên sát cầu một nhịp ngắn. Đối thủ thấy vậy sẽ tưởng bạn đánh lưới và lao lên trước.' },
-    { p: 2, h: 'Vẩy cổ tay hất cầu ra sau', d: 'Vào phút cuối vẩy nhanh cổ tay từ dưới lên, hất cầu cao qua đầu đối thủ ra cuối sân.' },
-    { p: 3, h: 'Lùi về giữa', d: 'Đẩy chân phải lùi về giữa sân, vợt trước ngực.' }
-  ],
-  err: [
-    ['Lùi vợt ra sau sớm', 'Lùi vợt lấy đà là đối thủ biết ngay mình sắp nâng cầu. Giữ vợt ở tư thế đánh lưới, chỉ vẩy cổ tay vào phút cuối.',
-      { part: 'armR', sai: 'Lùi vợt sớm, lộ ý nâng cầu', dung: 'Giữ vợt như đánh lưới đến phút cuối', edit: k => { if (k.t === 1.0 || k.t === 1.25) { k.rh = [.45, .95, -.55]; k.rd = [.5, -.6, .35]; k.rf = [0, .6, -.8]; } } }],
-    ['Giữ vợt quá lâu', 'Giữ lâu thì cầu rơi thấp, không còn đánh được cú nào tốt. Chỉ giữ một nhịp rất ngắn khi cầu còn cao.'],
-    ['Cú nào cũng lừa', 'Lừa nhiều thì đối thủ quen và chờ sẵn. Đánh thật nhiều lần rồi mới xen một cú lừa.']
-  ],
-  dr: [
-    'Bạn tập bỏ nhỏ; bạn lên lưới giữ vợt rồi theo hiệu lệnh đánh lưới hoặc hất cầu, 3 hiệp × 12 quả.',
-    'Ghi hình bản thân: cú đánh lưới và cú hất cầu phải giống nhau cho tới lúc chạm cầu.'
-  ],
-  anim: {
-    dur: 3.2, view: 'q', dist: 4.6,
-    phases: [[0, .95, 'Lên lưới'], [.95, 1.3, 'Giữ vợt'], [1.3, 1.5, 'Hất cầu'], [1.5, 3.2, 'Lùi về']],
-    focus: [
-      { t: [.5, .9], part: 'armR', label: 'Vợt ra trước như sắp đánh lưới' },
-      { t: [1.0, 1.28], part: 'wrist', label: 'Giữ vợt đứng yên một nhịp' },
-      { t: [1.3, 1.45], part: 'wrist', label: 'Vẩy cổ tay hất cầu ra sau' },
-      { t: [1.7, 2.2], part: 'feet', label: 'Lùi về giữa sân' }
-    ],
-    shuttle: { tc: 1.38, from: [-.3, 2.4, -4.6], tin: 1.2, to: [-.9, 0, -6.2], tout: 1.5 },
-    keys: [
-      { t: 0, pos: [.2, 3.4], yaw: 0, py: .84, ln: 14, rh: [.27, 1.2, -.36], rd: [.1, .92, -.35], rf: [0, .2, -1], re: [1, -1, .3], lh: [-.26, 1.12, -.3], le: [-1, -1, .2], fl: [-.28, 0, -.05], fr: [.28, 0, .05] },
-      { t: .15, py: .9, fl: [-.28, .06, -.05], fr: [.28, .06, .05] },
-      { t: .32, py: .8, fl: [-.34, 0, -.05], fr: [.34, 0, .05] },
-      { t: .52, pos: [.36, 2.95], yaw: -8, py: .82, fl: [-.3, 0, .02], fr: [.3, 0, -.15] },
-      { t: .74, pos: [.55, 2.35], yaw: -15, py: .8, fl: [-.28, 0, .15], fr: [.3, 0, -.42], rh: [.35, 1.2, -.5], rd: [.2, .5, -.85], rf: [0, .8, -.5] },
-      { t: 1.0, pos: [.72, 1.65], yaw: -20, py: .74, ln: 22, fr: [.3, 0, -.82], fl: [-.26, 0, .38], rh: [.38, 1.36, -.72], rd: [.1, .3, -.95], rf: [0, 1, -.15], re: [1, -.4, .3], lh: [-.55, 1.05, .35], le: [-1, -.3, .5] },
-      { t: 1.25, rh: [.38, 1.33, -.74], rd: [.12, .22, -.97] },
-      { t: 1.38, rh: [.38, 1.3, -.72], rd: [.1, .55, -.83], rf: [0, .95, .3] },
-      { t: 1.55, rh: [.32, 1.6, -.6], rd: [.02, .97, -.2], rf: [0, .3, -1] },
-      { t: 2.0, pos: [.5, 2.6], yaw: -10, py: .8, ln: 16, fr: [.3, 0, -.3], fl: [-.27, 0, .15], rh: [.3, 1.3, -.45], rd: [.1, .9, -.4], rf: [0, .2, -1], lh: [-.3, 1.1, -.25], le: [-1, -1, .2] },
-      { t: 2.6, pos: [.25, 3.4], yaw: 0, py: .84, ln: 14, rh: [.27, 1.2, -.36], rd: [.1, .92, -.35], re: [1, -1, .3], lh: [-.26, 1.12, -.3], fl: [-.28, 0, -.05], fr: [.28, 0, .05] },
-      { t: 3.2 }
-    ]
-  }
-},
-{
   id: 'chan-luoi', lv: 3, n: 'Đập dứt điểm trên lưới', en: 'Net kill',
   s: 'Chặn cầu cao trên lưới, đánh cắm xuống ngay.',
   grip: ['Cầm vợt thuận tay, cầm ngắn', 'Nhích tay lên cán, cầm lỏng. Lực đến từ cổ tay và ngón tay, chỉ siết ngón tay đúng lúc chạm cầu để chụp cầu xuống.'],
@@ -1627,6 +1580,293 @@ window.TECH = [
       { t: 3.3 }
     ]
   }
+},
+
+/* ===================== KỸ THUẬT LỪA ===================== */
+{
+  id: 'lua', lv: 5, n: 'Giữ vợt, hất cầu', en: 'Hold and flick',
+  s: 'Lên lưới y như sắp đánh lưới nhẹ, giữ vợt đứng yên một nhịp rồi bất ngờ vẩy cổ tay hất cầu cao ra cuối sân.',
+  trick: ['Bạn lao lên lưới, vợt đưa ra trước, mặt vợt ngửa sát dưới cầu, giống hệt một cú đánh lưới nhẹ. Họ bước lên để chặn cú lưới.', 'Một cú hất cầu cao, sâu ra cuối sân, vượt qua đầu họ.', 'Giữ vợt đứng yên khoảng nửa giây ngay dưới cầu. Mọi cú đánh ở lưới đều bắt đầu từ tư thế này, nên đối thủ không đoán được, và thường bước lên trước khi bạn đánh.', 'Cầu đối thủ bỏ nhỏ còn cao, ngang hoặc trên mép lưới. Cầu đã rơi thấp thì không còn thời gian giữ.'],
+  grip: ['Cầm vợt thuận tay, cầm thật lỏng', 'Cầm lỏng để cổ tay đổi hướng vợt vào phút cuối. Ở lưới, cầm ngắn một chút để vẩy nhanh.'],
+  after: { h: 'Lùi về giữa ngay', d: 'Cú lừa hất cầu ra cuối sân nên đối thủ phải lùi gấp. Mình cũng lùi về giữa sân ngay, chuẩn bị cho quả trả về.', t: 1.95 },
+  steps: [
+    { p: 0, h: 'Lên lưới như sắp đánh lưới', d: 'Lên lưới bằng bước đệm rồi bước chặn chân phải. Tay cầm vợt duỗi ra trước, mặt vợt ngửa, đầu vợt cao ngang mép lưới, y hệt lúc chuẩn bị đánh lưới.' },
+    { p: 1, h: 'Giữ vợt đứng yên một nhịp', d: 'Dừng vợt ngay dưới cầu khoảng nửa giây, tay và vợt không nhúc nhích. Mắt nhìn cầu, không nhìn ra cuối sân. Đối thủ thấy vậy sẽ tưởng bạn đánh lưới và bước lên.' },
+    { p: 2, h: 'Vẩy cổ tay hất cầu ra sau', d: 'Khi đối thủ vừa nhích lên, siết nhanh các ngón tay và vẩy cổ tay từ dưới lên. Cánh tay gần như không vung. Cầu bay cao, sâu ra cuối sân.' },
+    { p: 3, h: 'Lùi về giữa', d: 'Đẩy chân phải lùi về giữa sân, vợt trước ngực, chuẩn bị cho cú trả về.' }
+  ],
+  err: [
+    ['Lùi vợt ra sau sớm', 'Lùi vợt lấy đà là đối thủ biết ngay mình sắp nâng cầu. Giữ vợt ở tư thế đánh lưới, chỉ vẩy cổ tay vào phút cuối.',
+      { part: 'armR', sai: 'Lùi vợt sớm, lộ ý nâng cầu', dung: 'Giữ vợt như đánh lưới đến phút cuối', edit: k => { if (k.t === 1.0 || k.t === 1.25) { k.rh = [.45, .95, -.55]; k.rd = [.5, -.6, .35]; k.rf = [0, .6, -.8]; } } }],
+    ['Giữ vợt quá lâu', 'Giữ lâu thì cầu rơi thấp, không còn đánh được cú nào tốt. Chỉ giữ một nhịp rất ngắn khi cầu còn cao.'],
+    ['Cú nào cũng lừa', 'Lừa nhiều thì đối thủ quen và chờ sẵn. Đánh thật nhiều lần rồi mới xen một cú lừa.']
+  ],
+  dr: [
+    'Bạn tập bỏ nhỏ; bạn lên lưới giữ vợt rồi theo hiệu lệnh đánh lưới hoặc hất cầu, 3 hiệp × 12 quả.',
+    'Ghi hình bản thân: cú đánh lưới và cú hất cầu phải giống nhau cho tới lúc chạm cầu.'
+  ],
+  anim: {
+    dur: 3.2, view: 'q', dist: 4.6,
+    phases: [[0, .95, 'Lên lưới'], [.95, 1.3, 'Giữ vợt'], [1.3, 1.5, 'Hất cầu'], [1.5, 3.2, 'Lùi về']],
+    focus: [
+      { t: [.5, .9], part: 'armR', label: 'Vợt ra trước như sắp đánh lưới' },
+      { t: [1.0, 1.28], part: 'wrist', label: 'Giữ vợt đứng yên một nhịp' },
+      { t: [1.3, 1.45], part: 'wrist', label: 'Vẩy cổ tay hất cầu ra sau' },
+      { t: [1.7, 2.2], part: 'feet', label: 'Lùi về giữa sân' }
+    ],
+    shuttle: { tc: 1.38, from: [-.3, 2.4, -4.6], tin: 1.2, to: [-.9, 0, -6.2], tout: 1.5 },
+    keys: [
+      { t: 0, pos: [.2, 3.4], yaw: 0, py: .84, ln: 14, rh: [.27, 1.2, -.36], rd: [.1, .92, -.35], rf: [0, .2, -1], re: [1, -1, .3], lh: [-.26, 1.12, -.3], le: [-1, -1, .2], fl: [-.28, 0, -.05], fr: [.28, 0, .05] },
+      { t: .15, py: .9, fl: [-.28, .06, -.05], fr: [.28, .06, .05] },
+      { t: .32, py: .8, fl: [-.34, 0, -.05], fr: [.34, 0, .05] },
+      { t: .52, pos: [.36, 2.95], yaw: -8, py: .82, fl: [-.3, 0, .02], fr: [.3, 0, -.15] },
+      { t: .74, pos: [.55, 2.35], yaw: -15, py: .8, fl: [-.28, 0, .15], fr: [.3, 0, -.42], rh: [.35, 1.2, -.5], rd: [.2, .5, -.85], rf: [0, .8, -.5] },
+      { t: 1.0, pos: [.72, 1.65], yaw: -20, py: .74, ln: 22, fr: [.3, 0, -.82], fl: [-.26, 0, .38], rh: [.38, 1.36, -.72], rd: [.1, .3, -.95], rf: [0, 1, -.15], re: [1, -.4, .3], lh: [-.55, 1.05, .35], le: [-1, -.3, .5] },
+      { t: 1.25, rh: [.38, 1.33, -.74], rd: [.12, .22, -.97] },
+      { t: 1.38, rh: [.38, 1.3, -.72], rd: [.1, .55, -.83], rf: [0, .95, .3] },
+      { t: 1.55, rh: [.32, 1.6, -.6], rd: [.02, .97, -.2], rf: [0, .3, -1] },
+      { t: 2.0, pos: [.5, 2.6], yaw: -10, py: .8, ln: 16, fr: [.3, 0, -.3], fl: [-.27, 0, .15], rh: [.3, 1.3, -.45], rd: [.1, .9, -.4], rf: [0, .2, -1], lh: [-.3, 1.1, -.25], le: [-1, -1, .2] },
+      { t: 2.6, pos: [.25, 3.4], yaw: 0, py: .84, ln: 14, rh: [.27, 1.2, -.36], rd: [.1, .92, -.35], re: [1, -1, .3], lh: [-.26, 1.12, -.3], fl: [-.28, 0, -.05], fr: [.28, 0, .05] },
+      { t: 3.2 }
+    ]
+  }
+},
+{
+  id: 'lua-cheo', lv: 5, n: 'Giả đẩy thẳng, đánh chéo', en: 'Fake straight, cross-court push',
+  s: 'Bước lên đẩy cầu với mặt vợt hướng thẳng, đến lúc chạm cầu mới xoay mặt vợt để cầu bay chéo sân.',
+  trick: ['Mặt vợt của bạn hướng thẳng về phía trước, giống một cú đẩy thẳng xuống giữa sân. Họ dịch sang phía cú thẳng.', 'Một cú đẩy chéo, thấp, rơi ở góc giữa sân bên kia.', 'Cánh tay và người vẫn hướng thẳng. Chỉ có ngón cái, ngón trỏ xoay cán vợt khoảng một phần tám vòng vào lúc chạm cầu, quá muộn để đối thủ đọc được.', 'Đối thủ bỏ nhỏ hoặc đỡ ngắn lên giữa sân trước, cầu còn ngang mặt. Hay dùng trong đánh đôi.'],
+  grip: ['Cầm vợt thuận tay, cầm ngắn, thật lỏng', 'Ngón cái và ngón trỏ xoay cán vợt để đổi hướng mặt vợt, cánh tay gần như giữ nguyên.'],
+  after: { h: 'Về giữa, vợt giữ cao', d: 'Cầu chéo bay thấp và nhanh, đối thủ thường chỉ kịp đỡ yếu. Lùi về giữa sân trước, vợt giơ cao chờ chặn tiếp.', t: 1.55 },
+  steps: [
+    { p: 0, h: 'Nhún bật, đọc cầu ngắn', d: 'Đứng giữa sân hơi lệch lên trước, nhún bật đúng lúc đối thủ chạm cầu để bật lên nhanh.' },
+    { p: 1, h: 'Bước lên, mặt vợt hướng thẳng', d: 'Bước chân phải lên, vợt giơ cao trước mặt, mặt vợt dựng đứng nhìn thẳng về lưới, y như sắp đẩy thẳng.' },
+    { p: 2, h: 'Giữ một nhịp ngắn', d: 'Giữ vợt đứng yên một chút, chưa tới nửa giây. Đối thủ thấy mặt vợt hướng thẳng sẽ dịch về phía đó.' },
+    { p: 3, h: 'Xoay mặt vợt, đẩy chéo', d: 'Lúc chạm cầu, ngón cái và ngón trỏ xoay cán vợt cho mặt vợt quay sang chéo, rồi đẩy ngắn. Vai và người không xoay theo. Cầu bay chéo, thấp, ngược phía đối thủ vừa dịch.' },
+    { p: 4, h: 'Lùi về', d: 'Lùi về giữa sân trước, vợt vẫn giơ cao, chờ chặn tiếp.' }
+  ],
+  err: [
+    ['Xoay người theo hướng cầu', 'Xoay vai hay xoay người sang chéo là đối thủ đọc được ngay. Người và vai vẫn hướng thẳng, chỉ cổ tay đổi hướng.',
+      { part: 'hips', sai: 'Xoay người sớm, lộ hướng chéo', dung: 'Người giữ thẳng, chỉ cổ tay xoay', edit: k => { if (k.t >= .85 && k.t <= 1.25) k.yaw = 18; } }],
+    ['Đổi hướng quá sớm', 'Xoay mặt vợt từ lúc bước lên thì không còn là lừa nữa. Giữ mặt vợt hướng thẳng đến sát lúc chạm cầu.'],
+    ['Đánh chéo mạnh tay', 'Đánh chéo quá mạnh thì cầu bay ra ngoài biên dọc. Chỉ đẩy ngắn, cầu đi chéo là đủ.']
+  ],
+  dr: [
+    'Bạn tập đánh lưới nhẹ; bạn lên đẩy, lúc thẳng lúc chéo, bạn tập đoán hướng. Ai đoán sai nhiều là bạn lừa tốt.',
+    'Ghi hình từ phía trước: cú đẩy thẳng và cú đẩy chéo phải giống nhau cho tới lúc chạm cầu.'
+  ],
+  anim: {
+    dur: 2.9, view: 'q', dist: 4.8,
+    phases: [[0, .4, 'Nhún bật'], [.4, .95, 'Bước lên'], [.95, 1.2, 'Giữ vợt'], [1.2, 1.4, 'Đánh chéo'], [1.4, 2.9, 'Lùi về']],
+    focus: [
+      { t: [.55, .92], part: 'armR', label: 'Mặt vợt nhìn thẳng như sắp đẩy thẳng' },
+      { t: [.97, 1.18], part: 'wrist', label: 'Giữ vợt đứng yên một nhịp' },
+      { t: [1.2, 1.38], part: 'wrist', label: 'Xoay cổ tay, đưa cầu chéo sân' },
+      { t: [1.6, 2.0], part: 'feet', label: 'Lùi về giữa sân trước' }
+    ],
+    shuttle: { tc: 1.3, from: [-.4, .7, -.8], tin: .95, to: [-2.2, 0, -3.9], tout: .75 },
+    keys: [
+      { t: 0, pos: [.2, 2.9], yaw: 0, py: .84, ln: 14, rh: [.27, 1.2, -.36], rd: [.1, .92, -.35], rf: [0, .2, -1], re: [1, -1, .3], lh: [-.26, 1.12, -.3], le: [-1, -1, .2], fl: [-.28, 0, -.05], fr: [.28, 0, .05] },
+      { t: .15, py: .9, fl: [-.28, .06, -.05], fr: [.28, .06, .05] },
+      { t: .32, py: .8, fl: [-.34, 0, -.05], fr: [.34, 0, .05] },
+      { t: .9, pos: [.45, 2.2], yaw: -12, py: .8, ln: 16, fr: [.3, 0, -.55], fl: [-.27, 0, .25], rh: [.38, 1.15, -.45], rd: [.08, .9, -.42], rf: [0, .1, -1], re: [1, -.8, .3], lh: [-.4, 1.05, -.1] },
+      { t: 1.18, rh: [.38, 1.15, -.5], rd: [.08, .9, -.43], rf: [0, .1, -1] },
+      { t: 1.3, rh: [.3, 1.15, -.68], rd: [-.2, .86, -.47], rf: [-.65, -.3, -.7], re: [1, -.6, .2] },
+      { t: 1.45, rh: [.24, 1.17, -.7], rd: [-.28, .86, -.42], rf: [-.7, -.2, -.68] },
+      { t: 1.9, pos: [.25, 2.9], yaw: 0, py: .84, ln: 14, fr: [.28, 0, .05], fl: [-.28, 0, -.05], rh: [.27, 1.3, -.4], rd: [.08, .95, -.3], rf: [0, .2, -1], re: [1, -1, .3], lh: [-.26, 1.12, -.3] },
+      { t: 2.9 }
+    ]
+  }
+},
+{
+  id: 'lua-bo-nho', lv: 5, n: 'Giả nâng cầu, bỏ nhỏ', en: 'Fake lift, net drop',
+  s: 'Lùi vợt lấy đà như sắp nâng cầu cao ra cuối sân, đến sát lúc chạm thì hãm vợt lại, đặt nhẹ cầu rơi sát lưới.',
+  trick: ['Bạn hạ thấp người, lùi vợt ra sau lấy đà như sắp hất cầu cao. Họ lùi về sau để đón cầu cao.', 'Một cú bỏ nhỏ nhẹ, cầu qua sát mép lưới rồi rơi ngay.', 'Phần lấy đà phải giống hệt cú nâng cầu thật. Chỉ trong khoảng 10 cm cuối trước khi chạm cầu, bạn mới hãm vợt và nới lỏng tay.', 'Đối thủ đánh cầu xuống giữa sân hoặc sân trước và đang chờ bạn nâng cao, ví dụ sau cú đập hoặc cú cắt của họ.'],
+  grip: ['Cầm vợt thuận tay, cầm lỏng', 'Cầm lỏng để hãm vợt vào phút cuối. Lúc chạm cầu chỉ siết nhẹ các ngón tay, không vung.'],
+  after: { h: 'Lên giữ lưới', d: 'Đối thủ đã lùi về sau chờ cầu cao nên phải lao lên vội, thường chỉ nâng được cầu yếu. Đứng lại ở giữa sân trước, vợt giơ cao chờ đập.', t: 1.95 },
+  steps: [
+    { p: 0, h: 'Nhún bật', d: 'Đứng giữa sân, nhún bật đúng lúc đối thủ đánh cầu xuống.' },
+    { p: 1, h: 'Bước lên, lấy đà như nâng cầu', d: 'Bước chặn bằng chân phải, hạ thấp người, vợt lùi ra sau và xuống thấp như sắp hất cầu cao. Đối thủ thấy vậy sẽ lùi về sau.' },
+    { p: 2, h: 'Hãm vợt, đặt cầu', d: 'Ngay trước khi chạm cầu, hãm vợt lại và nới lỏng tay. Chỉ đẩy nhẹ mặt vợt ngửa dưới cầu, như đặt cầu qua lưới. Cầu qua sát mép lưới rồi rơi ngay.' },
+    { p: 3, h: 'Theo đà ngắn', d: 'Vợt dừng ngay trước người, không vung lên cao. Vung theo là cầu bay bổng.' },
+    { p: 4, h: 'Lùi về giữa sân trước', d: 'Lùi nửa bước, vợt giơ cao, chờ cú nâng yếu của đối thủ để tấn công.' }
+  ],
+  err: [
+    ['Không lấy đà', 'Không lùi vợt ra sau thì đối thủ biết ngay là bỏ nhỏ và đứng chờ ở lưới. Lấy đà giống hệt lúc nâng cầu.',
+      { part: 'armR', sai: 'Không lấy đà, lộ ý bỏ nhỏ', dung: 'Lấy đà như sắp nâng cầu', edit: k => { if (k.t === 1.0 || k.t === 1.18) { k.rh = [.4, 1.0, -.72]; k.rd = [.15, .35, -.92]; k.rf = [0, .95, -.3]; } } }],
+    ['Hãm vợt không kịp', 'Vung hết lực thì cầu bay cao ra giữa sân, đối thủ đập ngay. Hãm vợt trước khi chạm cầu, chỉ đặt nhẹ.',
+      { part: 'wrist', sai: 'Không hãm, cầu bay bổng', dung: 'Hãm vợt, cầu rơi sát lưới', shuttle: { to: [.4, 0, -3.6], tout: 1.2 } }],
+    ['Đứng nhìn cầu', 'Bỏ nhỏ xong mà đứng nhìn thì không kịp chặn cú trả. Lùi về giữa sân trước ngay.']
+  ],
+  dr: [
+    'Bạn tập bỏ nhỏ vào giữa sân; bạn lên lấy đà như nâng, xen kẽ nâng thật và bỏ nhỏ, 3 hiệp × 12 quả.',
+    'Nhờ bạn tập đứng giữa sân bên kia và đoán: ai đoán đúng ít nghĩa là động tác chuẩn bị đã giống nhau.'
+  ],
+  anim: {
+    dur: 3.1, view: 'q', dist: 5,
+    phases: [[0, .4, 'Nhún bật'], [.4, 1.2, 'Lấy đà như nâng'], [1.2, 1.4, 'Hãm vợt, đặt cầu'], [1.4, 1.7, 'Theo đà ngắn'], [1.7, 3.1, 'Lùi về']],
+    focus: [
+      { t: [.95, 1.18], part: 'armR', label: 'Vợt lùi ra sau như sắp nâng cầu' },
+      { t: [1.22, 1.38], part: 'wrist', label: 'Hãm vợt, chỉ đặt nhẹ' },
+      { t: [1.42, 1.65], part: 'armR', label: 'Vợt dừng trước người' },
+      { t: [1.9, 2.4], part: 'feet', label: 'Lùi về giữa sân trước' }
+    ],
+    shuttle: { tc: 1.3, from: [.8, 2.3, -3.4], tin: 1.55, to: [.7, 0, -.7], tout: .95 },
+    keys: [
+      { t: 0, pos: [.2, 3.7], yaw: 0, py: .84, ln: 14, rh: [.27, 1.2, -.36], rd: [.1, .92, -.35], rf: [0, .2, -1], re: [1, -1, .3], lh: [-.26, 1.12, -.3], le: [-1, -1, .2], fl: [-.28, 0, -.05], fr: [.28, 0, .05] },
+      { t: .2, py: .9, fl: [-.28, .06, -.05], fr: [.28, .06, .05] },
+      { t: .35, py: .8, fl: [-.34, 0, -.05], fr: [.34, 0, .05] },
+      { t: .7, pos: [.75, 3.0], yaw: -20, py: .82 },
+      { t: 1.0, pos: [1.15, 2.35], yaw: -25, py: .72, ln: 22, fr: [.32, 0, -.8], fl: [-.26, 0, .35], rh: [.45, .95, -.58], rd: [.5, -.6, .35], rf: [0, .6, -.8], re: [1, -.6, .3], lh: [-.55, 1.05, .35], le: [-1, -.3, .5] },
+      { t: 1.18, rh: [.46, .92, -.6], rd: [.52, -.55, .4] },
+      { t: 1.3, rh: [.42, .8, -.74], rd: [.25, -.3, -.92], rf: [0, 1, -.15], re: [1, -.8, .2] },
+      { t: 1.5, rh: [.38, .86, -.8], rd: [.2, -.1, -.97], rf: [0, 1, -.2] },
+      { t: 2.1, pos: [.6, 2.9], yaw: -8, py: .82, ln: 14, fr: [.28, 0, .05], fl: [-.28, 0, -.05], rh: [.27, 1.3, -.4], rd: [.08, .95, -.3], rf: [0, .2, -1], re: [1, -1, .3], lh: [-.26, 1.12, -.3], le: [-1, -1, .2] },
+      { t: 2.5, pos: [.4, 3.0], yaw: 0, py: .84 },
+      { t: 3.1 }
+    ]
+  }
+},
+{
+  id: 'lua-kep', lv: 5, n: 'Động tác kép ở lưới', en: 'Double motion at the net',
+  s: 'Làm hai động tác liền nhau: đưa vợt như sắp đánh lưới chéo, rồi rút vợt về hất cầu thẳng ra cuối sân.',
+  trick: ['Đầu vợt của bạn đưa sang trái, mặt vợt quay về phía chéo sân, như sắp đánh một cú lưới chéo. Họ dịch sang phía cú chéo.', 'Một cú hất cầu thẳng, cao ra cuối sân, đúng phía họ vừa bỏ trống.', 'Động tác thứ nhất phải đủ rõ để đối thủ tin. Động tác thứ hai rút về phải thật nhanh, chủ yếu bằng cổ tay. Cả hai chỉ mất khoảng nửa giây.', 'Cầu đối thủ bỏ nhỏ còn cao trên mép lưới, bạn lên lưới sớm và còn dư thời gian. Cầu thấp thì không kịp làm hai động tác.'],
+  grip: ['Cầm vợt thuận tay, cầm ngắn, thật lỏng', 'Cầm lỏng để đưa vợt đi một hướng rồi rút về thật nhanh. Chỉ siết tay lúc chạm cầu.'],
+  after: { h: 'Lùi về giữa ngay', d: 'Đối thủ đã dịch sang phía cú chéo nên phải quay lại chạy ra cuối sân. Mình lùi về giữa sân, chờ quả trả yếu.', t: 1.95 },
+  steps: [
+    { p: 0, h: 'Lên lưới', d: 'Lên lưới bằng bước đệm, bước chặn bằng chân phải, vợt đưa ra trước, mặt vợt ngửa, chạm cầu càng cao càng tốt.' },
+    { p: 1, h: 'Động tác thứ nhất: giả đánh chéo', d: 'Đưa đầu vợt sang trái khoảng một gang tay, mặt vợt quay về phía chéo sân như sắp đánh lưới chéo. Đối thủ thấy vậy sẽ dịch sang phía đó.' },
+    { p: 2, h: 'Động tác thứ hai: rút vợt, hất thẳng', d: 'Rút vợt về bên phải thật nhanh rồi vẩy cổ tay từ dưới lên, hất cầu thẳng, cao ra cuối sân, phía ngược với chỗ đối thủ vừa dịch tới.' },
+    { p: 3, h: 'Lùi về giữa', d: 'Đẩy chân phải lùi về giữa sân, vợt trước ngực.' }
+  ],
+  err: [
+    ['Động tác giả quá nhỏ', 'Đưa vợt chỉ một chút thì đối thủ không tin là đánh chéo. Động tác thứ nhất phải rõ ràng, giống một cú đánh chéo thật.',
+      { part: 'wrist', sai: 'Giả quá nhỏ, đối thủ không tin', dung: 'Đưa vợt rõ sang phía chéo', edit: k => { if (k.t === 1.12) { k.rh = [.36, 1.36, -.74]; k.rd = [.05, .3, -.95]; k.rf = [-.1, .95, -.2]; } } }],
+    ['Làm khi cầu đã thấp', 'Động tác kép tốn thời gian. Cầu xuống dưới mép lưới thì không kịp làm hai động tác, chỉ dùng khi chạm cầu được cao.'],
+    ['Lần nào cũng làm', 'Đối thủ quen rồi sẽ đứng chờ. Xen động tác kép giữa những cú đánh lưới thật.']
+  ],
+  dr: [
+    'Bạn tập bỏ nhỏ; bạn lên lưới, giả chéo rồi hất thẳng, 3 hiệp × 10 quả. Tập chậm trước rồi tăng tốc dần.',
+    'Đổi chiều: giả hất thẳng rồi đánh lưới chéo, để đối thủ không đoán được.'
+  ],
+  anim: {
+    dur: 3.2, view: 'q', dist: 4.6,
+    phases: [[0, .95, 'Lên lưới'], [.95, 1.18, 'Giả đánh chéo'], [1.18, 1.45, 'Rút vợt, hất thẳng'], [1.45, 3.2, 'Lùi về']],
+    focus: [
+      { t: [.5, .9], part: 'armR', label: 'Vợt ra trước như sắp đánh lưới' },
+      { t: [1.0, 1.17], part: 'wrist', label: 'Giả đánh chéo: mặt vợt quay sang trái' },
+      { t: [1.2, 1.42], part: 'wrist', label: 'Rút vợt về, hất cầu thẳng' },
+      { t: [1.7, 2.2], part: 'feet', label: 'Lùi về giữa sân' }
+    ],
+    shuttle: { tc: 1.36, from: [-.3, 2.4, -4.6], tin: 1.25, to: [1.0, 0, -6.2], tout: 1.5 },
+    keys: [
+      { t: 0, pos: [.2, 3.4], yaw: 0, py: .84, ln: 14, rh: [.27, 1.2, -.36], rd: [.1, .92, -.35], rf: [0, .2, -1], re: [1, -1, .3], lh: [-.26, 1.12, -.3], le: [-1, -1, .2], fl: [-.28, 0, -.05], fr: [.28, 0, .05] },
+      { t: .15, py: .9, fl: [-.28, .06, -.05], fr: [.28, .06, .05] },
+      { t: .32, py: .8, fl: [-.34, 0, -.05], fr: [.34, 0, .05] },
+      { t: .52, pos: [.36, 2.95], yaw: -8, py: .82, fl: [-.3, 0, .02], fr: [.3, 0, -.15] },
+      { t: .74, pos: [.55, 2.35], yaw: -15, py: .8, fl: [-.28, 0, .15], fr: [.3, 0, -.42], rh: [.35, 1.2, -.5], rd: [.2, .5, -.85], rf: [0, .8, -.5] },
+      { t: 1.0, pos: [.72, 1.65], yaw: -20, py: .74, ln: 22, fr: [.3, 0, -.82], fl: [-.26, 0, .38], rh: [.38, 1.36, -.72], rd: [.1, .3, -.95], rf: [0, 1, -.15], re: [1, -.4, .3], lh: [-.55, 1.05, .35], le: [-1, -.3, .5] },
+      { t: 1.12, rh: [.26, 1.36, -.78], rd: [-.3, .3, -.9], rf: [-.65, .72, -.2] },
+      { t: 1.26, rh: [.42, 1.32, -.68], rd: [.18, .25, -.95], rf: [0, .98, .1] },
+      { t: 1.36, rh: [.4, 1.3, -.72], rd: [.1, .55, -.83], rf: [0, .95, .3] },
+      { t: 1.55, rh: [.32, 1.6, -.6], rd: [.02, .97, -.2], rf: [0, .3, -1] },
+      { t: 2.0, pos: [.5, 2.6], yaw: -10, py: .8, ln: 16, fr: [.3, 0, -.3], fl: [-.27, 0, .15], rh: [.3, 1.3, -.45], rd: [.1, .9, -.4], rf: [0, .2, -1], lh: [-.3, 1.1, -.25], le: [-1, -1, .2] },
+      { t: 2.6, pos: [.25, 3.4], yaw: 0, py: .84, ln: 14, rh: [.27, 1.2, -.36], rd: [.1, .92, -.35], re: [1, -1, .3], lh: [-.26, 1.12, -.3], fl: [-.28, 0, -.05], fr: [.28, 0, .05] },
+      { t: 3.2 }
+    ]
+  }
+},
+{
+  id: 'lua-dap', lv: 5, n: 'Giả đập thẳng, bỏ nhỏ chéo', en: 'Fake smash, cross-court slice drop',
+  s: 'Giương vợt và vung nhanh như sắp đập thẳng, nhưng chạm cầu bằng mặt vợt nghiêng để cầu đi chậm, chéo sân, rơi sát lưới góc bên kia.',
+  trick: ['Bạn lùi về sau cầu, tay trái chỉ lên, vung tay nhanh và mạnh như một cú đập thẳng. Họ hạ thấp người, lùi lại chờ đỡ đập.', 'Một cú bỏ nhỏ chéo, cầu đi chậm và rơi sát lưới ở góc chéo.', 'Tốc độ vung tay giữ nguyên như đập. Cầu chậm lại là do mặt vợt nghiêng, quẹt chéo qua đế cầu chứ không đánh thẳng vào, nên đối thủ không thấy tay bạn giảm tốc.', 'Bạn đã đập nhiều lần trong trận, đối thủ đang lùi sâu chờ đập. Cầu cao, bạn vào vị trí sớm.'],
+  grip: ['Cầm vợt thuận tay, cầm lỏng', 'Cầm lỏng để mặt vợt xoay chéo lúc chạm cầu. Siết tay mạnh là cầu bay nhanh, mất tác dụng bỏ nhỏ.'],
+  after: { h: 'Tiến lên giữa sân', d: 'Đối thủ đã lùi chờ cú đập nên phải lao chéo lên lưới, thường chỉ nâng được cầu ngắn. Tiến lên giữa sân, sẵn sàng tấn công tiếp.', t: 1.95 },
+  steps: [
+    { p: 1, h: 'Lùi về cuối sân', d: 'Xoay người sang phải, lùi bằng bước đệm ra phía sau cầu.' },
+    { p: 2, h: 'Giương vợt như sắp đập', d: 'Tay trái chỉ lên cầu, vợt giương sau đầu, người nghiêng như chuẩn bị một cú đập thẳng.' },
+    { p: 3, h: 'Vung nhanh, mặt vợt nghiêng quẹt chéo', d: 'Vung tay nhanh như đập. Lúc chạm, xoay cẳng tay cho mặt vợt nghiêng, quẹt từ phải sang trái qua đế cầu. Cầu đi chậm, chéo sân, rơi sát lưới góc bên kia.' },
+    { p: 4, h: 'Theo đà, tiến lên', d: 'Vợt theo đà xuống chéo trước người, rồi tiến lên giữa sân chờ cú nâng ngắn.' }
+  ],
+  err: [
+    ['Vung chậm từ đầu', 'Vung chậm thì đối thủ biết ngay là bỏ nhỏ. Vung nhanh như đập, chỉ mặt vợt chéo làm cầu chậm lại.'],
+    ['Chạm cầu bằng mặt vợt thẳng', 'Mặt vợt thẳng thì cầu bay thẳng và xa, thành cú phông hoặc đập hụt lực. Nghiêng mặt vợt để quẹt chéo qua cầu.',
+      { part: 'wrist', sai: 'Mặt vợt thẳng, cầu bay xa', dung: 'Mặt vợt nghiêng, cầu rơi chéo sát lưới', shuttle: { to: [-.6, 0, -4.2], tout: 1.0 } }],
+    ['Quay người theo hướng chéo', 'Quay người sang chéo sớm là lộ hướng cầu. Người vẫn hướng như đập thẳng, chỉ mặt vợt đổi hướng.']
+  ],
+  dr: [
+    'Bạn tập nâng cầu cao; bạn xen kẽ đập thẳng thật và bỏ nhỏ chéo với cùng một động tác, 3 hiệp × 12 quả.',
+    'Đặt một chiếc khăn ở góc lưới chéo, bỏ nhỏ chéo cho cầu rơi lên khăn.'
+  ],
+  anim: {
+    dur: 3.2, view: 'q', dist: 5.2,
+    phases: [[0, .35, 'Nhún, quay'], [.35, .85, 'Lùi về'], [.85, 1.15, 'Giương vợt như đập'], [1.15, 1.35, 'Cắt chéo'], [1.35, 3.2, 'Tiến lên giữa']],
+    focus: [
+      { t: [.4, .8], part: 'feet', label: 'Lùi bằng bước đệm' },
+      { t: [.86, 1.1], part: 'armR', label: 'Giương vợt y như sắp đập' },
+      { t: [1.18, 1.36], part: 'wrist', label: 'Mặt vợt nghiêng, quẹt chéo qua cầu' },
+      { t: [1.42, 1.62], part: 'armR', label: 'Theo đà xuống trước người' },
+      { t: [1.9, 2.4], part: 'feet', label: 'Tiến lên giữa sân' }
+    ],
+    shuttle: { tc: 1.3, from: [-.4, 2.4, -3.8], tin: 1.75, to: [-2.1, 0, -2.1], tout: .95 },
+    keys: [
+      { t: 0, pos: [.25, 3.7], yaw: 0, py: .84, ln: 12, rh: [.27, 1.14, -.38], rd: [.15, .9, -.4], rf: [0, .2, -1], lh: [-.26, 1.06, -.32] },
+      { t: .15, py: .9, fl: [-.27, .07, -.05], fr: [.28, .07, .06] },
+      { t: .3, py: .82, fl: [-.32, 0, -.06], fr: [.33, 0, .08] },
+      { t: .55, pos: [.35, 4.5], yaw: -50, py: .85, fr: [.3, .1, .32], fl: [-.27, 0, -.18], rh: [.33, 1.35, -.05], rd: [.35, .75, .45], rf: [1, 0, 0], re: [1, -.3, .3], lh: [-.38, 1.4, -.3] },
+      { t: .85, pos: [.45, 5.3], yaw: -85, py: .86, pc: [.07, 0], tw: -18, ln: -4, fl: [-.4, 0, -.04], fr: [.32, 0, .1], rh: [.34, 1.47, .14], rd: [.25, .85, .45], rf: [1, .2, 0], re: [1, .1, .35], lh: [-.46, 1.72, -.36], le: [-1, -.5, 0] },
+      { t: 1.05, tw: -14, rh: [.3, 1.4, .2], rd: [.12, -.85, .45], rf: [1, 0, .2], re: [.5, 1, .3], lh: [-.42, 1.6, -.24] },
+      { t: 1.3, yaw: -50, py: .9, pc: [-.03, 0], tw: 6, ln: 6, rh: [.22, 2.1, -.2], rd: [.04, .96, -.28], rf: [-.6, .3, -.75], re: [1, -.1, .3], lh: [-.24, 1.22, .06], le: [-1, -1, .5], fr: [.3, .07, .12] },
+      { t: 1.55, yaw: -30, py: .86, tw: 10, ln: 10, rh: [.05, 1.5, -.5], rd: [-.3, .55, -.78], rf: [-.5, .1, -.85], re: [1, -.6, .2], lh: [-.26, 1.0, .1] },
+      { t: 1.95, pos: [.35, 4.6], yaw: 0, py: .85, tw: 0, ln: 12, pc: [0, 0], rh: [.27, 1.14, -.38], rd: [.15, .9, -.4], rf: [0, .2, -1], re: [1, -1, .3], lh: [-.26, 1.06, -.32], le: [-1, -1, .2], fl: [-.28, 0, -.06], fr: [.28, 0, .07] },
+      { t: 2.5, pos: [.25, 3.4], py: .84 },
+      { t: 3.2 }
+    ]
+  }
+},
+{
+  id: 'lua-giao', lv: 5, n: 'Giả giao thấp, vẩy cao', en: 'Flick serve',
+  s: 'Đứng và cầm vợt y như giao cầu thấp, đến lúc chạm cầu thì dùng ngón cái bật vợt lên, đưa cầu bay qua đầu người đỡ ra cuối sân.',
+  trick: ['Bạn đứng, cầm vợt và đưa vợt y hệt mọi quả giao thấp. Họ nhích lên, chờ chặn cầu ngay trên lưới.', 'Cầu bay cao vượt qua đầu họ, rơi gần đường giao cầu cuối sân.', 'Đà vợt ngắn như giao thấp. Lực chỉ đến từ ngón cái đẩy mạnh vào cán vợt lúc chạm cầu, nên người đỡ không kịp thấy khác biệt.', 'Người đỡ đứng sát vạch giao cầu, nhổm lên chờ chặn quả giao thấp. Hay dùng trong đánh đôi.'],
+  grip: ['Cầm vợt trái tay, cầm ngắn', 'Cầm y như giao thấp. Cú vẩy đến từ ngón cái đẩy mạnh vào cán vợt, cánh tay gần như không đổi.'],
+  after: { h: 'Lùi về, chờ cú đập', d: 'Người đỡ phải lùi gấp và thường chỉ đập hoặc phông vội. Lùi nửa bước, vợt giơ trước người chờ đỡ.', t: 1.9 },
+  steps: [
+    { p: 0, h: 'Đứng như giao thấp', d: 'Chân phải trước, vợt trái tay trước người, đầu vợt chúc xuống, y hệt lúc chuẩn bị giao cầu thấp.' },
+    { p: 1, h: 'Cầm cầu, giữ nhịp quen', d: 'Cầm cầu ngay trước mặt vợt. Giữ đúng nhịp như mọi quả giao thấp, không dừng lâu hơn hay nhanh hơn.' },
+    { p: 2, h: 'Ngón cái bật vợt, cầu bay cao', d: 'Lúc chạm cầu, ngón cái đẩy mạnh vào cán làm đầu vợt bật lên. Cánh tay gần như đứng yên. Cầu bay vọt qua đầu người đỡ, rơi gần đường giao cầu cuối sân.' },
+    { p: 3, h: 'Lùi về, vợt trước người', d: 'Không lên lưới như giao thấp. Lùi nửa bước, vợt giơ trước người chờ đỡ cú đập.' }
+  ],
+  err: [
+    ['Lấy đà dài', 'Lùi vợt ra sau lấy đà là người đỡ biết ngay sắp giao cao. Đà vợt phải ngắn như giao thấp, lực đến từ ngón cái.'],
+    ['Cầu không đủ cao', 'Cầu bay thấp và chậm thì người đỡ chỉ cần giơ vợt là đập được. Vẩy dứt khoát để cầu vượt hẳn qua tầm vợt.',
+      { part: 'wrist', sai: 'Vẩy yếu, cầu thấp ngang tầm vợt', dung: 'Vẩy dứt khoát, cầu vượt qua đầu', shuttle: { to: [-.95, 0, -4.2], tout: .85 } }],
+    ['Giao cao quá nhiều', 'Người đỡ sẽ đứng lùi chờ sẵn. Giao thấp là chính, chỉ thỉnh thoảng mới vẩy cao.']
+  ],
+  dr: [
+    'Giao 10 quả thấp rồi 2 quả vẩy cao với cùng tư thế, nhờ bạn đứng đỡ đoán trước.',
+    'Ghi hình từ phía người đỡ: hai kiểu giao phải giống nhau cho tới lúc chạm cầu.'
+  ],
+  anim: {
+    dur: 3, view: 'q', dist: 4.6, poster: 1.2, opp: { pos: [-.9, -2.75] },
+    keys: [
+      { t: 0, pos: [.35, 2.55], yaw: 0, py: .9, ln: 12, fl: [-.2, 0, .16], fr: [.17, 0, -.2], rh: [.1, 1.05, -.3], rd: [-.3, .6, -.75], rf: [0, .2, -1], re: [1, -1, .3], lh: [-.25, 1.05, -.3], le: [-1, -1, .2] },
+      { t: .6, rh: [.04, 1.0, -.28], rd: [-.72, -.25, -.65], rf: [-.2, .1, -1], re: [1, 0, .3], lh: [-.3, .98, -.5], le: [-1, -.6, .4] },
+      { t: .95, rh: [.06, .99, -.2] },
+      { t: 1.12, rh: [0, 1.01, -.36] },
+      { t: 1.24, rh: [-.02, 1.08, -.42], rd: [-.3, .75, -.6], rf: [-.1, .55, -.85] },
+      { t: 1.4, rh: [-.02, 1.12, -.42], rd: [-.15, .92, -.36], lh: [-.25, 1.05, -.3], le: [-1, -1, .2] },
+      { t: 1.9, pos: [.35, 2.85], py: .84, rh: [.2, 1.3, -.38], rd: [0, .92, -.38], rf: [0, .2, -1], re: [1, -1, .3] },
+      { t: 3 }
+    ],
+    shuttle: { serve: true, td: 1.05, tc: 1.12, to: [-.95, 0, -5.8], tout: 1.6 },
+    phases: [[0, .6, 'Đứng như giao thấp'], [.6, .98, 'Cầm cầu'], [.98, 1.4, 'Vẩy cao'], [1.4, 3, 'Lùi về']],
+    focus: [
+      { t: [.12, .55], part: 'feet', label: 'Đứng y như giao thấp' },
+      { t: [.62, .95], part: 'armR', label: 'Vợt trái tay, đà rất ngắn' },
+      { t: [1.0, 1.3], part: 'wrist', label: 'Ngón cái đẩy, đầu vợt bật lên' },
+      { t: [1.5, 2.0], part: 'feet', label: 'Lùi nửa bước, không lên lưới' }
+    ]
+  }
+
 }
 ];
-window.LEVELS = [null, { n: 'Cơ bản', c: 'lv1' }, { n: 'Trung cấp', c: 'lv2' }, { n: 'Nâng cao', c: 'lv3' }, { n: 'Đánh đôi', c: 'lv4' }];
+window.LEVELS = [null, { n: 'Cơ bản', c: 'lv1' }, { n: 'Trung cấp', c: 'lv2' }, { n: 'Nâng cao', c: 'lv3' }, { n: 'Đánh đôi', c: 'lv4' }, { n: 'Kỹ thuật lừa', c: 'lv5' }];

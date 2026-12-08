@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#101614;--paper:#18211e;--paper2:#1f2a26;--ink:#eef3ef;--muted:#9fb0a8;--line:rgba(220,255,235,.12);--acc:#5fd39a;--acc2:#ff8a5c;--lv1:#5fd39a;--lv2:#f2b94b;--lv3:#ff7a6b;--lv4:#6aa8ff;--on:#0d1a14;--shadow:0 12px 30px rgba(0,0,0,.35)}
-  :root[data-theme="light"]{--bg:#eef3ef;--paper:#ffffff;--paper2:#f3f7f4;--ink:#16211c;--muted:#5d6e66;--line:rgba(20,50,35,.12);--acc:#1f9a62;--acc2:#e0673a;--lv1:#1f9a62;--lv2:#b9791a;--lv3:#cf4a3b;--lv4:#2f6fd0;--on:#fff;--shadow:0 10px 26px rgba(20,60,40,.12)}
+  :root{--bg:#101614;--paper:#18211e;--paper2:#1f2a26;--ink:#eef3ef;--muted:#9fb0a8;--line:rgba(220,255,235,.12);--acc:#5fd39a;--acc2:#ff8a5c;--lv1:#5fd39a;--lv2:#f2b94b;--lv3:#ff7a6b;--lv4:#6aa8ff;--lv5:#c08cff;--on:#0d1a14;--shadow:0 12px 30px rgba(0,0,0,.35)}
+  :root[data-theme="light"]{--bg:#eef3ef;--paper:#ffffff;--paper2:#f3f7f4;--ink:#16211c;--muted:#5d6e66;--line:rgba(20,50,35,.12);--acc:#1f9a62;--acc2:#e0673a;--lv1:#1f9a62;--lv2:#b9791a;--lv3:#cf4a3b;--lv4:#2f6fd0;--lv5:#8a4fd8;--on:#fff;--shadow:0 10px 26px rgba(20,60,40,.12)}
   *{box-sizing:border-box;margin:0;padding:0}
   html{-webkit-text-size-adjust:100%}
   body{font-family:var(--font-body,"Nunito",system-ui,sans-serif);color:var(--ink);background:var(--bg);line-height:1.55;min-height:100vh}
@@ -76,7 +76,7 @@
   .tg input{width:18px;height:18px;accent-color:var(--acc)}
 
   .info .lvb{display:inline-block;font-size:.78rem;font-weight:900;border-radius:999px;padding:.15rem .7rem;color:var(--on);background:var(--lv1)}
-  .lvb.lv2{background:var(--lv2)}.lvb.lv3{background:var(--lv3)}.lvb.lv4{background:var(--lv4)}
+  .lvb.lv2{background:var(--lv2)}.lvb.lv3{background:var(--lv3)}.lvb.lv4{background:var(--lv4)}.lvb.lv5{background:var(--lv5)}
   .info h2{font-size:clamp(1.6rem,4vw,2.1rem);font-weight:900;line-height:1.15;margin-top:8px}
   .info h2 small{display:block;font-size:.95rem;color:var(--muted);font-weight:700;margin-top:2px}
   .info>p{color:var(--muted);margin-top:8px}
@@ -115,6 +115,11 @@
   .upnext small{display:block;color:var(--muted);font-weight:700;font-size:.8rem}
   .share{display:inline-flex;align-items:center;gap:.35em;margin-top:10px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:.35rem .9rem;font-weight:800;font-size:.86rem;min-height:38px}
   .share:hover{border-color:var(--acc)}
+  .trick{margin:0;border:1px solid var(--line);background:var(--paper);border-radius:14px;overflow:hidden}
+  .trick div{padding:10px 12px;border-top:1px solid var(--line)}.trick div:first-child{border-top:0}
+  .trick dt{font-weight:800;display:flex;gap:.45em;align-items:center}.trick dt i{font-style:normal}
+  .trick dd{margin:3px 0 0;color:var(--muted);font-size:.94rem}
+  .trick div:nth-child(2){background:color-mix(in srgb,var(--lv5) 12%,transparent)}
   .quizgo{display:inline-flex;align-items:center;gap:.35em;margin:0 0 10px;border:1px solid var(--acc2);background:color-mix(in srgb,var(--acc2) 10%,var(--paper));border-radius:999px;padding:.4rem .95rem;font-weight:900;font-size:.88rem;min-height:40px}
   .quiz{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(94%,420px);padding:10px 12px;border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);box-shadow:var(--shadow);text-align:center;z-index:2}
   .quiz[hidden]{display:none}
@@ -176,7 +181,7 @@
 <body>
 <div class="wrap">
   <section id="list">
-    <header class="top"><h1>Kỹ thuật <i>cầu lông</i></h1><p>Học từ cơ bản đến nâng cao, cả đánh đôi. Mỗi kỹ thuật có hoạt hình 3D: xem chậm, xoay mọi góc, bấm từng bước để tua.</p></header>
+    <header class="top"><h1>Kỹ thuật <i>cầu lông</i></h1><p>Học từ cơ bản đến nâng cao, cả đánh đôi và các pha lừa. Mỗi kỹ thuật có hoạt hình 3D: xem chậm, xoay mọi góc, bấm từng bước để tua.</p></header>
     <div class="next" id="next"></div>
     <div class="tabs" id="tabs" role="group" aria-label="Trình độ"></div>
     <div class="bar" aria-hidden="true"><i id="bar"></i></div>
@@ -206,7 +211,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../assets/site.js?v=7"></script>
 <script src="engine.js?v=17"></script>
-<script src="ky-thuat.js?v=14"></script>
-<script src="app.js?v=10"></script>
+<script src="ky-thuat.js?v=18"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
