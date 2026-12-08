@@ -26,22 +26,35 @@
     lotus: { n: 'Sen', cat: 'f', r: 34, tilt: .6, cs: ['#f39ab4', '#ffffff'], a: F.lotus },
     hydr: { n: 'Cẩm tú cầu', cat: 'f', r: 30, cs: ['#7fa7e0', '#c39be0', '#f0a9c7', '#e9f0f2'], a: F.hydrangea },
     chrys: { n: 'Cúc mẫu đơn', cat: 'f', r: 30, cs: ['#f6d34a', '#f7f1e3', '#e98fb0', '#b48ad6', '#9fd07a'], a: F.chrys },
+    ranun: { n: 'Mao lương', cat: 'f', r: 28, cs: ['#f4a3b5', '#f08a5d', '#fff1ea', '#e05a7a', '#f6d34a'], a: F.ranunculus },
+    dahlia: { n: 'Thược dược', cat: 'f', r: 34, cs: ['#e8475b', '#f7a6c0', '#f39a4a', '#fff1ea', '#8e1f3a'], a: F.dahlia },
+    calla: { n: 'Hoa rum', cat: 'f', r: 30, tilt: .9, cs: ['#ffffff', '#f6d34a', '#f4a3b5', '#6b2d5c'], a: F.calla },
+    anthu: { n: 'Hồng môn', cat: 'f', r: 30, cs: ['#d6283c', '#f39ab4', '#f7f2ee', '#8e1f3a'], a: F.anthurium },
     baby: { n: 'Baby', cat: 'p', r: 30, cs: ['#fffdf8', '#f6c6d4', '#cfe0f7'], a: F.baby },
     daisy: { n: 'Cúc họa mi', cat: 'p', r: 20, cs: ['#ffffff'], a: F.daisy },
     aster: { n: 'Thạch thảo', cat: 'p', r: 28, cs: ['#9b6fd0', '#ffffff', '#f39ab4'], a: F.aster },
     statice: { n: 'Sao tím', cat: 'p', r: 28, cs: ['#7b5cc9', '#f0e9f7', '#f5d76e', '#f39ab4'], a: F.statice },
     pampas: { n: 'Cỏ lau', cat: 'p', r: 30, tilt: 1, cs: ['#efe3cf', '#e8c8b8', '#cfc2b0'], a: F.pampas },
+    tana: { n: 'Cúc tana', cat: 'p', r: 28, cs: ['#ffffff', '#f6d34a'], a: F.tana },
+    laven: { n: 'Oải hương', cat: 'p', r: 30, tilt: 1, cs: ['#9b7fd0', '#c9b6e4'], a: F.lavender },
+    dao: { n: 'Cành đào', cat: 'p', r: 32, cs: ['#f4a3b5', '#e05a7a', '#fff1ea'], a: F.peach },
+    mai: { n: 'Cành mai', cat: 'p', r: 32, cs: ['#f6d34a', '#fff1ea'], a: F.apricot },
     fern: { n: 'Dương xỉ', cat: 'l', spray: true, a: len => F.fern(len) },
     euca: { n: 'Bạch đàn', cat: 'l', spray: true, a: len => F.eucalyptus(len) },
     lemon: { n: 'Lá chanh', cat: 'l', spray: true, a: len => F.lemonLeaf(len) },
     pothos: { n: 'Trầu bà', cat: 'l', r: 26, cy: -26, tilt: 1, cs: ['#3e8a45'], a: () => F.pothos() },
+    monst: { n: 'Lá monstera', cat: 'l', r: 28, cy: -28, tilt: 1, cs: ['#2f7a3c'], a: () => F.monstera() },
     teddy: { n: 'Gấu bông', cat: 'a', r: 34, cy: 6, cs: ['#c8955f', '#f3e6d8', '#f4b6c8'], a: F.teddy },
     choco: { n: 'Socola', cat: 'a', r: 22, cs: [], a: () => F.choco() },
     pearl: { n: 'Ngọc trai cài', cat: 'a', r: 20, cs: ['#fbf6ee', '#f6dde4'], a: F.pearls },
     butter: { n: 'Bướm', cat: 'a', r: 22, cs: ['#f4a3b5', '#a9d6e5', '#f2c46d', '#ffffff', '#c9b6e4'], a: F.butterfly },
     lights: { n: 'Đèn LED dây', cat: 'a', r: 40, cs: ['#ffe680', '#fff4d6', '#ffc2d1'], a: F.lights },
+    balloon: { n: 'Bóng bay tim', cat: 'a', r: 26, cy: -12, cs: ['#e8475b', '#f4a3b5', '#f2c46d', '#c9b6e4'], a: F.balloon },
+    lolli: { n: 'Kẹo mút', cat: 'a', r: 18, cy: -6, cs: ['#f4a3b5', '#e8475b', '#7fa7e0', '#9fd07a'], a: F.lollipop },
+    crown: { n: 'Vương miện', cat: 'a', r: 20, cs: ['#f2c46d', '#d9d9e0', '#f4b6c8'], a: F.crown },
+    gradcap: { n: 'Mũ tốt nghiệp', cat: 'a', r: 26, cs: ['#f2c46d', '#d6334a', '#7fa7e0'], a: F.gradcap },
   };
-  const ACC = ['teddy', 'choco', 'pearl', 'butter', 'lights'];
+  const ACC = ['teddy', 'choco', 'pearl', 'butter', 'lights', 'balloon', 'lolli', 'crown', 'gradcap'];
   /* thông tin từng loại: ý nghĩa, dịp tặng, mùa, độ bền khi cắm, cách chăm */
   const INFO = {
     rose: ['Tình yêu (đỏ), biết ơn và ngưỡng mộ (hồng), trong sáng (trắng), tình bạn (vàng).', 'Valentine, kỷ niệm, sinh nhật, 8/3, 20/10.', 'Quanh năm.', '5–7 ngày.', 'Cắt gốc chéo trong nước, tỉa hết lá dưới mực nước, thay nước 1–2 ngày một lần.'],
@@ -65,6 +78,15 @@
     euca: ['Sự bảo vệ, chữa lành; mùi thơm dịu.', 'Bó hoa phong cách tự nhiên, cưới.', 'Quanh năm.', '10–14 ngày, khô vẫn đẹp.', 'Đập dập nhẹ gốc để cành hút nước tốt hơn.'],
     lemon: ['Sự tươi mới, bền bỉ.', 'Lá nền cho bó và lẵng hoa.', 'Quanh năm.', '14 ngày trở lên.', 'Lá bóng, cứng, hợp làm khung che miệng bình.'],
     pothos: ['Sự bền bỉ, sinh sôi.', 'Điểm lá to cho bình cắm, hộp hoa.', 'Quanh năm.', '7–14 ngày.', 'Lau lá cho bóng; lá to nên dùng ít để không lấn hoa.'],
+    ranun: ['Sự quyến rũ, rạng rỡ.', 'Tặng người yêu, bạn gái, cưới.', 'Hàng nhập, nhiều vào mùa đông xuân.', '5–7 ngày.', 'Cắm ít nước, cuống rỗng dễ gãy nên cầm nhẹ tay; để nơi mát.'],
+    dahlia: ['Sự gắn bó, lòng biết ơn.', 'Sinh nhật, chúc mừng, trang trí nhà.', 'Đà Lạt, nhiều cuối năm.', '4–6 ngày.', 'Cắt gốc trong nước ấm; tỉa lá dưới nước, thay nước mỗi ngày.'],
+    calla: ['Vẻ đẹp thanh lịch, thuần khiết.', 'Cưới, kỷ niệm, chia buồn (màu trắng).', 'Quanh năm (Đà Lạt).', '7–10 ngày.', 'Cắm ít nước; cuống mềm có thể uốn nhẹ bằng tay khi cắm.'],
+    anthu: ['Tình yêu nồng nhiệt, hiếu khách.', 'Khai trương, tân gia, chúc mừng.', 'Quanh năm.', '2–3 tuần.', 'Phun sương lên mo hoa; tránh nắng trực tiếp.'],
+    tana: ['Sự tươi vui, giản dị.', 'Làm hoa phụ cho bó và bình.', 'Quanh năm.', '7–10 ngày.', 'Tỉa lá dưới nước; dùng lấp chỗ trống giữa các bông lớn.'],
+    laven: ['Sự chờ đợi, thủy chung.', 'Tặng bạn gái, trang trí nhà, bó khô.', 'Chủ yếu hàng khô hoặc nhập.', 'Hoa khô giữ hàng tháng.', 'Để khô thoáng, tránh ẩm; mùi thơm nhẹ.'],
+    dao: ['Xua điều xấu, đón may mắn đầu năm.', 'Tết Nguyên đán (miền Bắc).', 'Tháng Chạp, tháng Giêng.', '1–2 tuần.', 'Cắt gốc, hơ hoặc chẻ gốc rồi cắm nước ấm để nụ nở đều.'],
+    mai: ['Phú quý, thịnh vượng.', 'Tết Nguyên đán (miền Nam).', 'Tháng Chạp, tháng Giêng.', '1–2 tuần.', 'Cắm nước sạch, thay nước mỗi ngày; tránh gió mạnh làm rụng cánh.'],
+    monst: ['Sự trường thọ, tôn kính.', 'Làm lá nền cho bình lớn, trang trí nhà.', 'Quanh năm.', '2–3 tuần.', 'Lau lá cho bóng; đặt sau hoa chính để làm nền.'],
   };
   const INFO_WAX = 'Hoa sáp không cần nước, giữ dáng và màu nhiều tháng. Tránh nắng gắt, nơi nóng; lau bụi bằng chổi mềm.';
   const SHAPES = { free: 'Tự do', tron: 'Tròn', tamgiac: 'Tam giác', L: 'Chữ L', lech: 'Lệch', ngang: 'Nằm ngang' };
@@ -121,8 +143,8 @@
     }
     return out;
   }
-  const FLOWERS = ['rose', 'peony', 'lisi', 'tulip', 'carn', 'gerb', 'sun', 'lily', 'orchid', 'lotus', 'hydr', 'chrys'];
-  const GREENS = ['fern', 'euca', 'lemon', 'pothos', 'baby', 'daisy', 'aster', 'statice', 'pampas'];
+  const FLOWERS = ['rose', 'peony', 'lisi', 'tulip', 'carn', 'gerb', 'sun', 'lily', 'orchid', 'lotus', 'hydr', 'chrys', 'ranun', 'dahlia', 'calla', 'anthu'];
+  const GREENS = ['fern', 'euca', 'lemon', 'pothos', 'monst', 'baby', 'daisy', 'aster', 'statice', 'pampas', 'tana', 'laven', 'dao', 'mai'];
   const CT = {
     low: { n: 'Bình gốm thấp', a: F.cLow, cs: ['#dfe8ea', '#f3e3d3', '#2f4858', '#c96f5a', '#8fae9e', '#f4f1ec'] },
     tall: { n: 'Bình cao', a: F.cTall, cs: ['#3f6f8f', '#e9dcc9', '#2b2b2b', '#c96f5a', '#f4f1ec'] },
@@ -139,10 +161,13 @@
     luoi: { n: 'Lưới', cs: ['#f4a3b5', '#ffffff', '#c9b6e4', '#2f2f2f'] },
     hoatiet: { n: 'Họa tiết', cs: ['#f6d3dc', '#fbeee6', '#d9ecd2', '#1f2a44'] },
     bo: { n: 'Vải bố', cs: ['#c9b28a', '#e8dcc4', '#8a6a45'] },
+    bao: { n: 'Giấy báo', cs: ['#f2efe6', '#e9e4d6', '#f6ead8'] },
+    nhu: { n: 'Giấy nhũ', cs: ['#f2c46d', '#d9d9e0', '#e8b4b8', '#c8324a'] },
+    ombre: { n: 'Giấy chuyển màu', cs: ['#f4a3b5', '#c9b6e4', '#a9d6e5', '#f7c873', '#e8475b'] },
   };
   const RIB_CS = ['#c8324a', '#f4a3b5', '#ffffff', '#f2c46d', '#2f2f2f', '#7b5cc9', '#2e6b4f'];
-  const RT = { satin: { n: 'Satin', cs: RIB_CS }, voan: { n: 'Voan', cs: RIB_CS }, day: { n: 'Dây đay', cs: ['#b58a55', '#d9c19a', '#8a6a45'] }, cotton: { n: 'Cotton', cs: RIB_CS } };
-  const BT = { buom: 'Nơ bướm', vong: 'Nhiều vòng', that: 'Thắt dây', none: 'Không nơ' };
+  const RT = { satin: { n: 'Satin', cs: RIB_CS }, voan: { n: 'Voan', cs: RIB_CS }, day: { n: 'Dây đay', cs: ['#b58a55', '#d9c19a', '#8a6a45'] }, cotton: { n: 'Cotton', cs: RIB_CS }, nhung: { n: 'Nhung', cs: ['#8e1f3a', '#c8324a', '#2e6b4f', '#1f2a44', '#2f2f2f'] }, ren: { n: 'Ren', cs: ['#ffffff', '#fbeee6', '#f4a3b5'] }, kim: { n: 'Kim tuyến', cs: ['#f2c46d', '#d9d9e0', '#c8324a', '#f4a3b5'] } };
+  const BT = { buom: 'Nơ bướm', vong: 'Nhiều vòng', hoa: 'Nơ hoa', duoi: 'Đuôi dài', that: 'Thắt dây', none: 'Không nơ' };
   const STEPS = ['Xếp hoa', 'Lá, hoa phụ', 'Cắt gốc', 'Giấy gói', 'Thắt nơ'];
   const TIPS = {
     hoa: 'Bông to, màu đậm đặt thấp và gần tâm; nụ, bông nhỏ đặt cao và ra ngoài.',

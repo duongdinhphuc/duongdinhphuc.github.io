@@ -317,6 +317,11 @@ const FL = (() => {
         const fl = [0, 72, 144, 216, 288].map(a => { const [x, y] = pol(2.4, a * Math.PI / 180); return `<circle cx="${(13.5 + x).toFixed(1)}" cy="${(13.5 + y).toFixed(1)}" r="1.4"/>`; }).join('');
         return { f: `url(#${id})`, st: dk(c, -.22), op: 1, defs: `<pattern id="${id}" patternUnits="userSpaceOnUse" width="18" height="18"><rect width="18" height="18" fill="${c}"/><g fill="${m}"><circle cx="4.5" cy="4.5" r="1.4"/>${fl}</g><circle cx="13.5" cy="13.5" r="1" fill="#f6d86f"/></pattern>` }; }
       case 'bo': return { f: `url(#${id})`, st: dk(c, -.3), op: 1, defs: `<pattern id="${id}" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="4" height="4" fill="${c}"/><path d="M0,1H4M1,0V4" stroke="${dk(c, -.2)}" stroke-width=".8" opacity=".7"/></pattern>` };
+      case 'bao': { const m = dk(c, -.38);
+        return { f: `url(#${id})`, st: dk(c, -.28), op: 1, defs: `<pattern id="${id}" patternUnits="userSpaceOnUse" width="26" height="22"><rect width="26" height="22" fill="${c}"/><rect x="2" y="2" width="10" height="3" fill="${m}" opacity=".55"/><path d="M2,8H12M2,11H12M2,14H12M2,17H10M14,3H24M14,6H24M14,9H24M14,12H22M14,15H24M14,18H24" stroke="${m}" stroke-width=".7" opacity=".45"/></pattern>` }; }
+      case 'nhu': { const [f, dd] = lin([[0, dk(c, -.14)], [.3, sh(c, .5)], [.55, c], [.8, sh(c, .38)], [1, dk(c, -.18)]], 1, .3);
+        return { f, defs: dd, st: dk(c, -.3), op: 1, gloss: true }; }
+      case 'ombre': { const [f, dd] = lin([[0, sh(c, .82)], [.55, sh(c, .25)], [1, c]], 0, 1); return { f, defs: dd, st: dk(c, -.18), op: .97, edge: sh(c, .6) }; }
       default: return { f: c, defs: '', st: dk(c, -.17), op: .97, edge: sh(c, .55) };      // giấy Hàn: mờ, mềm
     }
   }
@@ -325,6 +330,10 @@ const FL = (() => {
     if (k === 'day') return { c, cord: true, f: c, st: dk(c, -.35), op: 1, defs: '' };
     if (k === 'voan') return { c, f: c, st: dk(c, -.15), op: .55, defs: '' };
     if (k === 'cotton') return { c, f: c, st: dk(c, -.18), op: 1, defs: '', stitch: sh(c, .55) };
+    if (k === 'nhung') { const [f, dd] = lin([[0, dk(c, -.32)], [.5, dk(c, -.05)], [1, dk(c, -.36)]]); return { c, f, st: dk(c, -.45), op: 1, defs: dd }; }
+    if (k === 'ren') return { c, f: c, st: dk(c, -.12), op: .78, defs: '', stitch: dk(c, -.18) };
+    if (k === 'kim') { const id = 'fg' + (++gN), m = lum(c) > 180 ? dk(c, -.35) : sh(c, .7);
+      return { c, f: `url(#${id})`, st: dk(c, -.3), op: 1, defs: `<pattern id="${id}" patternUnits="userSpaceOnUse" width="6" height="6"><rect width="6" height="6" fill="${c}"/><circle cx="1.5" cy="1.5" r=".7" fill="${m}"/><circle cx="4.5" cy="4" r=".6" fill="#fff" opacity=".9"/></pattern>` }; }
     const [f, dd] = lin([[0, dk(c, -.18)], [.45, sh(c, .38)], [1, dk(c, -.22)]]);
     return { c, f, st: dk(c, -.32), op: 1, defs: dd };
   }
@@ -343,6 +352,8 @@ const FL = (() => {
   function bow(k, p) {
     if (k === 'none') return '';
     if (k === 'that') return p.defs + tails(p, 54) + knot(p);
+    if (k === 'hoa') return p.defs + tails(p, 36) + [0, 45, 90, 135, 180, 225, 270, 315].map(a => loop(a, .62, p)).join('') + [22, 112, 202, 292].map(a => loop(a, .45, p)).join('') + knot(p);
+    if (k === 'duoi') return p.defs + tails(p, 78) + loop(0, .85, p) + loop(180, .85, p) + knot(p);
     if (k === 'vong') return p.defs + tails(p) + [[-8, 1], [32, .9], [148, .9], [188, 1], [-52, .75], [232, .75]].map(([a, s]) => loop(a, s, p)).join('') + knot(p);
     return p.defs + tails(p) + loop(0, 1, p) + loop(180, 1, p) + knot(p);           // nơ bướm
   }
@@ -393,7 +404,100 @@ const FL = (() => {
     return s;
   }
 
+
+  /* ---------- Hoa thêm: mao lương, thược dược, hoa rum, hồng môn ---------- */
+  function ranunculus(c) {                       // mao lương: nhiều lớp cánh tròn xếp khít
+    const d = dk(c, -.3), [g, gd] = rad([[0, dk(c, -.25)], [.6, c], [1, sh(c, .25)]], 30);
+    let s = `<defs>${gd}</defs>`;
+    [[28, 17, 8], [23, 14, 8], [18, 11, 7], [13, 8.5, 6], [8, 6, 5]].forEach(([L, W, n], j) => {
+      for (let i = 0; i < n; i++) s += `<g transform="rotate(${(i / n * 360 + j * 23).toFixed(1)})"><path d="${petal(L, W)}" fill="${g}" stroke="${d}" stroke-width=".55"/></g>`; });
+    return s + `<circle r="3.4" fill="${mix(c, '#6f8f3a', .55)}" stroke="${d}" stroke-width=".4"/>`;
+  }
+  function dahlia(c) {                           // thược dược: cánh nhọn xếp vòng đều
+    const d = dk(c, -.3), [g, gd] = rad([[0, dk(c, -.3)], [.5, dk(c, -.05)], [1, sh(c, .22)]], 34);
+    let s = `<defs>${gd}</defs>`;
+    [[33, 6.2, 16], [27, 5.6, 14], [21, 5, 12], [15, 4.4, 10], [9, 3.6, 8]].forEach(([L, W, n], j) => {
+      for (let i = 0; i < n; i++) s += `<g transform="rotate(${((i + (j % 2) * .5) / n * 360).toFixed(1)})"><path d="${pointed(L, W)}" fill="${g}" stroke="${d}" stroke-width=".5"/></g>`; });
+    return s + `<circle r="3" fill="${dk(c, -.4)}"/>`;
+  }
+  function calla(c) {                            // hoa rum nhìn nghiêng: mo hoa hình phễu, nhụy vàng
+    const d = dk(c, -.3), [g, gd] = lin([[0, sh(c, .3)], [.6, c], [1, dk(c, -.22)]], 1, 0);
+    return `<defs>${gd}</defs><g transform="translate(0,6) scale(1.15)">
+      <path d="M-2,24 C-9,12 -16,-6 -15,-20 C-14,-32 2,-39 17,-35 C10,-28 8,-18 9,-8 C10,4 5,15 2,24Z" fill="${g}" stroke="${d}" stroke-width=".7"/>
+      <path d="M-15,-20 C-6,-25 6,-30 17,-35 C12,-24 1,-18 -15,-20Z" fill="${dk(c, -.12)}" stroke="${d}" stroke-width=".6"/>
+      <path d="M-1,6 Q-3,-8 0,-20" stroke="#e8b830" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+      <path d="M-9,-10 C-8,2 -5,12 -1,20" stroke="${sh(c, .5)}" stroke-width="1.6" fill="none" opacity=".7" stroke-linecap="round"/></g>`;
+  }
+  function anthurium(c) {                        // hồng môn: lá mo hình tim bóng, nhụy cong
+    const d = dk(c, -.32), [g, gd] = rad([[0, sh(c, .18)], [.7, c], [1, dk(c, -.2)]], 32, -6, -8);
+    return `<defs>${gd}</defs><path d="M0,24 C-32,8 -36,-26 -13,-29 C-5,-30 0,-24 0,-19 C0,-24 5,-30 13,-29 C36,-26 32,8 0,24Z" fill="${g}" stroke="${d}" stroke-width=".8"/>
+      <path d="M0,22 L0,-18M0,8 Q-12,0 -22,-10M0,8 Q12,0 22,-10M0,-4 Q-9,-12 -16,-22M0,-4 Q9,-12 16,-22" stroke="${dk(c, -.15)}" stroke-width=".7" fill="none" opacity=".7"/>
+      <ellipse cx="-12" cy="-14" rx="6" ry="3.5" transform="rotate(-30 -12 -14)" fill="#fff" opacity=".35"/>
+      <path d="M2,-2 Q12,-14 8,-32" stroke="#f3e6a8" stroke-width="4.6" stroke-linecap="round" fill="none"/><path d="M2,-2 Q12,-14 8,-32" stroke="#d9c070" stroke-width="4.6" stroke-linecap="round" fill="none" stroke-dasharray=".8 1.6" opacity=".6"/>`;
+  }
+  /* ---------- Hoa phụ thêm: cúc tana, oải hương, cành đào, cành mai; lá monstera ---------- */
+  function tana(c = '#ffffff') {                 // cúc tana: chùm cúc nhỏ nhụy vàng to
+    rs(31); let s = '';
+    for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (R() - .5) * 2.4, r = 13 + R() * 15, [x, y] = pol(r, a);
+      s += `<path d="M0,12 Q${P(x * .3, y * .5)} ${P(x, y)}" stroke="#6d8f4f" stroke-width=".8" fill="none"/>`;
+      for (let k = 0; k < 2; k++) { const px = x + (R() - .5) * 10, py = y + (R() - .5) * 8; let f = `<g transform="translate(${P(px, py)})">`;
+        for (let j = 0; j < 12; j++) f += `<ellipse cy="-3.4" rx="1.3" ry="2.6" transform="rotate(${j * 30})" fill="${c}" stroke="${dk(c, -.2)}" stroke-width=".3"/>`;
+        s += f + `<circle r="2.3" fill="#f2c230" stroke="#c9961a" stroke-width=".3"/></g>`; } }
+    return s;
+  }
+  function lavender(c = '#9b7fd0') {            // oải hương: bông dạng bông lúa nhỏ
+    rs(37); let s = '';
+    for (const [dx, h, a] of [[-6, 44, -10], [0, 52, 0], [6, 46, 9]]) {
+      s += `<g transform="rotate(${a})"><path d="M${dx},14 L${dx},${-h}" stroke="#6f8a5a" stroke-width="1" fill="none"/>`;
+      for (let i = 0; i < 9; i++) { const y = -h + 4 + i * 3.6, w = 2.6 - i * .08;
+        for (const sd of [-1, 1]) s += `<ellipse cx="${(dx + sd * w * .7).toFixed(1)}" cy="${y.toFixed(1)}" rx="${w.toFixed(1)}" ry="2" fill="${i % 2 ? c : dk(c, -.12)}"/>`; }
+      s += `</g>`; }
+    return s;
+  }
+  function blossom(c, seed) {                    // cành hoa 5 cánh: đào, mai
+    rs(seed); const d = dk(c, -.3), core = seed === 41 ? '#c23a5a' : '#c97a10';
+    let s = `<path d="M0,14 C-2,0 -10,-8 -14,-22 M-6,-4 C2,-12 10,-16 16,-30 M2,-12 C0,-22 2,-30 -2,-40" stroke="#6b4a32" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    const fl = (x, y, r) => { let f = `<g transform="translate(${P(x, y)}) rotate(${(R() * 72).toFixed(0)})">`;
+      for (let i = 0; i < 5; i++) f += `<g transform="rotate(${i * 72})"><path d="${petal(r, r * .62)}" fill="${c}" stroke="${d}" stroke-width=".4"/></g>`;
+      return f + `<circle r="${(r * .28).toFixed(1)}" fill="${core}"/></g>`; };
+    for (const [x, y, r] of [[-14, -22, 6.5], [16, -30, 6.5], [-2, -40, 6], [-8, -8, 5.5], [8, -18, 6], [-4, -28, 5.5], [4, 2, 5]]) s += fl(x, y, r);
+    for (const [x, y] of [[-11, -15], [12, -24], [0, -34]]) s += `<ellipse cx="${x}" cy="${y}" rx="2.2" ry="3" fill="${dk(c, -.15)}"/>`;
+    return s;
+  }
+  const peach = (c = '#f4a3b5') => blossom(c, 41), apricot = (c = '#f6d34a') => blossom(c, 43);
+  function monstera() {                          // lá monstera: lá to xẻ thùy
+    const [g, gd] = lin([[0, '#4f9e57'], [.6, '#2f7a3c'], [1, '#225c2c']], 1, 1);
+    return `<defs>${gd}</defs><g transform="translate(0,-4)"><path d="M0,0 C-28,-6 -34,-40 -10,-52 C-4,-55 0,-50 0,-48 C0,-50 4,-55 10,-52 C34,-40 28,-6 0,0Z" fill="${g}" stroke="#1f4f27" stroke-width=".7"/>
+      <path d="M-21,-13 L-8,-14 M-25,-29 L-9,-27 M-18,-43 L-7,-38 M21,-13 L8,-14 M25,-29 L9,-27 M18,-43 L7,-38" stroke="#1c4724" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M0,0 Q-1,-26 0,-48" stroke="#8fc58a" stroke-width="1.2" fill="none"/><ellipse cx="-9" cy="-30" rx="1.6" ry="2.4" fill="#1c4724"/><ellipse cx="9" cy="-30" rx="1.6" ry="2.4" fill="#1c4724"/></g>`;
+  }
+  /* ---------- Phụ kiện thêm ---------- */
+  function balloon(c = '#e8475b') {              // bóng bay trái tim
+    const [g, gd] = rad([[0, sh(c, .45)], [.5, c], [1, dk(c, -.25)]], 22, -6, -8);
+    return `<defs>${gd}</defs><path d="M0,10 C2,22 -4,30 2,40" stroke="#9a8a7a" stroke-width=".8" fill="none"/>
+      <path d="M0,8 C-26,-6 -26,-30 -12,-32 C-5,-33 0,-28 0,-24 C0,-28 5,-33 12,-32 C26,-30 26,-6 0,8Z" fill="${g}" stroke="${dk(c, -.3)}" stroke-width=".7"/>
+      <path d="M-2,8 L0,12 L2,8Z" fill="${dk(c, -.2)}"/><ellipse cx="-11" cy="-22" rx="4" ry="2.4" transform="rotate(-35 -11 -22)" fill="#fff" opacity=".55"/>`;
+  }
+  function lollipop(c = '#f4a3b5') {             // kẹo mút xoắn
+    let sp = ''; for (let i = 0; i < 40; i++) { const a = i * .45, r = 1 + i * .36, [x, y] = pol(r, a); sp += (i ? ' L' : 'M') + P(x, y - 6); }
+    return `<path d="M0,8 L0,34" stroke="#cbb89f" stroke-width="3.4" stroke-linecap="round"/><path d="M0,8 L0,34" stroke="#fffaf3" stroke-width="2" stroke-linecap="round"/><circle cy="-6" r="16" fill="#fffaf3" stroke="${dk(c, -.3)}" stroke-width=".7"/>
+      <path d="${sp}" stroke="${c}" stroke-width="3.2" fill="none" stroke-linecap="round"/><ellipse cx="-6" cy="-13" rx="4" ry="2.2" fill="#fff" opacity=".6"/>`;
+  }
+  function crown(c = '#f2c46d') {                // vương miện nhỏ
+    const d = dk(c, -.35), [g, gd] = lin([[0, sh(c, .45)], [.5, c], [1, dk(c, -.2)]]);
+    return `<defs>${gd}</defs><path d="M-20,10 L-22,-10 L-11,0 L0,-16 L11,0 L22,-10 L20,10Z" fill="${g}" stroke="${d}" stroke-width=".8"/>
+      <rect x="-20" y="8" width="40" height="6" rx="1.5" fill="${g}" stroke="${d}" stroke-width=".7"/>
+      <circle cx="0" cy="-17" r="2.4" fill="#fffaf3" stroke="${d}" stroke-width=".4"/><circle cx="-22" cy="-11" r="2" fill="#fffaf3" stroke="${d}" stroke-width=".4"/><circle cx="22" cy="-11" r="2" fill="#fffaf3" stroke="${d}" stroke-width=".4"/>
+      <circle cx="0" cy="3" r="2.6" fill="#d6334a"/><circle cx="-10" cy="11" r="1.6" fill="#7fa7e0"/><circle cx="10" cy="11" r="1.6" fill="#7fa7e0"/>`;
+  }
+  function gradcap(c = '#f2c46d') {              // mũ tốt nghiệp, tua màu
+    return `<path d="M-14,0 L-14,10 C-6,15 6,15 14,10 L14,0Z" fill="#2b2b2b" stroke="#111" stroke-width=".6"/>
+      <path d="M0,-12 L28,-2 L0,8 L-28,-2Z" fill="#363636" stroke="#111" stroke-width=".7"/><circle cy="-2" r="1.8" fill="${c}"/>
+      <path d="M0,-2 Q14,0 20,4 L20,16" stroke="${c}" stroke-width="1.4" fill="none"/><path d="M18,15 L22,15 L23,24 L17,24Z" fill="${c}" stroke="${dk(c, -.3)}" stroke-width=".4"/>`;
+  }
+
   return { sh, mix, dk, lum, rose, chrys, gerbera, sunflower, lily, tulip, hydrangea, carnation, lisianthus, orchid, peony, lotus, daisy,
     baby, aster, statice, pampas, fern, eucalyptus, pothos, lemonLeaf, wax, teddy, choco, pearls, butterfly, lights,
+    ranunculus, dahlia, calla, anthurium, tana, lavender, peach, apricot, monstera, balloon, lollipop, crown, gradcap,
     cLow, cTall, cGlass, cBasket, cBoxSq, cBoxRound, cBoxHeart, paper, ribbon, band, bow, card };
 })();
