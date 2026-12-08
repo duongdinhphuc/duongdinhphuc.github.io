@@ -154,6 +154,18 @@
     w4: 'Giấy Hàn thường gói 2 đến 3 lớp so le; lớp trong nhạt, lớp ngoài đậm hơn.',
     w5: 'Buộc nơ đúng điểm buộc để che dây thun; thiệp cài phía trước.',
   };
+  /* Mẹo riêng khi làm hoa sáp: thay cho TIPS ở cùng khoá */
+  const TIPS_WAX = {
+    hoa: 'Hoa sáp: cành có lõi kẽm, uốn nhẹ để chỉnh hướng bông. Bông to đặt thấp gần tâm, nụ nhỏ đặt cao và ra ngoài.',
+    la: 'Hoa sáp: dùng lá giả hoặc lá khô (bạch đàn khô, cỏ lau) để bền lâu như hoa; hoa phụ lấp chỗ trống.',
+    binh: 'Hoa sáp: cắm vào xốp khô, không cần nước. Hộp hoa: phủ kín miệng hộp, chỗ hở lấp bằng baby hoặc rêu khô.',
+    w1: 'Hoa sáp: uốn nhẹ cành kẽm cho bông hướng ra ngoài; vẫn xoay bó một chiều để cành chéo nhau tại điểm buộc.',
+    w2: 'Hoa sáp: dùng lá giả hoặc lá khô để bó giữ được lâu; xen quanh viền, không che mặt hoa chính.',
+    w3: 'Hoa sáp: không cần cắt chéo hay giữ ẩm gốc. Cắt bằng kìm cho bằng, quấn băng keo giấy đầu kẽm cho khỏi xước tay.',
+    w4: 'Hoa sáp giữ được nhiều tháng nên chọn giấy dày, ít nhăn, màu nhạt hợp tông pastel; gói trước nhiều ngày cũng được.',
+    w5: 'Hoa sáp: buộc chặt tay vì bó để lâu; có thể thêm đèn LED, ngọc trai hoặc bướm cho bó quà.',
+  };
+  const tipOf = (S, k) => (S.wax && TIPS_WAX[k]) || TIPS[k];
 
   /* ---------- Tác phẩm ---------- */
   const blank = m => ({ v: 1, m, wax: false, shape: 'free', harm: 'free', items: [], cont: { k: 'low', c: '#dfe8ea' }, step: 1,
@@ -169,13 +181,8 @@
   const mk = (k, c, x, y, s = 1, f = 0, b = 0) => ({ k, c, x, y, s, f, b });
   function sample(m) {
     const S = blank(m); let id = 1; const put = a => (S.items = a.map(it => Object.assign(it, { id: id++ })), S);
-    if (m === 'vase') return put([
-      mk('fern', '', -150, 70), mk('fern', '', 150, 74, 1, 1), mk('euca', '', -84, -30), mk('euca', '', 88, -26, 1, 1),
-      mk('baby', '#fffdf8', -104, 8), mk('baby', '#fffdf8', 108, 12), mk('baby', '#fffdf8', 0, -104),
-      mk('hydr', '#c39be0', -72, 52), mk('chrys', '#f7f1e3', 76, 56), mk('tulip', '#f6b1c3', 4, -74, .85, 0, .3),
-      mk('rose', '#d6334a', -2, -36, .85), mk('rose', '#f4a3b5', -38, -6), mk('rose', '#d6334a', 42, -10), mk('rose', '#f4a3b5', 2, 32),
-      mk('carn', '#fbf3ea', -50, 78, .8), mk('carn', '#f6b6c8', 54, 80, .8),
-    ]);
+    if (m === 'vase') return compose('vase', { cont: ['low', '#2f4858'], main: [['sun', '', 3], ['lily', '#ffffff', 2], ['tulip', '#f9d34c', 2]],
+      fill: [['lisi', '#ffffff', 2], ['statice', '#7b5cc9', 3]], leaf: [['euca', 2], ['lemon', 2]] });
     Object.assign(S.wrap, { cut: 110, pc: '#f6d3dc', pc2: '#fffaf3', card: 'Chúc em luôn vui', step: 5 }); S.step = 5;
     return put([
       mk('euca', '', -122, -96), mk('euca', '', 124, -92, 1, 1), mk('baby', '#fffdf8', -98, -150), mk('baby', '#fffdf8', 100, -146), mk('baby', '#fffdf8', 0, -176),
@@ -207,6 +214,14 @@
     return S;
   }
   const PRESETS = [
+    { n: 'Giáng sinh an lành', d: 'Giáng sinh 24/12', m: 'wrap', main: [['rose', '#d6334a', 5], ['rose', '#fff4ec', 2]], fill: [['baby', '#fffdf8', 3]], leaf: [['fern', 2], ['euca', 2]],
+      wrap: { pk: 'kraft', pc: '#b98e62', pc2: '#e8d3b5', layers: 2, rk: 'satin', rc: '#2e6b4f', bow: 'buom', card: 'Giáng sinh an lành', cut: 100 }, acc: [['lights', '#ffe680', 0, .55, .9]] },
+    { n: 'Chào năm mới', d: 'Năm mới 1/1', m: 'wrap', main: [['rose', '#f5c542', 3], ['lisi', '#fffaf0', 2], ['rose', '#fff4ec', 2]], fill: [['baby', '#fffdf8', 3]], leaf: [['euca', 2]],
+      wrap: { pk: 'han', pc: '#2f2f2f', pc2: '#f4e3b5', layers: 2, rk: 'satin', rc: '#f2c46d', bow: 'vong', card: 'Chúc mừng năm mới', cut: 100 } },
+    { n: 'Tết sum vầy', d: 'Tết Nguyên đán', m: 'wrap', main: [['chrys', '#f6d34a', 3], ['gerb', '#d33a3a', 2], ['sun', '', 2]], fill: [['statice', '#f5d76e', 2]], leaf: [['lemon', 2]],
+      wrap: { pk: 'han', pc: '#b5475f', pc2: '#f4e3b5', layers: 2, rk: 'satin', rc: '#f2c46d', bow: 'buom', card: 'An khang thịnh vượng', cut: 100 } },
+    { n: 'Valentine ngọt ngào', d: 'Valentine 14/2', m: 'wrap', main: [['rose', '#d6334a', 5], ['rose', '#f4a3b5', 4]], fill: [['baby', '#f6c6d4', 3]], leaf: [['euca', 2]],
+      wrap: { pk: 'han', pc: '#f6d3dc', pc2: '#ffffff', layers: 2, rk: 'satin', rc: '#c8324a', bow: 'vong', card: 'Gửi người thương', cut: 100 }, acc: [['choco', '', 1.1, .9, .8]] },
     { n: 'Sinh nhật rực rỡ', d: 'Sinh nhật', m: 'wrap', main: [['gerb', '#f9c623', 1], ['rose', '#f4a3b5', 2], ['gerb', '#f06a3c', 2], ['rose', '#f08a5d', 2]], fill: [['baby', '#fffdf8', 3]], leaf: [['euca', 2]],
       wrap: { pk: 'han', pc: '#f4e3b5', pc2: '#fbeee6', layers: 2, rk: 'satin', rc: '#f2c46d', bow: 'buom', card: 'Chúc mừng sinh nhật', cut: 100 } },
     { n: '9 hồng đỏ', d: 'Tình yêu', m: 'wrap', main: [['rose', '#d6334a', 9]], fill: [['baby', '#fffdf8', 3]], leaf: [['euca', 2]],
@@ -222,6 +237,14 @@
     { n: 'Hộp tròn hoa sáp', d: 'Tặng bạn', m: 'vase', wax: true, cont: ['round', '#1f1f1f'], main: [['rose', '#fbe3b0', 3], ['rose', '#f7f2ee', 2], ['peony', '#f2b8c6', 2]], fill: [['baby', '#fffdf8', 2]] },
     { n: 'Bó hoa sáp pastel', d: 'Quà lưu niệm', m: 'wrap', wax: true, main: [['rose', '#f2b8c6', 3], ['rose', '#a9d6e5', 2], ['tulip', '#c9b6e4', 2]], fill: [['baby', '#fffdf8', 3]], leaf: [['euca', 2]], harm: 'pastel',
       wrap: { pk: 'han', pc: '#cfe3f0', pc2: '#ffffff', layers: 2, rk: 'voan', rc: '#ffffff', bow: 'buom', card: 'Mãi bên nhau', cut: 100 }, acc: [['butter', '#c9b6e4', .8, 1.15, .8]] },
+    { n: 'Bó sáp hồng đỏ', d: 'Kỷ niệm yêu', m: 'wrap', wax: true, main: [['rose', '#c8324a', 7], ['rose', '#f2b8c6', 2]], fill: [['baby', '#fffdf8', 3]], leaf: [['euca', 2]],
+      wrap: { pk: 'han', pc: '#2f2f2f', pc2: '#f6d3dc', layers: 2, rk: 'satin', rc: '#c8324a', bow: 'vong', card: 'Mãi yêu em', cut: 100 }, acc: [['teddy', '#f3e6d8', -1.05, .4, .7]] },
+    { n: 'Bó sáp tím mộng mơ', d: 'Tặng bạn gái', m: 'wrap', wax: true, main: [['tulip', '#c9b6e4', 3], ['rose', '#f7f2ee', 2], ['rose', '#c9b6e4', 2]], fill: [['baby', '#fffdf8', 3]], leaf: [['euca', 2]], harm: 'pastel',
+      wrap: { pk: 'luoi', pc: '#c9b6e4', pc2: '#ffffff', layers: 2, rk: 'voan', rc: '#7b5cc9', bow: 'buom', card: 'Gửi bạn thương', cut: 100 } },
+    { n: 'Bó sáp tốt nghiệp', d: 'Tốt nghiệp', m: 'wrap', wax: true, main: [['rose', '#fbe3b0', 3], ['rose', '#a9d6e5', 2], ['carn', '#f7f2ee', 2]], fill: [['baby', '#fffdf8', 2], ['pampas', '#efe3cf', 2]], leaf: [['euca', 2]],
+      wrap: { pk: 'kraft', pc: '#e8d3b5', pc2: '#d2b08a', layers: 2, rk: 'day', rc: '#b58a55', bow: 'that', card: 'Chúc mừng tốt nghiệp', cut: 100 }, acc: [['teddy', '#f3e6d8', 1.05, .4, .7]] },
+    { n: 'Bó sáp tặng mẹ', d: 'Tặng mẹ', m: 'wrap', wax: true, main: [['carn', '#e9a0a8', 3], ['rose', '#f2b8c6', 2], ['rose', '#f7f2ee', 2]], fill: [['baby', '#fffdf8', 3]], leaf: [['euca', 2]], harm: 'pastel',
+      wrap: { pk: 'han', pc: '#fbeee6', pc2: '#ffffff', layers: 2, rk: 'satin', rc: '#f4a3b5', bow: 'buom', card: 'Con yêu mẹ', cut: 100 } },
     { n: 'Cẩm chướng tặng mẹ', d: 'Tặng mẹ', m: 'vase', cont: ['low', '#f3e3d3'], main: [['carn', '#e14b6a', 3], ['carn', '#f6b6c8', 4], ['carn', '#fbf3ea', 2]], fill: [['baby', '#fffdf8', 3]], leaf: [['euca', 2]] },
     { n: 'Khai trương hồng phát', d: 'Khai trương', m: 'vase', cont: ['tall', '#e9dcc9'], main: [['gerb', '#d33a3a', 3], ['lily', '#f7c873', 2], ['rose', '#d6334a', 4]], fill: [['statice', '#f5d76e', 2]], leaf: [['fern', 2], ['euca', 2]] },
     { n: 'Bình trắng tưởng niệm', d: 'Chia buồn', m: 'vase', harm: 'tong', cont: ['tall', '#f4f1ec'], main: [['lily', '#ffffff', 3], ['chrys', '#f7f1e3', 4], ['lisi', '#ffffff', 2]], fill: [['daisy', '#ffffff', 2]], leaf: [['fern', 2]] },
@@ -559,7 +582,7 @@
     if (S.m === 'wrap') { $('#prev').disabled = st <= 1; $('#next').textContent = st >= 5 ? '🖼️ Lưu ảnh' : 'Bước tiếp ›'; }
     let tip = '', h = '';
     if (st >= 3) {
-      tip = TIPS['w' + st];
+      tip = tipOf(S, 'w' + st);
       if (st === 3) h = `<div class="row"><b>Độ dài gốc</b><input type="range" id="cut" min="30" max="150" step="2" value="${W.cut}" aria-label="Độ dài gốc dưới điểm buộc"></div><p class="note">Kéo để cắt ngắn hoặc để dài phần cành dưới điểm buộc. Bông nào cao quá hay thấp quá thì quay lại bước 1 kéo lại.</p>`;
       if (st === 4) h = `<div class="grid">${Object.entries(PT).filter(([k]) => sells(k) || k === W.pk).map(([k, P]) => { const pp = F.paper(k, k === W.pk ? W.pc : P.cs[0]);
           return `<button type="button" class="it ${k === W.pk ? 'on' : ''}" data-paper="${k}">${mini(`<defs>${pp.defs}</defs><path d="M-30,-30 L30,-30 L14,34 L-14,34Z" fill="${pp.f}" fill-opacity="${pp.op}" stroke="${pp.st}"/>`, '-40 -40 80 80')}${P.n}</button>`; }).join('')}</div>
@@ -580,10 +603,9 @@
         <p class="note">Chọn một dáng để hiện khung mờ trên bàn; xếp hoa lấp đầy khung, gợi ý bên dưới sẽ chấm độ khớp.</p>`);
     } else {
       const keys = (tab === 'la' ? GREENS : tab === 'pk' ? ACC : FLOWERS).filter(sells);
-      tip = tab === 'pk' ? 'Phụ kiện đặt sau cùng, không che mặt hoa chính. Gấu bông, socola hợp hộp hoa và bó quà.' : S.m === 'wrap' ? TIPS['w' + st] : TIPS[tab];
+      tip = tab === 'pk' ? 'Phụ kiện đặt sau cùng, không che mặt hoa chính. Gấu bông, socola hợp hộp hoa và bó quà.' : S.m === 'wrap' ? tipOf(S, 'w' + st) : tipOf(S, tab);
       h = (tab === 'hoa' ? `<div class="row" style="margin:0 2px 8px"><b>Phối màu</b><span class="seg">${Object.entries(HARM).map(([k, n]) => `<button type="button" data-harm="${k}" class="${S.harm === k ? 'on' : ''}">${n}</button>`).join('')}</span></div>` : '') +
         `<div class="grid">${keys.map(k => `<button type="button" class="it" data-add="${k}" aria-label="Thêm ${TY[k].n}">${miniType(k)}${TY[k].n}</button>`).join('')}</div>`;
-      if (S.wax && tab !== 'pk') tip = 'Hoa sáp: màu pastel, bóng nhẹ. ' + tip;
     }
     const tk = taskOf(S); if (tk) tip = '📝 Đề: ' + tk.d;
     $('#tip').textContent = tip;
@@ -900,8 +922,9 @@
         ? `<button class="btn pri" type="button" data-go="resume">Tiếp tục làm</button><button class="btn" type="button" data-go="new">Bắt đầu mới</button>`
         : `<button class="btn pri" type="button" data-go="new">Bắt đầu</button><button class="btn" type="button" data-go="sample">Làm từ mẫu</button>`;
     });
-    $('#presets').innerHTML = PRESETS.filter(presetOk).map(p => `<article class="wk" data-p="${p.id}"><img src="${svgUrl(presetOf(p), { vb: p.cont && /^(sq|round|heart)$/.test(p.cont[0]) ? '-125 -50 250 275' : VB[p.m], w: 400, h: 440 })}" alt="" loading="lazy"><b>${p.n}</b><small>${p.d} · ${p.m === 'vase' ? (CT[p.cont[0]].n) : 'Bó hoa'} · ${p.wax ? 'hoa sáp' : 'hoa tươi'}</small>
+    $('#presets').innerHTML = PRESETS.filter(presetOk).map(p => `<article class="wk" data-p="${p.id}" data-pm="${p.m}" data-pw="${p.wax ? 1 : 0}"><img src="${svgUrl(presetOf(p), { vb: p.cont && /^(sq|round|heart)$/.test(p.cont[0]) ? '-125 -50 250 275' : VB[p.m], w: 400, h: 440 })}" alt="" loading="lazy"><b>${p.n}</b><small>${p.d} · ${p.m === 'vase' ? (CT[p.cont[0]].n) : 'Bó hoa'} · ${p.wax ? 'hoa sáp' : 'hoa tươi'}</small>
       <div class="wacts"><button type="button" data-p-a="use">Dùng mẫu này</button></div></article>`).join('');
+    pfApply();
     const done = doneGet();
     $('#tasks').innerHTML = TASKS.map(t => `<article class="task${done.includes(t.id) ? ' done' : ''}"><span class="tag">${t.m === 'vase' ? 'Cắm hoa' : 'Gói hoa'}${done.includes(t.id) ? ' · ✓ Đã đạt' : ''}</span><h4>${t.n}</h4><p>${t.d}</p><button class="btn" type="button" data-task="${t.id}">${done.includes(t.id) ? 'Làm lại' : 'Làm bài'}</button></article>`).join('');
     const lib = libGet(); $('#lib').hidden = !lib.length;
@@ -926,6 +949,18 @@
     const b = e.target.closest('[data-task]'); if (!b) return;
     const t = TASKS.find(x => x.id === b.dataset.task), St = Object.assign(blank(t.m), JSON.parse(JSON.stringify(t.set || {})), { task: t.id });
     useAsDraft(St, 'Làm bài mới sẽ thay bản đang làm dở. Vẫn làm?');
+  });
+  /* Bộ lọc mẫu gợi ý: kiểu (gói / cắm) và loại hoa (tươi / sáp) */
+  const PF = { m: '', w: '' };
+  function pfApply() {
+    let n = 0;
+    document.querySelectorAll('#presets [data-p]').forEach(a => { const ok = (!PF.m || a.dataset.pm === PF.m) && (!PF.w || a.dataset.pw === PF.w); a.hidden = !ok; if (ok) n++; });
+    $('#pfempty').hidden = n > 0;
+  }
+  $('#pfilt').addEventListener('click', e => {
+    const b = e.target.closest('[data-v]'); if (!b) return;
+    const g = b.closest('[data-f]'); PF[g.dataset.f] = b.dataset.v;
+    g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); pfApply();
   });
   $('#presets').addEventListener('click', e => {
     const b = e.target.closest('[data-p-a]'); if (!b) return;

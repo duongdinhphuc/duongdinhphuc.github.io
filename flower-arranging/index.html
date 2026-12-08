@@ -9,7 +9,12 @@
 <meta property="og:url" content="https://duongdinhphuc.github.io/flower-arranging/">
 <meta property="og:title" content="Cắm hoa, gói hoa 💐">
 <meta property="og:description" content="Luyện cắm bình và gói bó hoa: kéo thả, uốn cành, chọn giấy, thắt nơ, xem gợi ý tỉ lệ.">
+<meta property="og:image" content="https://duongdinhphuc.github.io/flower-arranging/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:locale" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://duongdinhphuc.github.io/flower-arranging/og-image.jpg">
 <meta name="theme-color" content="#2a1c20">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💐</text></svg>">
 <script src="../assets/theme-init.js?v=6"></script>
@@ -73,6 +78,8 @@
   .view img{width:100%;border-radius:20px;box-shadow:var(--shadow);background:#f7ede6}
   .view .acts{justify-content:center}
   .seg{flex-wrap:wrap}
+  .pf{display:flex;flex-wrap:wrap;gap:8px;margin:0 2px 12px}
+  .pfe{margin-top:4px}
   .chips span.tk{border-left-color:#7b5cc9}.chips span.tk.w{border-left-color:#d98a1c}
   .sheet{position:fixed;inset:0;z-index:70;background:rgba(20,10,12,.45);display:grid;place-items:end center}
   .sh-card{position:relative;background:var(--paper);width:min(520px,100%);max-height:82vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
@@ -213,13 +220,6 @@
     <p class="cust">Đặt hoa theo ý mình: làm một mẫu rồi bấm <b>📨 Gửi mẫu cho shop</b>, shop sẽ cắm, gói đúng như vậy.</p>
   </header>
   <div class="modes">
-    <article class="mode" data-m="vase">
-      <img class="pv" alt="Bình hoa mẫu">
-      <h2>Cắm hoa</h2>
-      <p>Bình gốm, bình thủy tinh, giỏ mây, hộp vuông, hộp tròn, hộp tim. Thêm hoa, kéo vào chỗ, uốn cành, đưa trước sau.</p>
-      <p class="draft" hidden></p>
-      <div class="acts"></div>
-    </article>
     <article class="mode" data-m="wrap">
       <img class="pv" alt="Bó hoa mẫu">
       <h2>Gói hoa</h2>
@@ -227,11 +227,23 @@
       <p class="draft" hidden></p>
       <div class="acts"></div>
     </article>
+    <article class="mode" data-m="vase">
+      <img class="pv" alt="Bình hoa mẫu">
+      <h2>Cắm hoa</h2>
+      <p>Bình gốm, bình thủy tinh, giỏ mây, hộp vuông, hộp tròn, hộp tim. Thêm hoa, kéo vào chỗ, uốn cành, đưa trước sau.</p>
+      <p class="draft" hidden></p>
+      <div class="acts"></div>
+    </article>
   </div>
   <section class="learn" id="sugg">
     <h3>Mẫu gợi ý theo dịp</h3>
     <p class="sub">Chọn một mẫu rồi đổi màu, thêm bớt hoa cho hợp ý.</p>
+    <div class="pf" id="pfilt">
+      <span class="seg" data-f="m"><button type="button" data-v="" class="on">Tất cả</button><button type="button" data-v="wrap">Gói hoa</button><button type="button" data-v="vase">Cắm hoa</button></span>
+      <span class="seg" data-f="w"><button type="button" data-v="" class="on">Tất cả</button><button type="button" data-v="0">Hoa tươi</button><button type="button" data-v="1">Hoa sáp</button></span>
+    </div>
     <div class="libgrid" id="presets"></div>
+    <p class="sub pfe" id="pfempty" hidden>Chưa có mẫu nào hợp bộ lọc này.</p>
   </section>
   <section class="learn" id="learn-tasks">
     <h3>Bài tập</h3>
@@ -312,6 +324,6 @@
 <script src="../assets/site.js?v=7"></script>
 <script src="flowers.js?v=2"></script>
 <script src="qr.js?v=1"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
