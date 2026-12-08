@@ -183,11 +183,13 @@
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
   @media(min-width:900px){
-    .ed{display:grid;grid-template-columns:1fr 380px;grid-template-rows:auto 1fr auto auto;grid-template-areas:"bar bar" "stage side" "stage side" "stage side"}
+    .ed{display:grid;grid-template-columns:1fr 380px;grid-template-rows:auto 1fr auto;grid-template-areas:"bar bar" "stage side" "chips side"}
     .bar{grid-area:bar}
     .ed .side{grid-area:side;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--paper)}
     .stage{grid-area:stage}
-    .chips{grid-area:stage;align-self:end;z-index:2;padding:8px}
+    .chips{grid-area:chips;padding:8px;background:var(--stage);border-top:1px solid var(--line)}
+    .chips:empty{display:none}
+    .chips span{box-shadow:none}
     .side .tray{max-height:none;flex:1;border-top:0}
     .side .selbar{flex-wrap:wrap;overflow:visible;border-top:0;border-bottom:1px solid var(--line)}
     .side .steps{flex-wrap:wrap}
@@ -310,6 +312,6 @@
 <script src="../assets/site.js?v=7"></script>
 <script src="flowers.js?v=2"></script>
 <script src="qr.js?v=1"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
