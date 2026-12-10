@@ -49,15 +49,16 @@
   .btn:active{transform:scale(.97)}
   .learn{margin-top:26px}
   .learn h3{font-size:1.1rem;font-weight:900;margin:0 4px 10px}
+  .snav{display:none}
   .learn ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
   .learn li{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:.95rem}
   .learn li b{display:block;color:var(--acc)}
   .learn .sub{color:var(--muted);margin:-6px 4px 10px;font-size:.92rem}
   .learn+.learn{margin-top:26px}
-  .qrbox{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px}
+  .qrbox{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px}
   .qr{width:150px;height:150px;border-radius:10px;overflow:hidden;flex:none}.qr svg{width:100%;height:100%;display:block}
   .qrl{font-weight:700;word-break:break-all;margin:0 0 10px;color:var(--muted)}
-  .qrbox .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .qrbox .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:0}
   body.cust #learn-tasks, body.cust #learn-tips, body.cust #lib, body.cust #qrsec, body.cust #chips, body.cust .start header .cust{display:none!important}
   .taskgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
   .libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -101,6 +102,10 @@
   .otext{width:100%;margin-top:10px;resize:vertical;font-size:.9rem}
   .sh-card .note{color:var(--muted);font-size:.9rem;margin-top:6px}
   .sh-card .acts{padding-top:12px}
+  .askf h3{margin-right:44px;font-size:1.15rem}
+  .askin{display:block;width:100%;margin-top:12px;font:inherit;font-weight:600;font-size:16px;border:1px solid var(--line);background:var(--paper2);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:44px}
+  .askf .acts{justify-content:flex-end}
+  .btn.dng{background:#b3261e}
   .vorder{text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:14px}
   .vorder dt{font-weight:800;color:var(--acc);margin-top:6px}.vorder dd{margin:0}.vorder a{color:inherit}
   .vorder h3{font-weight:900;margin-top:14px}.vorder h4{font-weight:800;margin-top:8px;color:var(--muted);font-size:.9rem}
@@ -119,7 +124,30 @@
   .omat{margin-top:10px;background:var(--paper2);border-radius:14px;padding:8px 12px}.omat summary{font-weight:800;cursor:pointer}.omat .mat li{background:var(--paper)}
   @media print{body>*:not(#view){display:none!important}#view .acts{display:none}.view{padding-top:0}.view img{max-height:55vh;width:auto;box-shadow:none}.vorder{border:0}}
   footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:30px}
-  @media(max-width:700px){.modes{grid-template-columns:1fr}}
+  /* Điện thoại: hai thẻ chính nằm cạnh nhau, mẫu gợi ý và bài tập vuốt ngang để trang ngắn lại */
+  @media(max-width:700px){
+    .start header{margin-bottom:16px}
+    .modes{gap:10px}
+    .mode{padding:8px 8px 10px;border-radius:18px}
+    .mode .pv{border-radius:12px}
+    .mode h2{font-size:1.1rem;margin:8px 2px 0}
+    .mode>p:not(.draft){display:none}
+    .mode .draft{font-size:.78rem;padding:6px 8px;margin-top:6px}
+    .mode .acts{flex-direction:column;gap:6px;padding-top:8px}
+    .mode .acts .btn{width:100%;min-height:40px;padding:0 8px;font-size:.88rem}
+    #presets,.taskgrid{display:grid;grid-template-columns:none;grid-auto-flow:column;overflow-x:auto;scroll-snap-type:x mandatory;
+      margin:0 -16px;padding:2px 16px 10px;scroll-padding:0 16px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+    #presets::-webkit-scrollbar,.taskgrid::-webkit-scrollbar{display:none}
+    #presets{grid-auto-columns:calc((100% - 10px)/2)}
+    .taskgrid{grid-auto-columns:100%}
+    #presets>*,.taskgrid>*{scroll-snap-align:start}
+    .learn{margin-top:20px}
+    .snav{display:flex;justify-content:center;gap:12px;margin-top:4px}
+    .snav button{width:42px;height:42px;border-radius:50%;background:var(--paper);border:1px solid var(--line);font-size:1.3rem;font-weight:800;line-height:1;color:var(--ink)}
+    .snav button:disabled{opacity:.35}
+    .learn ul{grid-template-columns:1fr 1fr;gap:8px}
+    .learn li{padding:10px 12px;font-size:.86rem}
+  }
 
   /* ---------- Bàn làm ---------- */
   body.editing{overflow:hidden}
@@ -243,12 +271,14 @@
       <span class="seg" data-f="w"><button type="button" data-v="" class="on">Tất cả</button><button type="button" data-v="0">Hoa tươi</button><button type="button" data-v="1">Hoa sáp</button></span>
     </div>
     <div class="libgrid" id="presets"></div>
+    <div class="snav" data-for="presets"><button type="button" data-d="-1" aria-label="Xem mục trước">‹</button><button type="button" data-d="1" aria-label="Xem mục sau">›</button></div>
     <p class="sub pfe" id="pfempty" hidden>Chưa có mẫu nào hợp bộ lọc này.</p>
   </section>
   <section class="learn" id="learn-tasks">
     <h3>Bài tập</h3>
     <p class="sub">Mỗi bài có đề và yêu cầu. Làm đến đâu, gợi ý dưới khung làm đánh dấu yêu cầu đã đạt đến đó.</p>
     <div class="taskgrid" id="tasks"></div>
+    <div class="snav" data-for="tasks"><button type="button" data-d="-1" aria-label="Xem mục trước">‹</button><button type="button" data-d="1" aria-label="Xem mục sau">›</button></div>
   </section>
   <section class="learn" id="lib" hidden>
     <h3>Bộ sưu tập của bạn</h3>
@@ -324,6 +354,6 @@
 <script src="../assets/site.js?v=7"></script>
 <script src="flowers.js?v=4"></script>
 <script src="qr.js?v=1"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

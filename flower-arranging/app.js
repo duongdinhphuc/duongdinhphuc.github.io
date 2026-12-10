@@ -805,7 +805,24 @@
   /* ---------- Thẻ thông tin ---------- */
   const sheet = $('#sheet');
   function openSheet(html) { $('#shb').innerHTML = html; sheet.hidden = false; $('#shx').focus(); }
-  const closeSheet = () => { sheet.hidden = true; };
+  let askRes = null, askNo = false;
+  const closeSheet = () => { sheet.hidden = true; if (askRes) { const r = askRes; askRes = null; r(askNo); } };
+  /* hộp hỏi của trang, thay cho hộp thoại của trình duyệt.
+     ask(câu hỏi) -> true/false; ask(câu hỏi, {input}) -> chữ đã nhập hoặc null; {copy} chỉ để chép rồi đóng */
+  function ask(msg, o = {}) {
+    if (askRes) { const r = askRes; askRes = null; r(askNo); }
+    const hasIn = o.input != null;
+    openSheet(`<form class="askf"><h3>${escH(msg)}</h3>${o.note ? `<p class="note">${escH(o.note)}</p>` : ''}${hasIn ? `<input class="askin" value="${escH(o.input)}" ${o.copy ? 'readonly' : 'maxlength="40"'} aria-label="${escH(msg)}">` : ''}
+      <div class="acts">${o.copy ? '<button class="btn pri" type="submit">Đóng</button>' : `<button class="btn" type="button" data-ask-no>${o.no || 'Huỷ'}</button><button class="btn pri${o.danger ? ' dng' : ''}" type="submit">${o.ok || 'Đồng ý'}</button>`}</div></form>`);
+    const f = $('#shb .askf'), inp = f.querySelector('.askin');
+    askNo = hasIn ? null : false;
+    if (inp) { inp.focus(); inp.select(); } else f.querySelector('[type=submit]').focus();
+    return new Promise(res => {
+      askRes = res;
+      f.onsubmit = e => { e.preventDefault(); const r = askRes; askRes = null; closeSheet(); r && r(hasIn && !o.copy ? inp.value : true); };
+      const no = f.querySelector('[data-ask-no]'); if (no) no.onclick = closeSheet;
+    });
+  }
   $('#shx').onclick = closeSheet;
   sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
@@ -820,11 +837,11 @@
   const libGet = () => { try { return JSON.parse(localStorage.getItem(LIB)) || []; } catch (e) { return []; } };
   const libPut = a => { try { localStorage.setItem(LIB, JSON.stringify(a)); return true; } catch (e) { toast('Bộ nhớ trình duyệt đầy, chưa lưu được'); return false; } };
   const clean = St => { const o = JSON.parse(JSON.stringify(St)); delete o.lib; delete o.task; return o; };
-  function libSave(asNew) {
+  async function libSave(asNew) {
     const a = libGet(), ent = !asNew && S.lib && a.find(e => e.id === S.lib);
     if (ent) { ent.s = clean(S); ent.t = Date.now(); if (libPut(a)) toast(`Đã cập nhật "${ent.name}"`); return; }
     const def = (S.m === 'vase' ? 'Bình hoa ' : 'Bó hoa ') + (a.filter(e => e.s.m === S.m).length + 1);
-    const name = prompt('Đặt tên cho tác phẩm', def); if (name == null) return;
+    const name = await ask('Đặt tên cho tác phẩm', { input: def, ok: 'Lưu' }); if (name == null) return;
     const id = 'w' + Date.now().toString(36);
     a.unshift({ id, name: (name.trim() || def).slice(0, 40), t: Date.now(), s: clean(S) });
     if (libPut(a)) { S.lib = id; save(); toast('Đã lưu vào bộ sưu tập'); }
@@ -921,7 +938,7 @@
   async function share(St) {
     const url = baseUrl() + '#v=' + await encS(St);
     if (navigator.share) { try { await navigator.share({ title: St.m === 'vase' ? 'Bình hoa tôi cắm' : 'Bó hoa tôi gói', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(url); toast('Đã chép link, dán vào tin nhắn để gửi'); } catch (e) { prompt('Chép link này để gửi', url); }
+    try { await navigator.clipboard.writeText(url); toast('Đã chép link, dán vào tin nhắn để gửi'); } catch (e) { ask('Chép link này để gửi', { input: url, copy: true, note: 'Giữ vào ô bên dưới để chép.' }); }
   }
 
   let toastT = 0;
@@ -972,22 +989,22 @@
         <div class="wacts"><button type="button" data-w-a="open">Mở</button><button type="button" data-w-a="share">Gửi link</button><button type="button" data-w-a="ren">Đổi tên</button><button type="button" data-w-a="del">Xoá</button></div></article>`; }).join('');
   }
   /* mở một tác phẩm có sẵn vào bản nháp của chế độ đó (hỏi trước nếu đang có bản dở khác) */
-  function useAsDraft(St, ask) {
+  async function useAsDraft(St, q, ok) {
     const m = St.m, d = load(m);
-    if (d && d.s.items.length && (d.s.lib !== St.lib || !St.lib) && !confirm(ask || 'Mở bản này sẽ thay bản đang làm dở. Vẫn mở?')) return false;
+    if (d && d.s.items.length && (d.s.lib !== St.lib || !St.lib) && !await ask(q || 'Mở bản này sẽ thay bản đang làm dở. Vẫn mở?', { ok: ok || 'Mở' })) return false;
     try { localStorage.setItem(KEY(m), JSON.stringify({ t: Date.now(), s: St })); } catch (e) {}
     openEd(m, 'resume', true); return true;
   }
-  document.querySelector('.modes').addEventListener('click', e => {
+  document.querySelector('.modes').addEventListener('click', async e => {
     const b = e.target.closest('[data-go]'); if (!b) return;
     const m = b.closest('.mode').dataset.m, how = b.dataset.go;
-    if (how === 'new' && load(m) && load(m).s.items.length && !confirm('Bắt đầu mới sẽ xoá bản đang làm dở. Vẫn bắt đầu mới?')) return;
+    if (how === 'new' && load(m) && load(m).s.items.length && !await ask('Bắt đầu mới sẽ xoá bản đang làm dở. Vẫn bắt đầu mới?', { ok: 'Bắt đầu mới', danger: true })) return;
     openEd(m, how, true);
   });
   $('#tasks').addEventListener('click', e => {
     const b = e.target.closest('[data-task]'); if (!b) return;
     const t = TASKS.find(x => x.id === b.dataset.task), St = Object.assign(blank(t.m), JSON.parse(JSON.stringify(t.set || {})), { task: t.id });
-    useAsDraft(St, 'Làm bài mới sẽ thay bản đang làm dở. Vẫn làm?');
+    useAsDraft(St, 'Làm bài mới sẽ thay bản đang làm dở. Vẫn làm?', 'Làm bài');
   });
   /* Bộ lọc mẫu gợi ý: kiểu (gói / cắm) và loại hoa (tươi / sáp) */
   const PF = { m: '', w: '' };
@@ -995,24 +1012,32 @@
     let n = 0;
     document.querySelectorAll('#presets [data-p]').forEach(a => { const ok = (!PF.m || a.dataset.pm === PF.m) && (!PF.w || a.dataset.pw === PF.w); a.hidden = !ok; if (ok) n++; });
     $('#pfempty').hidden = n > 0;
+    $('#presets').scrollLeft = 0;
   }
   $('#pfilt').addEventListener('click', e => {
     const b = e.target.closest('[data-v]'); if (!b) return;
     const g = b.closest('[data-f]'); PF[g.dataset.f] = b.dataset.v;
     g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); pfApply();
   });
+  /* Nút trước/sau cho các hàng vuốt ngang trên điện thoại */
+  document.querySelectorAll('.snav').forEach(nv => {
+    const el = $('#' + nv.dataset.for), [pv, nx] = nv.querySelectorAll('button');
+    const upd = () => { const max = el.scrollWidth - el.clientWidth - 2; pv.disabled = el.scrollLeft <= 2; nx.disabled = el.scrollLeft >= max; };
+    nv.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const c = [...el.children].find(x => !x.hidden), w = c ? c.offsetWidth + 10 : el.clientWidth, n = Math.max(1, Math.round((el.clientWidth - 22) / w)); el.scrollBy({ left: +b.dataset.d * w * n, behavior: 'smooth' }); });
+    el.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); new MutationObserver(upd).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); upd();
+  });
   $('#presets').addEventListener('click', e => {
     const b = e.target.closest('[data-p-a]'); if (!b) return;
-    const p = PRESETS.find(x => x.id === b.closest('[data-p]').dataset.p); if (p) useAsDraft(presetOf(p), 'Dùng mẫu này sẽ thay bản đang làm dở. Vẫn dùng?');
+    const p = PRESETS.find(x => x.id === b.closest('[data-p]').dataset.p); if (p) useAsDraft(presetOf(p), 'Dùng mẫu này sẽ thay bản đang làm dở. Vẫn dùng?', 'Dùng mẫu');
   });
-  $('#libgrid').addEventListener('click', e => {
+  $('#libgrid').addEventListener('click', async e => {
     const b = e.target.closest('[data-w-a]'); if (!b) return;
     const id = b.closest('[data-w]').dataset.w, a = libGet(), ent = a.find(x => x.id === id); if (!ent) return;
     const St = Object.assign(norm(ent.s, ent.s.m === 'wrap' ? 'wrap' : 'vase'), { lib: id });
     if (b.dataset.wA === 'open') useAsDraft(St);
     if (b.dataset.wA === 'share') share(St);
-    if (b.dataset.wA === 'ren') { const n = prompt('Tên mới', ent.name); if (n && n.trim()) { ent.name = n.trim().slice(0, 40); libPut(a); drawStart(); } }
-    if (b.dataset.wA === 'del' && confirm(`Xoá "${ent.name}" khỏi bộ sưu tập? Không lấy lại được.`)) { libPut(a.filter(x => x.id !== id)); drawStart(); }
+    if (b.dataset.wA === 'ren') { const n = await ask('Đổi tên tác phẩm', { input: ent.name, ok: 'Lưu' }); if (n && n.trim()) { ent.name = n.trim().slice(0, 40); libPut(a); drawStart(); } }
+    if (b.dataset.wA === 'del' && await ask(`Xoá "${ent.name}" khỏi bộ sưu tập?`, { note: 'Không lấy lại được.', ok: 'Xoá', danger: true })) { libPut(a.filter(x => x.id !== id)); drawStart(); }
   });
   function openEd(m, how, push) {
     S = how === 'resume' ? ((load(m) || {}).s || blank(m)) : how === 'sample' ? sample(m) : blank(m);
@@ -1048,7 +1073,7 @@
   }
   const leaveView = () => history.replaceState(null, '', location.pathname);
   $('#vhome').onclick = () => { leaveView(); showStart(); };
-  $('#vedit').onclick = () => { const St = viewS; delete St.lib; leaveView(); if (!useAsDraft(St, 'Làm tiếp bản này sẽ thay bản đang làm dở của bạn. Vẫn làm?')) showStart(); };
+  $('#vedit').onclick = async () => { const St = viewS; delete St.lib; leaveView(); if (!await useAsDraft(St, 'Làm tiếp bản này sẽ thay bản đang làm dở của bạn. Vẫn làm?', 'Làm tiếp')) showStart(); };
   $('#vprint').onclick = () => print();
   const hashView = () => { const h = location.hash; if (h.startsWith('#v=')) { showView(h.slice(3)); return true; } if (h.startsWith('#o=')) { showView(h.slice(3), true); return true; } return false; };
   addEventListener('hashchange', hashView);
@@ -1063,7 +1088,7 @@
   const custUrl = () => baseUrl() + '?khach';
   if (!CUST && typeof QR !== 'undefined') {
     $('#qr').innerHTML = QR.svg(custUrl(), { pad: 3 }); $('#qrl').textContent = custUrl();
-    $('#qrcopy').onclick = async () => { try { await navigator.clipboard.writeText(custUrl()); toast('Đã chép link cho khách'); } catch (e) { prompt('Chép link này', custUrl()); } };
+    $('#qrcopy').onclick = async () => { try { await navigator.clipboard.writeText(custUrl()); toast('Đã chép link cho khách'); } catch (e) { ask('Chép link này', { input: custUrl(), copy: true, note: 'Giữ vào ô bên dưới để chép.' }); } };
     $('#qrpng').onclick = async () => {
       try { const M = QR.matrix(custUrl()), n = M.length, cell = 16, pad = 4 * cell, W = n * cell + pad * 2, H = W + 90;
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
