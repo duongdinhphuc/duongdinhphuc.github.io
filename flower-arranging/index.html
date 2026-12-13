@@ -355,8 +355,7 @@
 <script src="flowers.js?v=4"></script>
 <script src="qr.js?v=1"></script>
 <script src="app.js?v=30"></script>
-<!-- GoatCounter: đếm lượt xem, chỉ ghi đường dẫn trang (không ghi ?query vì có mã thiệp/tên khách) -->
-<script>window.goatcounter={path:function(){return location.pathname}}</script>
-<script data-goatcounter="https://duongdinhphuc.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- GoatCounter: đếm lượt xem. Chỉ gửi đường dẫn trang; không gửi ?query, #hash hay tiêu đề (có mã thiệp, tên khách, tên cô dâu chú rể) -->
+<script>(function(){if(location.hostname!=='duongdinhphuc.github.io'||navigator.webdriver)return;var r='';try{var u=new URL(document.referrer);r=u.origin+u.pathname}catch(e){}new Image().src='https://duongdinhphuc.goatcounter.com/count?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent(r)+'&s='+screen.width+'&rnd='+Math.random().toString(36).slice(2,7)})()</script>
 </body>
 </html>
