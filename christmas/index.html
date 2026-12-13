@@ -1435,5 +1435,8 @@ document.querySelector('.site-ctrls').prepend($('snowToggle'));
     a.addEventListener('click',e=>{e.preventDefault();document.querySelector(a.hash).scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})})});
 })();
 </script>
+<!-- GoatCounter: đếm lượt xem, chỉ ghi đường dẫn trang (không ghi ?query vì có mã thiệp/tên khách) -->
+<script>window.goatcounter={path:function(){return location.pathname}}</script>
+<script data-goatcounter="https://duongdinhphuc.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

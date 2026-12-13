@@ -498,5 +498,8 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 addEventListener('hashchange',()=>{if(location.hash.length>1)location.reload()});
 const hb=document.querySelector('.site-home');hb.title='Về danh sách mẫu';hb.setAttribute('aria-label','Về danh sách mẫu');
 </script>
+<!-- GoatCounter: đếm lượt xem, chỉ ghi đường dẫn trang (không ghi ?query vì có mã thiệp/tên khách) -->
+<script>window.goatcounter={path:function(){return location.pathname}}</script>
+<script data-goatcounter="https://duongdinhphuc.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
