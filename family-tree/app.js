@@ -498,6 +498,7 @@ function pick(id, center) {
 function add(kind) {
   const p = P[sel];
   if (kind === 'center') { focusOn(sel); if (matchMedia('(max-width:760px)').matches) $('panel').hidden = true; return; }
+  window.stat?.('gia-pha/them-nguoi');
   snap();
   const id = 'p' + (doc.next++), q = person();
   if (kind === 'f') { q.g = 'm'; p.f = id; if (p.m && P[p.m].s.length < MAXS) { q.s.push(p.m); P[p.m].s.push(id); } }
@@ -817,6 +818,7 @@ async function exportFile(ro) {
     const blob = await pack(Object.assign({}, doc, { saved: new Date().toISOString(), ro }), photos);
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (slug(doc.name) || 'gia-pha') + (ro ? '-ban-chi-xem' : '') + '.giapha';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+    window.stat?.(ro ? 'gia-pha/xuat-chi-xem' : 'gia-pha/xuat-file');
     if (ro) { toast('Đã xuất bản chỉ xem ' + a.download + '. Người nhận mở được, xem được nhưng không sửa được.', 6000); return; }
     dirty = false; expAt = Date.now(); save(); histAdd('export', true);
     const mb = blob.size > 1e6 ? ` (${(blob.size / 1e6).toFixed(1).replace('.', ',')} MB)` : '';
@@ -856,6 +858,7 @@ async function openFile(f) {
   for (const p of Object.values(d.people)) if (p.ph && got.photos[p.ph]) keepPhoto(p.ph, got.photos[p.ph]);
   if (!askReplace()) return;
   setDoc(d, { file: true }); setView(view);
+  window.stat?.(d.ro ? 'gia-pha/mo-ban-chi-xem' : 'gia-pha/mo-file');
   toast(`Đã mở ${d.ro ? 'bản chỉ xem của ' : ''}gia phả ${d.name ? '"' + d.name + '"' : ''} (${Object.keys(d.people).length} người).`);
 }
 $('bOpen').onclick = $('sOpen').onclick = () => $('file').click();
@@ -916,10 +919,11 @@ addEventListener('popstate', e => {
   if (e.state && e.state.gp === 'tree') { if (!Object.keys(P).length) { history.back(); return; } atStart = false; render(); openPanel(); fit(false); }
   else showStart();
 });
-$('sGo').onclick = () => { goTree(); render(); openPanel(); fit(false); if (sel) focusOn(sel); };
+$('sGo').onclick = () => { window.stat?.('gia-pha/lam-tiep'); goTree(); render(); openPanel(); fit(false); if (sel) focusOn(sel); };
 
 function newDoc() {
   if (!askReplace()) return;
+  window.stat?.('gia-pha/tao-moi');
   const d = blank(); d.people.p1 = person({ g: 'm' }); d.next = 2;
   setDoc(d, { dirty: true }); setView('tree'); sel = 'p1'; openPanel(); save();
   const inp = $('panel').querySelector('[data-k="n"]'); inp && inp.focus();
@@ -927,6 +931,7 @@ function newDoc() {
 }
 function demo() {
   if (!askReplace()) return;
+  window.stat?.('gia-pha/xem-mau');
   const d = blank(); d.name = 'Gia phả họ Trần (mẫu)'; d.note = 'Đây là gia phả mẫu với tên người được đặt ngẫu nhiên.';
   const add = (id, o) => { d.people[id] = person(o); };
   add('p1', { n: 'Trần Văn Khang', a: 'Cụ Tổ', g: 'm', dead: true, b: '1880', d: '1948', gio: '12/3', bur: 'Nghĩa trang làng', s: ['p2'] });

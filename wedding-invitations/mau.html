@@ -494,6 +494,7 @@
   .rsv .btn[disabled]{opacity:.6;cursor:wait}
   footer small{font-size:.78rem}footer a{color:inherit}
 </style>
+<script src="/assets/stats.js?v=1"></script>
 </head>
 <body>
 <div class="bad" id="wait" role="status" hidden><p style="font-size:2.4rem">💌</p><p>Đang mở thiệp…</p></div>
@@ -530,6 +531,7 @@ if(location.hash.length>1){
   }else{HASH=WED.dec(location.hash);if(!HASH){bad('Link thiệp chưa đúng','Có thể link bị thiếu khi sao chép. Bạn xin lại link từ cô dâu chú rể nhé.');throw new Error('link')}}
 }
 const REAL=!!HASH,GUEST=HASH?HASH.guest:'';
+if(REAL&&!PV)window.stat?.(GUEST?'wed/mo-thiep-nhan-rieng':'wed/mo-thiep-nhan');
 const idx=Math.max(0,T.findIndex(t=>t.id===(REAL?HASH.card.m:Q.get('m')))),t=T[idx];
 const SW=!REAL&&!PV&&SWAP.on?await SWAP.get():null,DOI=SW?'&doi=1':'';      // đang đổi mẫu: xem mẫu bằng chính nội dung của thiệp
 let D,C,Y,M,DD,day;
@@ -611,7 +613,7 @@ function reset(){clearTimeout(tm);clearTimeout(at);setAuto(false);scrollTo({top:
 function openCard(){
   if(stage.classList.contains('done')){$('main').scrollIntoView({behavior:reduce?'auto':'smooth'});clearTimeout(at);at=setTimeout(()=>setAuto(true),1300);return}
   if(stage.classList.contains('open'))return;
-  autoMusic();stage.classList.add('open');if(!reduce&&['do-vang','art-deco'].includes(t.id))setTimeout(()=>burst(70),700);
+  autoMusic();stage.classList.add('open');if(!PV)window.stat?.(REAL?'wed/mo-bia-thiep':'wed/mo-bia-mau');if(!reduce&&['do-vang','art-deco'].includes(t.id))setTimeout(()=>burst(70),700);
   tm=setTimeout(()=>{stage.classList.add('done');$('cover').classList.add('live','sheen');$('go').textContent='Xem thiệp ↓';lock(false)},reduce?50:DUR);
 }
 stage.addEventListener('click',e=>{if(e.target===$('go')||!stage.classList.contains('done'))openCard()});
@@ -735,11 +737,11 @@ function giftHtml(){const l=WED.giftOn(D);if(!l||typeof VQR==='undefined')return
 function giftDraw(){const l=WED.giftOn(D);if(!l||typeof VQR==='undefined')return;$('main').querySelectorAll('img[data-q]').forEach(m=>{const v=l[m.dataset.q];if(!m.src)m.src=VQR.png(DEMO?'Thiep mau: ma QR minh hoa':VQR.pay(v.b,v.n,'Mung cuoi'))})}
 function tip(m){let e=$('tip');if(!e){e=document.createElement('div');e.id='tip';e.className='oldv';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=m;e.hidden=false;clearTimeout(tip.t);tip.t=setTimeout(()=>e.hidden=true,2400)}
 $('main').addEventListener('click',async e=>{
-  if(e.target.closest('#gbx')){giftOpen=!giftOpen;const b=$('gbx');b.setAttribute('aria-expanded',giftOpen);b.querySelector('b').textContent=giftOpen?'Thu gọn':'Mở hộp quà';$('gft').hidden=!giftOpen;
+  if(e.target.closest('#gbx')){giftOpen=!giftOpen;const b=$('gbx');b.setAttribute('aria-expanded',giftOpen);b.querySelector('b').textContent=giftOpen?'Thu gọn':'Mở hộp quà';if(giftOpen&&!PV)window.stat?.('wed/mo-hop-qua');$('gft').hidden=!giftOpen;
     if(giftOpen){giftDraw();const r=b.getBoundingClientRect();hearts(r.left+r.width/2,r.top+40,18);setTimeout(()=>$('gft').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'}),120)}return}
   const c=e.target.closest('[data-cp]'),d=e.target.closest('[data-dl]'),l=WED.giftOn(D);if(!l)return;
-  if(c){const v=l[c.dataset.cp];try{await navigator.clipboard.writeText(v.n);tip('Đã sao chép số tài khoản')}catch(x){prompt('Sao chép:',v.n)}}
-  if(d){const a=document.createElement('a');a.href=$('main').querySelector(`img[data-q="${d.dataset.dl}"]`).src;a.download='qr-mung-cuoi.png';a.click()}});
+  if(c){const v=l[c.dataset.cp];try{await navigator.clipboard.writeText(v.n);tip('Đã sao chép số tài khoản');window.stat?.('wed/chep-stk')}catch(x){prompt('Sao chép:',v.n)}}
+  if(d){const a=document.createElement('a');a.href=$('main').querySelector(`img[data-q="${d.dataset.dl}"]`).src;a.download='qr-mung-cuoi.png';a.click();window.stat?.('wed/tai-qr')}});
 /* ---------- Khách trả lời có đến hay không: chỉ có ở link gửi từ sổ tay cưới (?r=hộp&k=mã khách) ---------- */
 const RB=REAL&&HASH.id&&typeof RSVP!=='undefined'&&RSVP.BOX.test(Q.get('r')||'')?Q.get('r'):'',RK=RB&&RSVP.GID.test(Q.get('k')||'')?Q.get('k'):'';
 const rsKey='wedRsvp:'+RB+':'+RK;
@@ -762,7 +764,7 @@ async function rsSend(){const name=(GUEST||rsName).trim();if(!name){rsErr('Bạn
     const pub=(await r.json()).fields?.k?.stringValue||'',slot=RK||await RSVP.slotOf(name),x=rsMsg.trim().slice(0,300);
     const d=await RSVP.seal(pub,{k:RK,n:name,st:rsSt,c:rsSt===2?rsC:0,x,t:Date.now()});
     await F.auth();await F.commit([{update:{name:`${F.NAME}wed_rsvp/${RB}/r/${F.uid()}_${slot}`,fields:{d:F.S(d)}},updateTransforms:[{fieldPath:'up',setToServerValue:'REQUEST_TIME'}]}]);
-    rs={st:rsSt,c:rsSt===2?rsC:0,x,n:name};try{localStorage.setItem(rsKey,JSON.stringify(rs))}catch(e){}
+    rs={st:rsSt,c:rsSt===2?rsC:0,x,n:name};window.stat?.(rsSt===2?'wed/rsvp-se-den':'wed/rsvp-khong-den');try{localStorage.setItem(rsKey,JSON.stringify(rs))}catch(e){}
     rsEdit=false;rsBusy=false;rsDraw();if(rsSt===2){const q=$('rsv').getBoundingClientRect();hearts(q.left+q.width/2,q.top+40,22)}}
   catch(e){rsBusy=false;rsDraw();rsErr(e.code==='gone'?'Cô dâu chú rể không còn nhận trả lời qua thiệp. Bạn nhắn trực tiếp cho hai bạn ấy nhé.':'Chưa gửi được. Bạn kiểm tra mạng rồi bấm gửi lại nhé.')}}
 $('main').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b||!RB)return;const a=b.dataset.rs;
@@ -809,7 +811,7 @@ const gcal=(v,x)=>'https://calendar.google.com/calendar/render?'+new URLSearchPa
 function icsSave(v,i){const q=s=>s.replace(/([\\,;])/g,'\\$1'),now=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
   const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//thiep-cuoi//VN',...WED.dates(v,D.d).flatMap((x,j)=>{const[s0,s1]=evTime(x),k=x.h?'':';VALUE=DATE';return['BEGIN:VEVENT',`UID:${s0}-${i}-${j}-${Date.now()}@thiep-cuoi`,'DTSTAMP:'+now,`DTSTART${k}:${s0}`,`DTEND${k}:${s1}`,'SUMMARY:'+q(evName(v)),...(evPlace(v)?['LOCATION:'+q(evPlace(v))]:[]),'END:VEVENT']}),'END:VCALENDAR'].join('\r\n');
   const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));l.download='le-cuoi.ics';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),4000)}
-$('main').addEventListener('click',e=>{const ic=e.target.closest('[data-ics]');if(ic){icsSave(D.e[ic.dataset.ics],ic.dataset.ics);return}
+$('main').addEventListener('click',e=>{const ic=e.target.closest('[data-ics]');if(ic){icsSave(D.e[ic.dataset.ics],ic.dataset.ics);window.stat?.('wed/them-lich');return}
   const bt=e.target.closest('[data-ev]');if(!bt)return;const i=bt.dataset.ev,v=D.e[i],old=bt.closest('.ev').querySelector('.calp'),L=WED.dates(v,D.d);bt.setAttribute('aria-expanded',!old);if(old){old.remove();return}
   bt.closest('.acts').insertAdjacentHTML('afterend',`<div class="acts calp">${L.map(x=>`<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(gcal(v,x))}">Google Calendar${L.length>1?' '+dThu(x.d).split(' ').pop():''}</a>`).join('')}${INAPP?'':`<button type="button" class="btn" data-ics="${i}">Lịch trên máy</button>`}</div>`)});
 
@@ -862,7 +864,5 @@ if(PV){stage.classList.add('open','done');
   parent.postMessage({type:'wed-ready'},location.origin)}
 else reset();
 </script>
-<!-- GoatCounter: đếm lượt xem. Chỉ gửi đường dẫn trang; không gửi ?query, #hash hay tiêu đề (có mã thiệp, tên khách, tên cô dâu chú rể) -->
-<script>(function(){if(location.hostname!=='duongdinhphuc.github.io'||navigator.webdriver)return;var r='';try{var u=new URL(document.referrer);r=u.origin+u.pathname}catch(e){}new Image().src='https://duongdinhphuc.goatcounter.com/count?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent(r)+'&s='+screen.width+'&rnd='+Math.random().toString(36).slice(2,7)})()</script>
 </body>
 </html>

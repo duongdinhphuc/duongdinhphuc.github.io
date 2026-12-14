@@ -85,13 +85,13 @@
     const s = e.target.closest('[data-k]');
     if (s) { seekPhase(cur.steps[+s.dataset.k].p + BD.timeline(cur).pi); if (matchMedia('(max-width:860px)').matches) $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const ce = e.target.closest('[data-e]');
-    if (ce) { setCmp({ err: +ce.dataset.e, mode: 'sai' }, true); return; }
+    if (ce) { setCmp({ err: +ce.dataset.e, mode: 'sai' }, true); window.stat?.('cau-long/so-sanh-loi'); return; }
     const tp = e.target.closest('[data-t]');
     if (tp && vw) { vw.seek(+tp.dataset.t + BD.timeline(cur).pre + .001); vw.play(true); setPlay(); tick(vw.t); if (matchMedia('(max-width:860px)').matches) $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const g = e.target.closest('[data-go]'); if (g && g.dataset.go) { inApp = true; location.replace('#' + g.dataset.go); return; }
     if (e.target.closest('#share')) { share(); return; }
     if (e.target.closest('#quizgo')) { startQuiz(); return; }
-    if (e.target.id === 'done') { done.has(cur.id) ? done.delete(cur.id) : done.add(cur.id); store.set('done', [...done]); renderInfo(cur); lastPh = -1; if (looping) setLoopPh(loopPh); tick(vw ? vw.t : 0); }
+    if (e.target.id === 'done') { done.has(cur.id) ? done.delete(cur.id) : (done.add(cur.id), window.stat?.('cau-long/danh-dau-xong')); store.set('done', [...done]); renderInfo(cur); lastPh = -1; if (looping) setLoopPh(loopPh); tick(vw ? vw.t : 0); }
   });
   $('phs').addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (b) seekPhase(+b.dataset.ph); });
   /* bấm một bước: tua tới đầu giai đoạn đó và phát chậm qua giai đoạn */
@@ -178,6 +178,7 @@
     return location.origin + location.pathname + '#' + cur.id + (qs ? '?' + qs : '');
   }
   async function share() {
+    window.stat?.('cau-long/chia-se');
     const url = shareUrl(), title = cur.n + ' · Kỹ thuật cầu lông';
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); toast('Đã chép link, dán vào Zalo hoặc Messenger để gửi'); }
@@ -186,7 +187,7 @@
 
   /* ---------- tự kiểm tra: phát ngẫu nhiên cách đúng hoặc cách sai của một lỗi, người xem đoán ---------- */
   let quiz = null;
-  function startQuiz() { if (!cur) return; quiz = { n: 0, ok: 0, last: null }; if (looping) setLooping(false); setCmp(null); $('stage').classList.add('quizon'); nextQuiz(); if (matchMedia('(max-width:860px)').matches) $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  function startQuiz() { if (!cur) return; window.stat?.('cau-long/tu-kiem-tra'); quiz = { n: 0, ok: 0, last: null }; if (looping) setLooping(false); setCmp(null); $('stage').classList.add('quizon'); nextQuiz(); if (matchMedia('(max-width:860px)').matches) $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   function nextQuiz() {
     const errs = cur.err.map((x, i) => x[2] ? i : -1).filter(i => i >= 0);
     let q; do { q = { err: errs[Math.floor(Math.random() * errs.length)], mode: Math.random() < .5 ? 'sai' : 'dung' }; } while (errs.length * 2 > 1 && quiz.last && q.err === quiz.last.err && q.mode === quiz.last.mode);
@@ -252,6 +253,7 @@
     const [hid, hq] = location.hash.slice(1).split('?'), t = byId[decodeURIComponent(hid)], qp = new URLSearchParams(hq || '');
     if (t && t.anim) {
       cur = t; lv = t.lv;
+      window.stat?.('cau-long/ky-thuat/' + t.id, true, t.n);   // mã và tên kỹ thuật do code đặt
       $('list').hidden = true; $('det').hidden = false;
       document.title = t.n + ' · Kỹ thuật cầu lông 🏸';
       quiz = null; $('quiz').hidden = true; $('stage').classList.remove('quizon');
@@ -259,6 +261,7 @@
       if (vw) { vw.load(t); vw.show(true); setPlay(); tick(0); }
       // link được gửi: mở đúng góc nhìn, bước, chế độ lặp, so sánh
       if (vw && hq) {
+        window.stat?.('cau-long/mo-link-nhan', true);
         const e = +qp.get('e'), m = qp.get('m');
         if (qp.has('e') && t.err[e] && t.err[e][2] && (m === 'sai' || m === 'dung')) setCmp({ err: e, mode: m });
         if (qp.get('v')) vw.setView(qp.get('v'));

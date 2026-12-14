@@ -324,6 +324,7 @@ const pendR = () => Object.entries(doc.r).filter(([, r]) => !r.del && !r.g && !r
 const rTag = r => r.st === 2 ? `<span class="tag ok">Sẽ đến${r.c > 1 ? ' · ' + r.c + ' người' : ''}</span>` : '<span class="tag bad">Không đến</span>';
 async function sendInvite(id) {
   const g = doc.g[id]; if (!g || !hasCard()) return;
+  window.stat?.('sotay/gui-thiep-khach');
   const url = inviteLink(id), text = `Thân mời ${g.n} tới dự lễ cưới của ${doc.s.a || 'chú rể'} & ${doc.s.b || 'cô dâu'}`;
   let done = false;
   if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text, url }); done = true; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -878,7 +879,7 @@ function bulk() {
     const L = impR.filter(g => g.on); if (!L.length) { toast('Chưa chọn khách nào'); return false; }
     const sd = segV('sd'), gp = val('fG'), u = now();
     L.forEach(g => { doc.g['g' + nid()] = { n: g.n, c: g.c, sd: g.sd || sd, gp: g.gp || gp, ...(g.tel ? { tel: g.tel } : {}), ...(g.x ? { x: g.x } : {}), st: g.st >= 0 ? g.st : 0, u }; });
-    toast(`Đã thêm ${L.length} khách`); return true;
+    toast(`Đã thêm ${L.length} khách`); window.stat?.('sotay/nhap-khach'); return true;
   });
   curDel = null;
   let tt = 0;
@@ -1344,10 +1345,13 @@ function csv() {
 }
 
 /* ---------------- Bấm ---------------- */
+// Các nút được đếm lượt dùng (tên cố định, không kèm nội dung sổ tay)
+const STAT_ACTS = { share: 'chia-se', copy: 'chia-se', send: 'chia-se', backup: 'sao-luu', csv: 'tai-excel', seatcsv: 'tai-excel', scsv: 'tai-excel', mcsv: 'tai-excel', icsdl: 'them-lich', seat: 'xep-mam' };
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-a],[data-tab]'); if (!t) return;
-  if (t.dataset.tab) { tab = t.dataset.tab; try { sessionStorage.setItem('wedPlanTab', tab); } catch (x) {} render(); scrollTo({ top: 0 }); if (tab === 'guest') inbox(15000); return; }
+  if (t.dataset.tab) { tab = t.dataset.tab; window.stat?.('sotay/tab-' + tab, true); try { sessionStorage.setItem('wedPlanTab', tab); } catch (x) {} render(); scrollTo({ top: 0 }); if (tab === 'guest') inbox(15000); return; }
   const a = t.dataset.a, id = t.dataset.id;
+  if (STAT_ACTS[a]) window.stat?.('sotay/' + STAT_ACTS[a]);
   if (t.closest('[data-seg]') && t.getAttribute('role') === 'radio') return;
   switch (a) {
     case 'close': closeSheet(); break;
@@ -1559,6 +1563,7 @@ function vCardDiff() {
 
 /* ---------------- Mở sổ tay ---------------- */
 async function openPlan(k) {
+  window.stat?.('sotay/mo-link');
   KEY = k; CK = await keyOf(k); ID = await idOf(k);
   const c = ls(LS + ID);
   if (c && c.doc) { doc = tidy(c.doc); baseN = +c.n || 0; pend = !!c.pend; }
@@ -1584,6 +1589,7 @@ function showErr(m) { $('app').hidden = true; $('land').hidden = false; landing(
 
 /* tạo sổ tay mới (từ biểu mẫu hoặc từ file sao lưu) */
 async function create(d) {
+  window.stat?.('sotay/tao');
   const k = newKey(); doc = d; baseN = 0; pend = true;
   KEY = k; CK = await keyOf(k); ID = await idOf(k); snap = clone(doc); seenLoad(); logAdd('tạo sổ tay'); snap = clone(doc); saveLocal(); remember();
   history.replaceState(null, '', location.pathname + '#' + k);

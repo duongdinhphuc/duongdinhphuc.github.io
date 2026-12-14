@@ -488,6 +488,7 @@
     .reveal{opacity:1;transform:none}
   }
 </style>
+<script src="/assets/stats.js?v=1"></script>
 </head>
 <body>
 <!-- ===== Intro gift box ===== -->
@@ -823,6 +824,7 @@
           <button class="gold" id="dlCard">🖼️ Tải ảnh thiệp</button>
           <button id="shareCard">🔗 Tạo link chia sẻ</button>
         </div>
+        <p style="margin:.7rem 0 0;font-size:.8rem;color:var(--muted)">Khi bạn tạo link hoặc tải ảnh, tên người gửi và người nhận được lưu lại để thống kê. Lời chúc thì không.</p>
       </div>
       <div class="preview red fs-dancing" id="preview">
         <div class="big" id="pvIcon">🎄</div>
@@ -1169,7 +1171,7 @@ document.body.classList.add('locked');
 $('introSp').innerHTML=Array.from({length:22},()=>`<i style="left:${rand(5,95).toFixed(1)}%;top:${rand(10,90).toFixed(1)}%;--t:${rand(2.4,4.6).toFixed(1)}s;--d:-${rand(0,4).toFixed(1)}s"></i>`).join('');
 $('gift').addEventListener('click',()=>{
   const g=$('gift');if(g.classList.contains('open'))return;
-  g.classList.add('open');startMusic();
+  g.classList.add('open');startMusic();window.stat?.('xmas/mo-hop-qua');
   const r=g.getBoundingClientRect();
   setTimeout(()=>confetti(r.left+r.width/2,r.top+r.height*.35,230),380);
   setTimeout(()=>{$('intro').classList.add('hide');document.body.classList.remove('locked')},1400);
@@ -1273,7 +1275,7 @@ $('newWish').onclick=nextWish;$('pc').onclick=nextWish;
 // vào trang là có sẵn một lời chúc ngẫu nhiên (không cần bấm nút)
 showWish(Math.floor(Math.random()*wishes.length));
 $('useWish').onclick=()=>{$('msg').value=wishes[lastW];$('msg').dispatchEvent(new Event('input'));
-  $('card').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});toast('Đã chép lời chúc vào thiệp, thêm tên người nhận nhé ✉️')};
+  $('card').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});toast('Đã chép lời chúc vào thiệp, thêm tên người nhận nhé ✉️');window.stat?.('xmas/dung-loi-chuc')};
 $('copyWish').onclick=()=>copy($('wish').textContent,'Đã sao chép lời chúc!');
 
 /* ---------- Card maker ---------- */
@@ -1301,12 +1303,29 @@ async function drawPv(){
 }
 ['to','msg','from','theme','font'].forEach(id=>$(id).addEventListener('input',render));
 if(params.has('to')||params.has('msg')){
+  window.stat?.('xmas/mo-thiep-nhan');
   $('to').value=params.get('to')||'';$('msg').value=params.get('msg')||'';$('from').value=params.get('from')||'';
   if(icons[params.get('theme')])$('theme').value=params.get('theme');
   if(fonts.includes(params.get('font')))$('font').value=params.get('font');
   render();
 }
+/* Lưu tên người gửi + người nhận lên Firestore (collection xmas_cards) để chủ trang thống kê.
+   Chỉ lưu 2 tên, không lưu lời chúc. Mã document tính từ nội dung thiệp, nên chép link hay tải ảnh nhiều lần
+   vẫn chỉ là 1 thiệp (ghi trùng mã bị từ chối). Luật: ../lunar-new-year/FIREBASE.md.
+   Lỗi (mất mạng, chưa dán luật...) thì bỏ qua: thiệp vẫn dùng bình thường. */
+const XDB='https://firestore.googleapis.com/v1/projects/birthday-b79b6/databases/(default)/documents',XKEY='AIzaSyA0jD_7VODdDH0OCumKsjASYpt31Tmr1mo',logged=new Set();
+async function logCard(){
+  try{
+    const f=$('from').value.trim().slice(0,40),t=$('to').value.trim().slice(0,40);if(!f&&!t)return;
+    const raw=new TextEncoder().encode(JSON.stringify([f,t,$('msg').value,$('theme').value,$('font').value]));
+    const id=[...new Uint8Array(await crypto.subtle.digest('SHA-256',raw))].slice(0,10).map(b=>b.toString(16).padStart(2,'0')).join('');
+    if(logged.has(id))return;logged.add(id);
+    await fetch(`${XDB}/xmas_cards?documentId=${id}&key=${XKEY}`,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+      body:JSON.stringify({fields:{from:{stringValue:f},to:{stringValue:t}}})});
+  }catch(e){}
+}
 $('shareCard').onclick=()=>{
+  window.stat?.('xmas/tao-thiep');logCard();
   const q=new URLSearchParams({to:$('to').value,msg:$('msg').value,from:$('from').value,theme:$('theme').value,font:$('font').value});
   copy(location.origin+location.pathname+'?'+q.toString(),'Đã sao chép link thiệp – gửi cho người thân nhé!');
 };
@@ -1400,6 +1419,7 @@ async function cardCanvas(){
 }
 schedulePv();                       /* vẽ khung xem trước lần đầu */
 $('dlCard').onclick=async()=>{
+  window.stat?.('xmas/tai-anh');logCard();
   const c=await cardCanvas();
   c.toBlob(async b=>{
     const name='thiep-giang-sinh.png',file=new File([b],name,{type:'image/png'});
@@ -1435,7 +1455,5 @@ document.querySelector('.site-ctrls').prepend($('snowToggle'));
     a.addEventListener('click',e=>{e.preventDefault();document.querySelector(a.hash).scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})})});
 })();
 </script>
-<!-- GoatCounter: đếm lượt xem. Chỉ gửi đường dẫn trang; không gửi ?query, #hash hay tiêu đề (có mã thiệp, tên khách, tên cô dâu chú rể) -->
-<script>(function(){if(location.hostname!=='duongdinhphuc.github.io'||navigator.webdriver)return;var r='';try{var u=new URL(document.referrer);r=u.origin+u.pathname}catch(e){}new Image().src='https://duongdinhphuc.goatcounter.com/count?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent(r)+'&s='+screen.width+'&rnd='+Math.random().toString(36).slice(2,7)})()</script>
 </body>
 </html>

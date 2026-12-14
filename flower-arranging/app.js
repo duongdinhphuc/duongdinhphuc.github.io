@@ -564,7 +564,7 @@
     const fb = feedback(S); $('#chips').innerHTML = fb.map(([g, t, task]) => `<span class="${g ? '' : 'w'}${task ? ' tk' : ''}">${g ? '✓ ' : ''}${t}</span>`).join('');
     const tk = taskOf(S);
     if (tk && fb.filter(c => c[2]).every(c => c[0])) { const d = doneGet();
-      if (!d.includes(tk.id)) { d.push(tk.id); try { localStorage.setItem(DONE, JSON.stringify(d)); } catch (e) {} toast(`🎉 Đạt hết yêu cầu bài "${tk.n}"`); } }
+      if (!d.includes(tk.id)) { d.push(tk.id); try { localStorage.setItem(DONE, JSON.stringify(d)); } catch (e) {} toast(`🎉 Đạt hết yêu cầu bài "${tk.n}"`); window.stat?.('hoa/dat-bai'); } }
   }
   function drawEmpty() {
     const e = $('#empty'), none = !S.items.length;
@@ -838,6 +838,7 @@
   const libPut = a => { try { localStorage.setItem(LIB, JSON.stringify(a)); return true; } catch (e) { toast('Bộ nhớ trình duyệt đầy, chưa lưu được'); return false; } };
   const clean = St => { const o = JSON.parse(JSON.stringify(St)); delete o.lib; delete o.task; return o; };
   async function libSave(asNew) {
+    window.stat?.('hoa/luu-bo-suu-tap');
     const a = libGet(), ent = !asNew && S.lib && a.find(e => e.id === S.lib);
     if (ent) { ent.s = clean(S); ent.t = Date.now(); if (libPut(a)) toast(`Đã cập nhật "${ent.name}"`); return; }
     const def = (S.m === 'vase' ? 'Bình hoa ' : 'Bó hoa ') + (a.filter(e => e.s.m === S.m).length + 1);
@@ -915,7 +916,7 @@
       const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Đang tạo…';
       const url = baseUrl() + '#o=' + await encJ(JSON.stringify({ s: clean(S), o }));
       const png = await makePng(S).catch(() => null);
-      orderReady(orderText(S, o, url), png, o.id);
+      window.stat?.('hoa/dat-hoa'); orderReady(orderText(S, o, url), png, o.id);
     });
   }
   function orderReady(text, png, code) {
@@ -936,6 +937,7 @@
   }
 
   async function share(St) {
+    window.stat?.('hoa/chia-se');
     const url = baseUrl() + '#v=' + await encS(St);
     if (navigator.share) { try { await navigator.share({ title: St.m === 'vase' ? 'Bình hoa tôi cắm' : 'Bó hoa tôi gói', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); toast('Đã chép link, dán vào tin nhắn để gửi'); } catch (e) { ask('Chép link này để gửi', { input: url, copy: true, note: 'Giữ vào ô bên dưới để chép.' }); }
@@ -959,7 +961,7 @@
     return blob;
   }
   async function savePng() {
-    try { download(await makePng(S), (S.m === 'vase' ? 'cam-hoa' : 'goi-hoa') + '.png'); toast('Đã lưu ảnh'); }
+    try { download(await makePng(S), (S.m === 'vase' ? 'cam-hoa' : 'goi-hoa') + '.png'); toast('Đã lưu ảnh'); window.stat?.('hoa/tai-anh'); }
     catch (err) { toast('Không lưu được ảnh trên trình duyệt này'); }
   }
 
@@ -1003,6 +1005,7 @@
   });
   $('#tasks').addEventListener('click', e => {
     const b = e.target.closest('[data-task]'); if (!b) return;
+    window.stat?.('hoa/lam-bai');
     const t = TASKS.find(x => x.id === b.dataset.task), St = Object.assign(blank(t.m), JSON.parse(JSON.stringify(t.set || {})), { task: t.id });
     useAsDraft(St, 'Làm bài mới sẽ thay bản đang làm dở. Vẫn làm?', 'Làm bài');
   });
@@ -1028,6 +1031,7 @@
   });
   $('#presets').addEventListener('click', e => {
     const b = e.target.closest('[data-p-a]'); if (!b) return;
+    window.stat?.('hoa/dung-mau');
     const p = PRESETS.find(x => x.id === b.closest('[data-p]').dataset.p); if (p) useAsDraft(presetOf(p), 'Dùng mẫu này sẽ thay bản đang làm dở. Vẫn dùng?', 'Dùng mẫu');
   });
   $('#libgrid').addEventListener('click', async e => {
@@ -1040,6 +1044,7 @@
     if (b.dataset.wA === 'del' && await ask(`Xoá "${ent.name}" khỏi bộ sưu tập?`, { note: 'Không lấy lại được.', ok: 'Xoá', danger: true })) { libPut(a.filter(x => x.id !== id)); drawStart(); }
   });
   function openEd(m, how, push) {
+    window.stat?.('hoa/' + (m === 'vase' ? 'cam-binh' : 'goi-bo') + '-' + (how === 'resume' ? 'lam-tiep' : how === 'sample' ? 'mau' : 'moi'));
     S = how === 'resume' ? ((load(m) || {}).s || blank(m)) : how === 'sample' ? sample(m) : blank(m);
     if (how !== 'resume') saveNow();
     undo = []; redo = []; sel = null; live = null; drag = null; xray = false; stageCache.clear();
@@ -1067,6 +1072,7 @@
     }
     $('#vprint').hidden = !ord; $('#vedit').textContent = ord ? 'Mở mẫu để chỉnh' : 'Làm tiếp trên bản này';
     if (!viewS) { history.replaceState(null, '', location.pathname); toast('Link không đọc được'); return showStart(); }
+    window.stat?.(ord ? 'hoa/mo-don-nhan' : 'hoa/mo-ban-nhan', true);
     $('#start').hidden = true; $('#ed').hidden = true; $('#view').hidden = false; document.body.classList.remove('editing');
     $('#vt').textContent = ord ? 'Mẫu khách gửi' : viewS.m === 'vase' ? 'Một bình hoa gửi bạn' : 'Một bó hoa gửi bạn';
     $('#vimg').src = svgUrl(viewS, { vb: VB[viewS.m], w: 400, h: 440 });
@@ -1088,8 +1094,9 @@
   const custUrl = () => baseUrl() + '?khach';
   if (!CUST && typeof QR !== 'undefined') {
     $('#qr').innerHTML = QR.svg(custUrl(), { pad: 3 }); $('#qrl').textContent = custUrl();
-    $('#qrcopy').onclick = async () => { try { await navigator.clipboard.writeText(custUrl()); toast('Đã chép link cho khách'); } catch (e) { ask('Chép link này', { input: custUrl(), copy: true, note: 'Giữ vào ô bên dưới để chép.' }); } };
+    $('#qrcopy').onclick = async () => { try { await navigator.clipboard.writeText(custUrl()); toast('Đã chép link cho khách'); window.stat?.('hoa/chep-link-khach'); } catch (e) { ask('Chép link này', { input: custUrl(), copy: true, note: 'Giữ vào ô bên dưới để chép.' }); } };
     $('#qrpng').onclick = async () => {
+      window.stat?.('hoa/tai-qr');
       try { const M = QR.matrix(custUrl()), n = M.length, cell = 16, pad = 4 * cell, W = n * cell + pad * 2, H = W + 90;
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
         g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000';

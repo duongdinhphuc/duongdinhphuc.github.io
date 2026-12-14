@@ -185,6 +185,7 @@
   .off,.off *{animation-play-state:paused!important}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}.bl{display:none}.flame i{animation:none}}
 </style>
+<script src="/assets/stats.js?v=1"></script>
 </head>
 <body>
 <div class="balloons" id="balloons" aria-hidden="true"></div>
@@ -378,7 +379,7 @@ $('micBtn').onclick=async()=>{
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   }catch(e){noMic('Không có quyền dùng micro. Không sao, chạm vào từng ngọn nến để thổi nhé 👆');return}
   const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=1024;buf=new Float32Array(an.fftSize);src.connect(an);
-  micOn=true;calib=[];base=0;$('micBtn').hidden=true;$('meter').classList.add('on');
+  micOn=true;calib=[];base=0;window.stat?.('bday/bat-micro');$('micBtn').hidden=true;$('meter').classList.add('on');
   $('status').textContent='Hít một hơi thật sâu… rồi thổi vào micro 🌬️';
   micLoop();
 };
@@ -404,15 +405,15 @@ function micLoop(t=performance.now()){
 
 /* ---------- Ăn mừng ---------- */
 function celebrate(){
-  if(celebrated)return;celebrated=true;stopMic();
+  if(celebrated)return;celebrated=true;stopMic();window.stat?.('bday/thoi-nen');
   $('status').textContent='Điều ước đã được gửi đi ✨';addBlow();
   $('relight').hidden=false;$('musicBtn').hidden=false;$('micBtn').hidden=true;
   if(viewing){$('reveal').hidden=false;requestAnimationFrame(()=>$('reveal').classList.add('show'))}
   confettiBurst();if(!(window.Site&&Site.isMusicOn()))playSong();
 }
-$('relight').onclick=()=>{buildCandles();$('relight').hidden=true;$('musicBtn').hidden=true;$('micBtn').hidden=false;
+$('relight').onclick=()=>{window.stat?.('bday/thap-lai-nen');buildCandles();$('relight').hidden=true;$('musicBtn').hidden=true;$('micBtn').hidden=false;
   $('status').textContent='Nến đã được thắp lại. Thổi tiếp nào 🕯️'};
-$('musicBtn').onclick=()=>{ensureAudio();playSong()};
+$('musicBtn').onclick=()=>{ensureAudio();playSong();window.stat?.('bday/hat-mung')};
 $('goWish').onclick=()=>{$('wishCard').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});setTimeout(()=>$('wName').focus({preventScroll:true}),500)};
 
 /* tiếng "phù" nhỏ khi nến tắt */
@@ -554,13 +555,13 @@ $('wSend').onclick=async()=>{
     try{
       const r=await fetch(`${DBURL}/wishes?key=${FIREBASE.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({fields:{page:{stringValue:pageId},name:{stringValue:w.name},text:{stringValue:w.text},ts:{timestampValue:new Date(w.ts).toISOString()}}})});
-      if(!r.ok)throw 0;saveLocal(w);newKey=w.ts+w.text;miniBurst();await flyLetter();$('wText').value='';toast('Đã dán lời chúc lên tường 📌');await loadWishes();
+      if(!r.ok)throw 0;window.stat?.('bday/gui-loi-chuc');saveLocal(w);newKey=w.ts+w.text;miniBurst();await flyLetter();$('wText').value='';toast('Đã dán lời chúc lên tường 📌');await loadWishes();
     }catch(e){toast('Chưa gửi được, thử lại sau nhé')}
     $('wSend').disabled=false;return;
   }
   // Chưa có kho lưu: gửi lời chúc qua ứng dụng nhắn tin
   const share=`💌 Chúc mừng sinh nhật!\n"${w.text}"${w.name?`\n— ${w.name}`:''}\n\n${location.origin+location.pathname}`;
-  saveLocal(w);newKey=w.ts+w.text;miniBurst();await flyLetter();$('wText').value='';renderWishes(localWishes().map(x=>({...x,mine:true})));
+  window.stat?.('bday/gui-loi-chuc');saveLocal(w);newKey=w.ts+w.text;miniBurst();await flyLetter();$('wText').value='';renderWishes(localWishes().map(x=>({...x,mine:true})));
   if(navigator.share){try{await navigator.share({text:share});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(share);toast('Đã sao chép lời chúc, dán vào Zalo/Messenger để gửi nhé!')}catch(e){prompt('Sao chép lời chúc:',share)}
 };
@@ -656,7 +657,5 @@ loadBlows();
 /* Nút Trang chủ + ngày/đêm + nhạc dùng chung (assets/site.js) */
 Site.init({homeHref:'../',music:{start:bgStart,stop:bgStop}});
 </script>
-<!-- GoatCounter: đếm lượt xem. Chỉ gửi đường dẫn trang; không gửi ?query, #hash hay tiêu đề (có mã thiệp, tên khách, tên cô dâu chú rể) -->
-<script>(function(){if(location.hostname!=='duongdinhphuc.github.io'||navigator.webdriver)return;var r='';try{var u=new URL(document.referrer);r=u.origin+u.pathname}catch(e){}new Image().src='https://duongdinhphuc.goatcounter.com/count?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent(r)+'&s='+screen.width+'&rnd='+Math.random().toString(36).slice(2,7)})()</script>
 </body>
 </html>

@@ -162,6 +162,16 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // ---------- Trang Giáng sinh: tên người gửi / người nhận, để chủ trang thống kê ----------
+    // Mã document là 20 ký tự hex tính từ nội dung thiệp; chỉ tạo mới, không ai đọc/sửa/xoá được (chủ trang xem trong Console).
+    match /xmas_cards/{id} {
+      allow create: if id.matches('^[0-9a-f]{20}$')
+        && request.resource.data.keys().hasOnly(['from','to'])
+        && request.resource.data.from is string && request.resource.data.from.size() <= 40
+        && request.resource.data.to is string && request.resource.data.to.size() <= 40;
+      allow read, update, delete: if false;
+    }
+
     // ---------- Trang thiệp cưới ----------
     function wedCard(id) { return /databases/$(db)/documents/wed_cards/$(id); }
     function wedKey(id) { return /databases/$(db)/documents/wed_keys/$(id); }
@@ -330,3 +340,7 @@ Firestore → **Data**:
 ## Năm sau
 
 Đổi `POOL` trong `index.html` (ví dụ `tet2028`) và đổi tên các collection trong luật tương ứng, là có cây mới.
+
+## Thiệp Giáng sinh
+
+Khi có người tạo link hoặc tải ảnh thiệp, trang `christmas/` ghi tên người gửi (`from`) và người nhận (`to`) vào `xmas_cards`. Lời chúc không được ghi. Thời điểm tạo là thời gian tạo document. Chưa dán luật ở bước 2 thì việc ghi bị từ chối, nhưng thiệp vẫn dùng bình thường.

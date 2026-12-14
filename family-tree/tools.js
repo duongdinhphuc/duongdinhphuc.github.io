@@ -109,6 +109,7 @@ function openPrint() {
     if (e.target.closest('[data-x]')) closePrint();
     else if (e.target.closest('[data-print]')) {
       await Promise.all([...pw.querySelectorAll('#pg img')].map(i => i.decode ? i.decode().catch(() => {}) : 0));
+      window.stat?.('gia-pha/in-so-do');
       window.print();
     }
   });
@@ -258,6 +259,7 @@ function gcalSn(g) {
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('🎂 Sinh nhật ' + G.nm(g.id)) + '&dates=' + ymd(g.date) + '/' + ymd(e) + '&recur=' + encodeURIComponent('RRULE:FREQ=YEARLY') + '&details=' + encodeURIComponent('Sinh ngày ' + g.b.d + '/' + g.b.m + '/' + g.b.y + (G.doc.name ? '\n' + G.doc.name : ''));
 }
 function ics() {
+  window.stat?.('gia-pha/lich-gio');
   const t = s => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   // dòng dài hơn 75 byte phải gấp lại (chuẩn iCalendar)
   const fold = l => { const enc = new TextEncoder(); let out = '', cur = ''; for (const ch of l) { if (enc.encode(cur + ch).length > 73) { out += cur + '\r\n '; cur = ''; } cur += ch; } return out + cur; };
@@ -801,6 +803,7 @@ async function treeCanvas(o) {
 }
 let iw = null, io = null;
 async function pngRender() {
+  window.stat?.('gia-pha/luu-anh');
   const box = iw.querySelector('.pngv'); box.innerHTML = '<p class="empty">Đang vẽ ảnh…</p>';
   const cv = await treeCanvas(Object.assign({}, io));
   const b = await new Promise(r => cv.toBlob(r, 'image/png'));
@@ -944,7 +947,7 @@ function openBook() {
   f.addEventListener('input', e => { const t = e.target; bo[t.name] = t.type === 'checkbox' ? t.checked : t.value; clearTimeout(f.t); f.t = setTimeout(bookRender, t.type === 'text' ? 250 : 0); });
   bw.addEventListener('click', async e => {
     if (e.target.closest('[data-x]')) closeBook();
-    else if (e.target.closest('[data-print]')) { await Promise.all([...bw.querySelectorAll('.prv img')].map(i => i.decode ? i.decode().catch(() => {}) : 0)); window.print(); }
+    else if (e.target.closest('[data-print]')) { window.stat?.('gia-pha/in-sach'); await Promise.all([...bw.querySelectorAll('.prv img')].map(i => i.decode ? i.decode().catch(() => {}) : 0)); window.print(); }
   });
   bookRender();
 }
@@ -993,6 +996,7 @@ function vkRender() {
 }
 function openVK(g) {
   if (!g) return;
+  window.stat?.('gia-pha/van-khan');
   if (!$('pgsz')) { const st = document.createElement('style'); st.id = 'pgsz'; document.head.appendChild(st); }
   const P = G.P; let sv = {}; try { sv = JSON.parse(localStorage.getItem('giapha:vk') || '{}') || {}; } catch (e) {}
   const tc = sv.tc && P[sv.tc] && !P[sv.tc].dead ? sv.tc : '';

@@ -449,6 +449,7 @@
   .off,.off *{animation-play-state:paused!important}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
+<script src="/assets/stats.js?v=1"></script>
 </head>
 <body>
 <canvas id="petals" aria-hidden="true"></canvas>
@@ -986,6 +987,7 @@ function dropEnvelope(e,done){
   an.onfinish=()=>{f.remove();if(LIXI.st.mode==='local')updateTally();done()};
 }
 function openFortune(fo,replay){
+  if(!replay)window.stat?.(fo.prize?'tet/trung-giai':'tet/hai-loc');
   const [rank,ic,title,text]=QUE[fo.q??0];
   const pz=fo.prize,sp=!!(pz&&pz.special);
   $('qcard').classList.toggle('win',!!pz&&!sp);$('qcard').classList.toggle('sp',sp);$('lx').classList.toggle('sp',sp);
@@ -1015,6 +1017,7 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 $('again').onclick=()=>{closeModal();if(LIXI.st.mode==='local')setTimeout(()=>shake('btn'),350)};
 $('share').onclick=async()=>{
+  window.stat?.('tet/khoe-loc');
   const t=`🧧 Lộc đầu năm ${TET.can} của mình: "${$('qTitle').textContent}" (${$('qRank').textContent})\n${$('qText').textContent}\n\nHái lộc tại: ${location.origin}${location.pathname}`;
   if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(t);toast('Đã sao chép, dán vào Zalo/Messenger để khoe nhé!')}catch(e){prompt('Sao chép:',t)}
@@ -1025,7 +1028,7 @@ $('psend').onclick=async()=>{
   $('psend').disabled=true;
   const ok=await LIXI.sendWinner(fo.env,name,contact).catch(()=>false);
   $('psend').disabled=false;
-  if(ok){fo.sent=true;LIXI.lsSet('tetToday',fo);$('pform').hidden=true;$('again').hidden=false;$('share').hidden=false;toast('Đã gửi! Mình sẽ liên hệ trao quà nhé 🎁')}
+  if(ok){window.stat?.('tet/gui-thong-tin-giai');fo.sent=true;LIXI.lsSet('tetToday',fo);$('pform').hidden=true;$('again').hidden=false;$('share').hidden=false;toast('Đã gửi! Mình sẽ liên hệ trao quà nhé 🎁')}
   else toast('Chưa gửi được, bạn thử lại nhé');
 };
 $('shakeBtn').onclick=()=>{if(LIXI.st.mode==='online'&&LIXI.st.today)showToday();else shake('btn')};
@@ -1210,14 +1213,14 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
     if(picked.size<MIN){toast(`Chọn ít nhất ${MIN} mệnh giá nhé`);return}
     cur={t,f,m,a:[...picked].sort((a,b)=>a-b)};
     lsSet('lxForm',{f});lsSet('lxAmts',[...picked]);
-    $('lxLink').value=linkFor(cur);$('lxOut').hidden=false;$('lxLink').select();
+    $('lxLink').value=linkFor(cur);$('lxOut').hidden=false;window.stat?.('tet/tao-li-xi');$('lxLink').select();
   };
   $('lxLink').addEventListener('focus',e=>e.target.select());
   const shareText=()=>`🧧 ${cur.f} gửi lì xì năm mới cho ${cur.t}! Mở bao tại đây nhé:`;
-  $('lxCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('lxLink').value);toast('Đã sao chép link, dán vào Zalo/Messenger để gửi nhé!')}catch(e){$('lxLink').select();toast('Bạn giữ vào ô link để sao chép nhé')}};
+  $('lxCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('lxLink').value);window.stat?.('tet/gui-li-xi');toast('Đã sao chép link, dán vào Zalo/Messenger để gửi nhé!')}catch(e){$('lxLink').select();toast('Bạn giữ vào ô link để sao chép nhé')}};
   if(!navigator.share)$('lxSend').hidden=true;      // không có bảng chia sẻ (thường là máy tính): chỉ để nút Sao chép
   $('lxSend').onclick=async()=>{const url=$('lxLink').value;
-    if(navigator.share){try{await navigator.share({text:shareText(),url});return}catch(e){if(e.name==='AbortError')return}}
+    if(navigator.share){try{await navigator.share({text:shareText(),url});window.stat?.('tet/gui-li-xi');return}catch(e){if(e.name==='AbortError')return}}
     $('lxCopy').onclick()};
   $('lxTry').onclick=()=>openRv(cur,true);
 
@@ -1247,7 +1250,7 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
     if(!rvData||$('pks').dataset.done)return;
     ensureAudio();
     const idx=[...$('pks').children].indexOf(b);
-    if(!rvPreview)lsSet(rvKey,{o:order,p:idx});
+    if(!rvPreview){lsSet(rvKey,{o:order,p:idx});window.stat?.('tet/mo-bao-li-xi')}
     reveal(b,false);
   }
   function reveal(b,instant){
@@ -1310,7 +1313,7 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rv').hidden&&rvPreview)closeRv()});
 
   const q=new URLSearchParams(location.search).get('lx');
-  if(q){const d=dec(q);if(d)openRv(d,false);else{toast('Link lì xì không đúng hoặc bị thiếu, bạn xin lại link nhé');history.replaceState(null,'',location.pathname)}}
+  if(q){const d=dec(q);if(d){window.stat?.('tet/mo-li-xi-nhan');openRv(d,false)}else{toast('Link lì xì không đúng hoặc bị thiếu, bạn xin lại link nhé');history.replaceState(null,'',location.pathname)}}
 })();
 </script>
 <script>
@@ -1548,7 +1551,7 @@ window.WISH=(function(){
   async function doHeart(id,btn){
     if(btn.disabled)return;btn.disabled=true;
     try{await toggleHeart(id);document.querySelectorAll(`.heart[data-id="${id}"]`).forEach(b=>{syncHeart(b,id);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});
-      if(mine.has(id)&&typeof chime==='function')chime();
+      if(mine.has(id)){window.stat?.('tet/tha-tim');if(typeof chime==='function')chime()}
       const g=tagG.querySelector(`[data-id="${id}"]`),n=hearts.get(id)||0;if(g){g.classList.remove('h1','h2','h3');if(n)g.classList.add(n>=6?'h3':n>=3?'h2':'h1')}
       if(spotList[spotI])fill(spotList[spotI])}
     catch(e){toast('Chưa thả tim được, bạn thử lại nhé')}
@@ -1594,7 +1597,7 @@ window.WISH=(function(){
       const r=await post({text,realText:text,name,topic,secret});
       if(!r.ok){toast(r.reason==='limit'?'Hôm nay bạn đã treo đủ 3 điều ước rồi, mai quay lại nhé 🌸':'Chưa treo được, bạn thử lại nhé');updLeft();return}
       L.lsSet('wishName',name);$('wText').value='';$('wCnt').textContent=`0/${MAXLEN}`;$('wSecret').checked=false;
-      newId=r.id;
+      newId=r.id;window.stat?.('tet/treo-dieu-uoc');
       if(mode==='online')await load().catch(()=>{});
       if(!wishes.some(w=>w.id===r.id))wishes.unshift({id:r.id,uid:L.st.uid||'me',name,text:secret?'':text,topic,secret,ts:Date.now()});
       // điều ước mới luôn được treo: đặt vào chỗ đầu tiên
@@ -1645,7 +1648,5 @@ window.WISH=(function(){
     t.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}));
 })();
 </script>
-<!-- GoatCounter: đếm lượt xem. Chỉ gửi đường dẫn trang; không gửi ?query, #hash hay tiêu đề (có mã thiệp, tên khách, tên cô dâu chú rể) -->
-<script>(function(){if(location.hostname!=='duongdinhphuc.github.io'||navigator.webdriver)return;var r='';try{var u=new URL(document.referrer);r=u.origin+u.pathname}catch(e){}new Image().src='https://duongdinhphuc.goatcounter.com/count?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent(r)+'&s='+screen.width+'&rnd='+Math.random().toString(36).slice(2,7)})()</script>
 </body>
 </html>

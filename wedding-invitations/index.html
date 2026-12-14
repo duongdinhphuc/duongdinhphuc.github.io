@@ -68,6 +68,7 @@
   .plan .go{margin-left:auto;white-space:nowrap;font-weight:800;color:var(--accent)}
   @media(max-width:560px){.plan{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:start}.plan .go{grid-column:2;margin:0}}
 </style>
+<script src="/assets/stats.js?v=1"></script>
 </head>
 <body>
 <canvas id="pt" aria-hidden="true"></canvas>
@@ -118,7 +119,5 @@ addEventListener('pageshow',()=>cards.forEach(x=>x.firstChild.style.viewTransiti
 })();
 </script>
 <script>document.getElementById('plan').addEventListener('click',e=>{const q=new URLSearchParams();['a','b','d'].forEach(k=>{const v=document.getElementById(k).value.trim();if(v)q.set(k,v)});if([...q].length)e.currentTarget.href='so-tay.html?'+q})</script>
-<!-- GoatCounter: đếm lượt xem. Chỉ gửi đường dẫn trang; không gửi ?query, #hash hay tiêu đề (có mã thiệp, tên khách, tên cô dâu chú rể) -->
-<script>(function(){if(location.hostname!=='duongdinhphuc.github.io'||navigator.webdriver)return;var r='';try{var u=new URL(document.referrer);r=u.origin+u.pathname}catch(e){}new Image().src='https://duongdinhphuc.goatcounter.com/count?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent(r)+'&s='+screen.width+'&rnd='+Math.random().toString(36).slice(2,7)})()</script>
 </body>
 </html>
