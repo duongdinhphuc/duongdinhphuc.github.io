@@ -1540,7 +1540,7 @@ async function cardCheck() {
   cardT = now();
   try {
     // phần đọc thiệp (templates.js) chỉ tải khi sổ tay có kết nối thiệp
-    if (typeof WED === 'undefined') await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'templates.js?v=18'; sc.onload = ok; sc.onerror = no; document.head.append(sc); }); const r = await CLOUD.read(doc.s.card, 8000); cardV = { a: r.card.a, b: r.card.b, d: r.card.d }; if (tab === 'home') render(); }
+    if (typeof WED === 'undefined') await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'templates.js?v=19'; sc.onload = ok; sc.onerror = no; document.head.append(sc); }); const r = await CLOUD.read(doc.s.card, 8000); cardV = { a: r.card.a, b: r.card.b, d: r.card.d }; if (tab === 'home') render(); }
   catch (e) { if (e && e.code === 'gone') cardV = null; }
 }
 function cardDiff() {
