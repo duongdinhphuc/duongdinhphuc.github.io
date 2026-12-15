@@ -225,7 +225,7 @@ export function start({ canvas, kind, id, cols, fw, dark }) {
   return { hearts, spray, open, finale, trail };
 }
 
-/* ======================= Mẫu "Phong bì 3D": màn mở thiệp dựng bằng three.js =======================
+/* ======================= Mẫu "Hồng nhung": màn mở thiệp dựng bằng three.js =======================
    Phong bì lơ lửng, nghiêng theo chuột/điện thoại. Chạm: dấu sáp bật ra, nắp lật lên, thiệp trượt ra rồi bay tới
    đúng chỗ của bìa thiệp thật (DOM) để mau.html chuyển sang bìa thật không bị giật. */
 const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, clamp = x => Math.max(0, Math.min(1, x));

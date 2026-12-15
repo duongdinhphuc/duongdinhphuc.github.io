@@ -95,8 +95,8 @@ const T=[
   <g fill="#241d35"><circle cx="138" cy="126" r="9"/><path d="M127 178V150Q127 137 138 137T149 150V178Z"/><circle cx="162" cy="132" r="8.5"/><path d="M153 146Q156 141 162 141T171 148L184 182H144Z"/><path d="M169 128Q180 150 176 172L168 150Z"/></g></g>
   <rect x="28" y="224" width="244" height="174" rx="4" fill="#f6f1e7"/>${tx(38,240,'▶ 14A',8,'viet','#b0463c',{an:'start',w:60})}
   ${tx(150,280,d.a,30,'play','#2b2730',{p:d.b,w:224,k:.52})}${tx(150,306,'×',20,'viet','#b0463c')}${tx(150,338,d.b,30,'play','#2b2730',{p:d.a,w:224,k:.52})}${tx(150,374,d.dt,14,'viet','#6e6670',{ls:3,w:180,k:.58})}`})},
-{id:'phong-bi-3d',amb:'petal',font:'vibes',th:{'stage': '#170b19', 'stage2': '#4a1d3a', 'bg': '#fcf6f1', 'ink': '#4a2a35', 'mut': '#7d5b66', 'acc': '#a8475f', 'on': '#fff', 'card': '#fff', 'line': '#eddccf'},
- n:'Phong bì 3D',e:'Phong bì lơ lửng trong không gian, dấu sáp bật ra, thiệp bay tới trước mặt.',draw:d=>svg('t10',id=>{
+{id:'hong-nhung',amb:'petal',font:'vibes',th:{'stage': '#170b19', 'stage2': '#4a1d3a', 'bg': '#fcf6f1', 'ink': '#4a2a35', 'mut': '#7d5b66', 'acc': '#a8475f', 'on': '#fff', 'card': '#fff', 'line': '#eddccf'},
+ n:'Hồng nhung',e:'Phong bì lơ lửng trong không gian, dấu sáp bật ra, thiệp bay tới trước mặt.',draw:d=>svg('t10',id=>{
   const R=rng(11),I=s=>[...s.trim().split(/\s+/).pop()][0]?.toUpperCase()||'',G=`url(#${id}g)`;
   return `<defs><radialGradient id="${id}a" cx="50%" cy="34%" r="78%"><stop offset="0" stop-color="#fffbf6"/><stop offset="1" stop-color="#f3e2d6"/></radialGradient>
   <linearGradient id="${id}g" x2="1" y2="1"><stop offset="0" stop-color="#ecd08f"/><stop offset=".5" stop-color="#b8862e"/><stop offset="1" stop-color="#f1dba4"/></linearGradient></defs>
