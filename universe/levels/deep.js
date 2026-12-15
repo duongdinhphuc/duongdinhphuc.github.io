@@ -5,10 +5,20 @@
    cosmic – 1 đơn vị = 10 triệu năm ánh sáng: mạng lưới thiên hà, rìa vũ trụ quan sát được ở 4.650. */
 import { LY_KM } from '../fmt.js';
 
-/* đám điểm: pts = [[x,y,z, r,g,b, size], ...] */
+/* bộ đệm điểm ghi thẳng vào mảng số (đám lớn hàng chục nghìn điểm: không tạo mảng nhỏ cho từng điểm, đỡ khựng khi dựng) */
+function buf(max) {
+  const pos = new Float32Array(max * 3), col = new Float32Array(max * 3), sz = new Float32Array(max); let i = 0;
+  return { pos, col, sz, get n() { return i; },
+    add(x, y, z, r, g, b, s) { const k = i * 3; pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; col[k] = r; col[k + 1] = g; col[k + 2] = b; sz[i++] = s; } };
+}
+/* đám điểm: pts = [[x,y,z, r,g,b, size], ...] hoặc một buf() */
 function cloud(THREE, ctx, pts, opt = {}) {
-  const n = pts.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), sz = new Float32Array(n);
-  pts.forEach((p, i) => { pos.set([p[0], p[1], p[2]], i * 3); col.set([p[3], p[4], p[5]], i * 3); sz[i] = p[6]; });
+  let pos, col, sz;
+  if (pts.add) { pos = pts.pos.subarray(0, pts.n * 3); col = pts.col.subarray(0, pts.n * 3); sz = pts.sz.subarray(0, pts.n); }
+  else {
+    const n = pts.length; pos = new Float32Array(n * 3); col = new Float32Array(n * 3); sz = new Float32Array(n);
+    pts.forEach((p, i) => { pos.set([p[0], p[1], p[2]], i * 3); col.set([p[3], p[4], p[5]], i * 3); sz[i] = p[6]; });
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('size', new THREE.BufferAttribute(sz, 1));
   const m = ctx.starMaterial({ twinkle: opt.twinkle ?? 0, attenuate: opt.attenuate ?? true, scale: opt.scale ?? 1 });
@@ -34,25 +44,29 @@ const gauss = rnd => { let u = 0; for (let i = 0; i < 4; i++) u += rnd(); return
 
 /* thiên hà xoắn ốc dạng hạt, bán kính R, n hạt */
 function spiral(THREE, ctx, { n, R, arms = 4, pitch = .22, seed = 1, warm = '#ffd9a0', cool = '#a9c4ff', pink = '#ff9ec7', thick = .06, dim = .13 }) {
-  const rnd = ctx.rnd(seed), pts = [], W = hex(warm), C = hex(cool), P = hex(pink);
+  const rnd = ctx.rnd(seed), pts = buf(n), W = hex(warm), C = hex(cool), P = hex(pink);
+  // thứ tự gọi rnd() giữ nguyên như bản cũ để hình không đổi
   for (let i = 0; i < n; i++) {
     const bulge = rnd() < .22;
     if (bulge) {
       const r = Math.pow(rnd(), 1.6) * R * .16, a = rnd() * Math.PI * 2, u = rnd() * 2 - 1, s = Math.sqrt(1 - u * u);
-      pts.push([r * s * Math.cos(a), r * u * .55, r * s * Math.sin(a), ...W.map(c => c * dim * (.7 + rnd() * .4)), 1.2 + rnd() * 1.6]);
+      const c0 = W[0] * dim * (.7 + rnd() * .4), c1 = W[1] * dim * (.7 + rnd() * .4), c2 = W[2] * dim * (.7 + rnd() * .4);
+      pts.add(r * s * Math.cos(a), r * u * .55, r * s * Math.sin(a), c0, c1, c2, 1.2 + rnd() * 1.6);
       continue;
     }
     if (rnd() < .3) {   // sao rải đều giữa các nhánh, mờ hơn
-      const r = R * Math.pow(rnd(), .7), a = rnd() * Math.PI * 2, y = gauss(rnd) * R * thick * .8;
-      pts.push([Math.cos(a) * r, y, Math.sin(a) * r, ...W.map((w, j) => (w * (1 - r / R) + C[j] * r / R) * dim * .55 * (.5 + rnd() * .5)), .7 + rnd() * .8]);
+      const r = R * Math.pow(rnd(), .7), a = rnd() * Math.PI * 2, y = gauss(rnd) * R * thick * .8, k = r / R, d = dim * .55;
+      const c0 = (W[0] * (1 - k) + C[0] * k) * d * (.5 + rnd() * .5), c1 = (W[1] * (1 - k) + C[1] * k) * d * (.5 + rnd() * .5), c2 = (W[2] * (1 - k) + C[2] * k) * d * (.5 + rnd() * .5);
+      pts.add(Math.cos(a) * r, y, Math.sin(a) * r, c0, c1, c2, .7 + rnd() * .8);
       continue;
     }
     const r = R * (.08 + .92 * Math.pow(rnd(), .85)), arm = (rnd() * arms) | 0;
     const a = arm / arms * Math.PI * 2 + Math.log(r / (R * .08)) / pitch + gauss(rnd) * .42 * (1 - r / R * .4);
     const y = gauss(rnd) * R * thick * (1 - r / R * .7);
-    const k = r / R, pinkish = rnd() < .04;
-    const col = pinkish ? P : W.map((w, j) => w * (1 - k) + C[j] * k);
-    pts.push([Math.cos(a) * r, y, Math.sin(a) * r, ...col.map(c => c * dim * (pinkish ? 2 : 1) * (.55 + rnd() * .5)), (pinkish ? 2.2 : .9) + rnd() * 1.2]);
+    const k = r / R, pinkish = rnd() < .04, d = dim * (pinkish ? 2 : 1);
+    const b0 = pinkish ? P[0] : W[0] * (1 - k) + C[0] * k, b1 = pinkish ? P[1] : W[1] * (1 - k) + C[1] * k, b2 = pinkish ? P[2] : W[2] * (1 - k) + C[2] * k;
+    const c0 = b0 * d * (.55 + rnd() * .5), c1 = b1 * d * (.55 + rnd() * .5), c2 = b2 * d * (.55 + rnd() * .5);
+    pts.add(Math.cos(a) * r, y, Math.sin(a) * r, c0, c1, c2, (pinkish ? 2.2 : .9) + rnd() * 1.2);
   }
   const grp = new THREE.Group();
   grp.add(cloud(THREE, ctx, pts, { scale: R / 50 }));
@@ -176,16 +190,16 @@ function cosmic(THREE, ctx) {
   // các nút (siêu đám thiên hà), nối mỗi nút với 3 nút gần nhất thành sợi
   const nodes = [];
   while (nodes.length < 340) { const p = [(rnd() * 2 - 1) * R, (rnd() * 2 - 1) * R, (rnd() * 2 - 1) * R]; if (Math.hypot(...p) < R) nodes.push(p); }
-  const pts = [], N = ctx.mobile ? 16000 : 32000, gold = hex('#ffd9a8'), blue = hex('#a8c0ff');
+  const N = ctx.mobile ? 16000 : 32000, pts = buf(N), gold = hex('#ffd9a8'), blue = hex('#a8c0ff');
   const edges = [];
   nodes.forEach((a, i) => nodes.map((b, j) => [j, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])]).sort((x, y) => x[1] - y[1]).slice(1, 4).forEach(([j]) => { if (i < j) edges.push([a, nodes[j]]); }));
   for (let i = 0; i < N; i++) {
     const node = rnd() < .3;
     let x, y, z;
-    if (node) { const a = nodes[(rnd() * nodes.length) | 0], s = 60; [x, y, z] = [a[0] + gauss(rnd) * s, a[1] + gauss(rnd) * s, a[2] + gauss(rnd) * s]; }
-    else { const [a, b] = edges[(rnd() * edges.length) | 0], t = rnd(), s = 45; [x, y, z] = [a[0] + (b[0] - a[0]) * t + gauss(rnd) * s, a[1] + (b[1] - a[1]) * t + gauss(rnd) * s, a[2] + (b[2] - a[2]) * t + gauss(rnd) * s]; }
-    const k = rnd(), c = gold.map((g, j) => g * k + blue[j] * (1 - k)), m = .4 + rnd() * .6;
-    pts.push([x, y, z, ...c.map(v => v * m), node ? 1.4 + rnd() * 1.4 : .8 + rnd() * .9]);
+    if (node) { const a = nodes[(rnd() * nodes.length) | 0], s = 60; x = a[0] + gauss(rnd) * s; y = a[1] + gauss(rnd) * s; z = a[2] + gauss(rnd) * s; }
+    else { const e = edges[(rnd() * edges.length) | 0], a = e[0], b = e[1], t = rnd(), s = 45; x = a[0] + (b[0] - a[0]) * t + gauss(rnd) * s; y = a[1] + (b[1] - a[1]) * t + gauss(rnd) * s; z = a[2] + (b[2] - a[2]) * t + gauss(rnd) * s; }
+    const k = rnd(), m = .4 + rnd() * .6;
+    pts.add(x, y, z, (gold[0] * k + blue[0] * (1 - k)) * m, (gold[1] * k + blue[1] * (1 - k)) * m, (gold[2] * k + blue[2] * (1 - k)) * m, node ? 1.4 + rnd() * 1.4 : .8 + rnd() * .9);
   }
   group.add(cloud(THREE, ctx, pts, { scale: 30 }));
   // rìa vũ trụ quan sát được: một quả cầu mờ phát sáng ở viền

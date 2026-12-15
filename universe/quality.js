@@ -6,7 +6,7 @@ export function createGovernor({ min = 0.6, max = Math.min(globalThis.devicePixe
   return {
     feed(frameMs) {
       sum += Math.min(frameMs, 200); n++;
-      if (n < 60) return ratio;
+      if (n < 30) return ratio;   // xét mỗi nửa giây để phản ứng nhanh khi máy bắt đầu giật
       const avg = sum / n; sum = 0; n = 0;
       if (avg > 28 && ratio > min) {
         ratio = round(Math.max(min, ratio - 0.15));

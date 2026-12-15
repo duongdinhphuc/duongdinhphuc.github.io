@@ -25,25 +25,30 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  const governor = createGovernor({ onLow });
-  let ratio = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(ratio); setStarPx(ratio);
+  // điện thoại: vẽ tối đa 1,5 điểm ảnh mỗi điểm CSS (màn 3× vẽ đủ 2×/3× rất tốn GPU mà mắt khó thấy khác)
+  let ratio = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2); renderer.setPixelRatio(ratio); setStarPx(ratio);
+  const governor = createGovernor({ onLow, max: ratio });
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, .01, 2000);
   scene.add(camera);
 
   /* ---------- ảnh bề mặt: hiện màu trơn trước, tải xong mới gắn ảnh, lỗi thì giữ màu ---------- */
-  const loader = new THREE.TextureLoader();
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   // máy tính dùng bản 4K (có sẵn cho các ảnh này), điện thoại dùng bản 2K cho nhẹ
   const HI = new Set(['earth', 'earth-night', 'moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'saturn-ring']);
-  function skin(mat, name, slot = 'map', color = true) {
-    loader.load('tex/' + name + (!mobile && HI.has(name) ? '-4k' : '') + '.webp', t => {
+  const upQ = [];   // ảnh đã giải nén, chờ nạp lên GPU (mỗi khung hình một ảnh, tránh khựng khi vào tầng có nhiều hành tinh)
+  function skin(mat, name, slot = 'map', color = true, onLoad) {
+    const img = new Image(); img.decoding = 'async';
+    img.src = 'tex/' + name + (!mobile && HI.has(name) ? '-4k' : '') + '.webp';
+    img.decode().then(() => upQ.push(() => {
+      const t = new THREE.Texture(img);
       if (slot === 'map' || slot === 'emissiveMap') t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = Math.min(8, maxAniso);
+      t.anisotropy = Math.min(8, maxAniso); t.needsUpdate = true;
+      renderer.initTexture(t);
       if (mat.uniforms) mat.uniforms[slot].value = t; else { mat[slot] = t; if (color && slot === 'map') mat.color.set('#ffffff'); }
-      mat.needsUpdate = true;
-    }, undefined, () => {});
+      mat.needsUpdate = true; onLoad && onLoad(t);
+    })).catch(() => {});   // tải lỗi: giữ màu trơn
   }
   const ctx = { THREE, skin, mobile: !!mobile, renderer, glow: glowTexture(), starMaterial, rnd: seeded };
 
@@ -63,6 +68,9 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     if (!built[id]) { built[id] = BUILD[id](THREE, ctx); built[id].group.visible = false; scene.add(built[id].group); }
     return built[id];
   }
+  // dựng sẵn tầng kế tiếp khi máy rảnh và không đang bay (dựng giữa chuyến bay làm khựng)
+  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 1500);
+  function prebuild(id) { idle(() => { if (built[id]) return; if (busy) return setTimeout(() => prebuild(id), 1500); lv(id); }); }
   let cur = null;          // id tầng đang hiện
   function show(id) {
     if (cur) lv(cur).group.visible = false;
@@ -70,7 +78,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     L.group.visible = true;
     camera.near = L.near; camera.far = L.far; camera.updateProjectionMatrix();
     bg.setLevel(L.bgStars);
-    const i = ORDER.indexOf(id); if (i >= 0 && ORDER[i + 1]) setTimeout(() => lv(ORDER[i + 1]), 1500);   // dựng sẵn tầng kế tiếp
+    const i = ORDER.indexOf(id); if (i >= 0 && ORDER[i + 1]) prebuild(ORDER[i + 1]);
   }
 
   /* ---------- camera: luôn = tâm nhìn + toạ độ cầu (theta, phi, dist) ---------- */
@@ -128,13 +136,15 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
   function fadeTo(v, ms, my) { const a = fadeMat.opacity; return tween(ms, t => { fadeMat.opacity = a + (v - a) * t; }, my); }
   /* đổi sang tầng kề bên (một bậc), giữ cảm giác liền mạch */
   async function step(to, my) {
-    const from = cur, out = ORDER.indexOf(to) > ORDER.indexOf(from), A = lv(from), B = lv(to);
+    const from = cur, out = ORDER.indexOf(to) > ORDER.indexOf(from), A = lv(from);
     if (out) {
       warpV = 1;
       if (!await move(rig.focus || A.home, A.leaveDist, 1400, my, { bump: false })) return false;
       if (!await fadeTo(1, 220, my)) return false;
+      const B = lv(to);   // chưa dựng sẵn thì dựng lúc màn hình đang tối
       show(to); rig.focus = B.anchor; rig.dist = A.leaveDist * B.anchorScale; place();
     } else {
+      const B = lv(to);
       if (!await move(A.anchor, B.leaveDist * A.anchorScale, 1600, my)) return false;
       if (!await fadeTo(1, 220, my)) return false;
       show(to); rig.focus = B.home; rig.dist = B.leaveDist; place();
@@ -208,7 +218,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     const t = lv(cur).targets[id]; if (!t) return null;
     t.obj.getWorldPosition(v); const d = v.distanceTo(camera.position);
     v.project(camera); if (v.z > 1) return null;
-    const r = canvas.getBoundingClientRect();
+    const r = rect;
     const rad = (t.radius || 0) / (d * Math.tan(camera.fov * Math.PI / 360)) * r.height / 2;
     return { x: (v.x + 1) / 2 * r.width + r.left, y: (1 - v.y) / 2 * r.height + r.top, r: rad };
   }
@@ -227,6 +237,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
   function frame(now) {
     raf = 0;
     const dt = Math.min(.1, (now - last) / 1000), ms = now - last; last = now; T += dt;
+    if (upQ.length) upQ.shift()();
     const r = governor.feed(ms); if (r !== ratio) { ratio = r; renderer.setPixelRatio(r); setStarPx(r); resize(); }
     if (rig.auto) rig.theta += rig.auto * dt;
     if (Math.abs(shiftTo - shift) > .001 || Math.abs(shiftXTo - shiftX) > .001) { const k = Math.min(1, dt * 3); shift += (shiftTo - shift) * k; shiftX += (shiftXTo - shiftX) * k; view(); }
@@ -242,7 +253,9 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
   document.addEventListener('visibilitychange', loop);
 
   let shift = 0, shiftTo = 0, shiftX = 0, shiftXTo = 0;   // đẩy khung nhìn lên/xuống (màn mở đầu: Trái Đất nằm cao, chừa chỗ cho chữ)
+  let rect = canvas.getBoundingClientRect();
   function resize() {
+    rect = canvas.getBoundingClientRect();
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); camera.aspect = w / h; fitK = w < h ? Math.pow(h / w, .7) : 1;
     view();
@@ -263,7 +276,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     camKm() { const L = cur && lv(cur); return L && L.kmFrom ? L.kmFrom(camera.position) : 0; },
     labels() { return cur ? lv(cur).labels || [] : []; },
     targets() { return cur ? Object.keys(lv(cur).targets) : []; },
-    worldToScreen(obj) { obj.getWorldPosition(v); v.project(camera); if (v.z > 1) return null; const r = canvas.getBoundingClientRect(); return { x: (v.x + 1) / 2 * r.width + r.left, y: (1 - v.y) / 2 * r.height + r.top }; },
+    worldToScreen(obj) { obj.getWorldPosition(v); v.project(camera); if (v.z > 1) return null; const r = rect; return { x: (v.x + 1) / 2 * r.width + r.left, y: (1 - v.y) / 2 * r.height + r.top }; },
     /* bao nhiêu km ứng với 1 cm (≈ 38 px CSS) ở chỗ đang nhìn; 0 nếu tầng thu nhỏ không đều */
     cmKm() { const L = cur && lv(cur); if (!L || !L.unitKm) return 0; const h = canvas.clientHeight || 1; return 2 * rig.dist * fitK * Math.tan(camera.fov * Math.PI / 360) / h * 38 * L.unitKm; },
     start(level, body, dist) { show(level); rig.focus = body; rig.dist = dist; place(); loop(); },

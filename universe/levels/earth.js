@@ -23,7 +23,7 @@ export function build(THREE, ctx) {
       }`,
   });
   ctx.skin(earthMat, 'earth', 'map'); ctx.skin(earthMat, 'earth-night', 'night');
-  new THREE.TextureLoader().load('tex/earth-clouds.webp', t => { earthMat.uniforms.clouds.value = t; earthMat.uniforms.uCloud.value = 1; }, undefined, () => {});
+  ctx.skin(earthMat, 'earth-clouds', 'clouds', false, () => { earthMat.uniforms.uCloud.value = 1; });
   const earth = new THREE.Mesh(new THREE.SphereGeometry(1, seg, seg / 2), earthMat);
   const tilt = new THREE.Group(); tilt.rotation.z = 23.4 * Math.PI / 180; tilt.add(earth); group.add(tilt);
 
