@@ -7,36 +7,35 @@ export function build(THREE, ctx) {
 
   // Trái Đất: trộn ảnh ngày và đêm theo hướng Mặt Trời, có vệt sáng hoàng hôn
   const earthMat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: null }, night: { value: null }, uSun: { value: SUN }, uBase: { value: new THREE.Color('#2f6fb5') } },
+    uniforms: { map: { value: null }, night: { value: null }, clouds: { value: null }, uCloud: { value: 0 }, uSun: { value: SUN }, uBase: { value: new THREE.Color('#2f6fb5') } },
     vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
-    fragmentShader: `uniform sampler2D map, night; uniform vec3 uSun, uBase; varying vec2 vUv; varying vec3 vN;
+    fragmentShader: `uniform sampler2D map, night, clouds; uniform float uCloud; uniform vec3 uSun, uBase; varying vec2 vUv; varying vec3 vN;
       void main(){ float l = dot(normalize(vN), uSun);
         vec3 day = texture2D(map, vUv).rgb; if (day == vec3(0.)) day = uBase;
-        vec3 nit = texture2D(night, vUv).rgb * vec3(1., .85, .6) * 1.6;
-        float k = smoothstep(-.18, .22, l);
-        vec3 c = mix(nit, day * (.12 + .95 * max(l, 0.)), k);
-        c += vec3(1., .45, .2) * .25 * exp(-pow(l * 7., 2.));
+        vec3 nit = texture2D(night, vUv).rgb; nit = nit * nit * vec3(1.6, 1.25, .8) * 1.8;
+        float k = smoothstep(-.06, .1, l);
+        vec3 c = mix(nit, day * (.04 + 1.05 * max(l, 0.)), k);
+        // mây: chiếu sáng cùng một hướng với mặt đất, nên mặt tối có mây cũng tối theo
+        float cl = texture2D(clouds, vUv).r * uCloud;
+        c = mix(c, vec3(1.) * (.015 + 1.05 * max(l, 0.)), cl * .9);
         gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>
       }`,
   });
   ctx.skin(earthMat, 'earth', 'map'); ctx.skin(earthMat, 'earth-night', 'night');
+  new THREE.TextureLoader().load('tex/earth-clouds.webp', t => { earthMat.uniforms.clouds.value = t; earthMat.uniforms.uCloud.value = 1; }, undefined, () => {});
   const earth = new THREE.Mesh(new THREE.SphereGeometry(1, seg, seg / 2), earthMat);
   const tilt = new THREE.Group(); tilt.rotation.z = 23.4 * Math.PI / 180; tilt.add(earth); group.add(tilt);
 
-  // mây quay chậm hơn mặt đất một chút
-  const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .85, depthWrite: false });
-  cloudMat.opacity = 0;   // chưa có ảnh mây thì ẩn
-  new THREE.TextureLoader().load('tex/earth-clouds.webp', t => { cloudMat.alphaMap = t; cloudMat.opacity = .85; cloudMat.needsUpdate = true; }, undefined, () => {});
-  const clouds = new THREE.Mesh(new THREE.SphereGeometry(1.008, seg, seg / 2), cloudMat); tilt.add(clouds);
 
   // viền khí quyển xanh
-  const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.07, seg, seg / 2), new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: SUN } },
+  const ATM = 1.035, limb = Math.sqrt(1 - 1 / (ATM * ATM));   // độ dày khí quyển; cos góc nhìn tại mép hành tinh
+  const atmo = new THREE.Mesh(new THREE.SphereGeometry(ATM, seg, seg / 2), new THREE.ShaderMaterial({
+    uniforms: { uSun: { value: SUN }, uLimb: { value: limb } },
     vertexShader: `varying vec3 vN, vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform vec3 uSun; varying vec3 vN, vW; void main(){ vec3 v = normalize(cameraPosition - vW);
-      float f = pow(1. - abs(dot(v, vN)), 3.); float l = clamp(dot(vN, uSun) + .35, 0., 1.);
-      gl_FragColor = vec4(vec3(.35, .6, 1.) * f * l * 1.6, f * l); }`,
+    fragmentShader: `uniform vec3 uSun; uniform float uLimb; varying vec3 vN, vW; void main(){ vec3 v = normalize(cameraPosition - vW);
+      float f = pow(clamp(abs(dot(v, vN)) / uLimb, 0., 1.), 2.5); float l = clamp(dot(vN, uSun) + .3, 0., 1.);
+      gl_FragColor = vec4(vec3(.32, .58, 1.) * f * l * 1.4, f * l); }`,
     side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   group.add(atmo);
@@ -66,7 +65,7 @@ export function build(THREE, ctx) {
     labels: [{ obj: iss, text: 'Trạm vũ trụ ISS', near: 6 }],
     kmFrom: p => Math.max(0, p.length() - 1) * 6371,
     update(dt) {
-      earth.rotation.y += dt * .05; clouds.rotation.y += dt * .058;
+      earth.rotation.y += dt * .05;
       moonOrbit.rotation.y += dt * .004; moon.rotation.y += dt * .004;
       issOrbit.rotation.y += dt * .9;
     },

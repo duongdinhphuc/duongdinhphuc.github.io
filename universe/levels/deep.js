@@ -99,7 +99,7 @@ function stars(THREE, ctx) {
 /* ---------------- tầng 4: dải Ngân Hà ---------------- */
 function galaxy(THREE, ctx) {
   const group = new THREE.Group(), targets = {};
-  const mw = spiral(THREE, ctx, { n: ctx.mobile ? 50000 : 120000, R: 50, seed: 21, pitch: .4 });
+  const mw = spiral(THREE, ctx, { n: ctx.mobile ? 50000 : 220000, R: 50, seed: 21, pitch: .4, dim: ctx.mobile ? .13 : .095 });
   group.add(mw);
   const center = new THREE.Object3D(); group.add(center);
   targets['ngan-ha'] = { obj: center, viewDist: 150, radius: 50, phi: .62 };
@@ -119,10 +119,10 @@ function galaxy(THREE, ctx) {
 /* ---------------- tầng 5: Nhóm thiên hà Địa phương ---------------- */
 function group(THREE, ctx) {
   const group = new THREE.Group(), targets = {};
-  const mw = spiral(THREE, ctx, { n: ctx.mobile ? 14000 : 26000, R: 5, seed: 21, pitch: .4 }); group.add(mw);
+  const mw = spiral(THREE, ctx, { n: ctx.mobile ? 14000 : 45000, R: 5, seed: 21, pitch: .4 }); group.add(mw);
   targets['ngan-ha'] = { obj: mw, viewDist: 22, radius: 5 };
   const place = (o, d, ra, dec) => { const a = ra / 24 * Math.PI * 2, b = dec * Math.PI / 180; o.position.set(d * Math.cos(b) * Math.cos(a), d * Math.sin(b), -d * Math.cos(b) * Math.sin(a)); };
-  const m31 = spiral(THREE, ctx, { n: ctx.mobile ? 18000 : 34000, R: 11, seed: 31, arms: 2, pitch: .3, warm: '#ffe2b8', cool: '#c9d6ff' });
+  const m31 = spiral(THREE, ctx, { n: ctx.mobile ? 18000 : 60000, R: 11, seed: 31, arms: 2, pitch: .3, warm: '#ffe2b8', cool: '#c9d6ff' });
   place(m31, 250, .71, 41.27); m31.rotation.set(1.35, .3, .2); group.add(m31);
   targets['andromeda'] = { obj: m31, viewDist: 46, radius: 11, phi: 1.05 };
   const m33 = spiral(THREE, ctx, { n: ctx.mobile ? 5000 : 9000, R: 3, seed: 33, arms: 2, pitch: .3, warm: '#f4e6ff', cool: '#a8c4ff' });

@@ -32,10 +32,12 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
   /* ---------- ảnh bề mặt: hiện màu trơn trước, tải xong mới gắn ảnh, lỗi thì giữ màu ---------- */
   const loader = new THREE.TextureLoader();
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  // máy tính dùng bản 4K (có sẵn cho các ảnh này), điện thoại dùng bản 2K cho nhẹ
+  const HI = new Set(['earth', 'earth-night', 'moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'saturn-ring']);
   function skin(mat, name, slot = 'map', color = true) {
-    loader.load('tex/' + name + '.webp', t => {
+    loader.load('tex/' + name + (!mobile && HI.has(name) ? '-4k' : '') + '.webp', t => {
       if (slot === 'map' || slot === 'emissiveMap') t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = Math.min(4, maxAniso);
+      t.anisotropy = Math.min(8, maxAniso);
       if (mat.uniforms) mat.uniforms[slot].value = t; else { mat[slot] = t; if (color && slot === 'map') mat.color.set('#ffffff'); }
       mat.needsUpdate = true;
     }, undefined, () => {});
