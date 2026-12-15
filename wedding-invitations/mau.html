@@ -70,9 +70,8 @@
   .cpl .ta{animation:cpTa 3.4s ease-in-out infinite}.cpl .ta.bk{animation-delay:-1.2s}
   .stage.off .cpl *{animation-play-state:paused}
   @keyframes cpTa{50%{transform:skewX(-3deg) scaleX(1.04)}}
-  @keyframes cpBow{0%,100%{transform:none}30%,62%{transform:translateY(3px) scaleY(.87)}}
-  @keyframes cpNod{0%,100%{transform:none}30%,62%{transform:translateY(5px) scale(.95)}}
-  @keyframes cpWave{0%,100%{transform:none}18%,54%{transform:rotate(-158deg)}36%,72%{transform:rotate(-132deg)}}
+  @keyframes cpBow{0%{transform:none;animation-timing-function:cubic-bezier(.4,0,.2,1)}32%,58%{transform:translateY(3px) scaleY(.86)}58%{animation-timing-function:cubic-bezier(.5,0,.3,1)}100%{transform:none}}
+  @keyframes cpNod{0%{transform:none;animation-timing-function:cubic-bezier(.4,0,.2,1)}36%,58%{transform:translateY(6px) scale(.94)}58%{animation-timing-function:cubic-bezier(.5,0,.3,1)}100%{transform:none}}
 
   /* Cảnh chào trước khi chạm (8 mẫu): hai bạn chào khách ngay khi mở link, xong thì mờ đi nhường chỗ cho thiệp.
      Động tác đặt trong :not(.greet) nên khi hết giờ hoặc khách chạm sớm thì dừng ở dáng đứng yên rồi mờ đi */
@@ -86,9 +85,6 @@
   @keyframes cpIn{from{opacity:0}}
   @keyframes cpDraw{from{stroke-dashoffset:1}}
   @keyframes cpWash{from{fill-opacity:0}}
-  @keyframes cpTilt{0%,100%{transform:none}35%,70%{transform:rotate(-9deg) translateY(1px)}}
-  @keyframes cpPoint{0%,100%{transform:none}22%,78%{transform:rotate(166deg)}}
-  @keyframes cpWaveL{0%,100%{transform:none}18%,54%{transform:rotate(158deg)}36%,72%{transform:rotate(132deg)}}
   /* kiểu nét bút: chỉ có nét, tự vẽ ra */
   .cpl:is(.line,.pencil,.sil) :is([fill^="url"],.gs){display:none}
   .cpl.line .cp :is(path,ellipse,circle,rect){fill:none!important;stroke:var(--ln)!important;stroke-width:.7;stroke-dasharray:1;stroke-linecap:round;stroke-linejoin:round}
@@ -108,25 +104,23 @@
   .m-toi-gian .cpl{--ln:#5c4a30}
   .m-toi-gian .stage:not(.greet) .cpl .cp *{animation:cpDraw 2.4s .3s ease-in-out both}
   .m-toi-gian .stage:not(.greet) .cpl .b *{animation-delay:.9s}
-  .m-toi-gian .stage:not(.greet) .cpl .up{animation:cpBow 1.4s 3s ease-in-out both}
-  .m-toi-gian .stage:not(.greet) .cpl .hd{animation:cpNod 1.4s 3s ease-in-out both}
+  .m-toi-gian .stage:not(.greet) .cpl .up{animation:cpBow 1.4s 2.8s both}
+  .m-toi-gian .stage:not(.greet) .cpl .hd{animation:cpNod 1.4s 2.8s both}
   /* Hoa màu nước: màu loang ra trên giấy ướt, cô dâu giơ bó hoa chào */
   .m-hoa-mau-nuoc .stage:not(.greet) .cpl{animation:cpBloom 2.2s .2s ease-out both}
   @keyframes cpBloom{from{opacity:0;scale:.9}}
-  .m-hoa-mau-nuoc .stage:not(.greet) .cpl .b .arm{animation:cpWave 1.9s 2.2s ease-in-out both}
-  .m-hoa-mau-nuoc .stage:not(.greet) .cpl .g .up{animation:cpBow 1.5s 2.4s ease-in-out both}
+  .m-hoa-mau-nuoc .stage:not(.greet) .cpl .up{animation:cpBow 1.6s 2.3s both}.m-hoa-mau-nuoc .stage:not(.greet) .cpl .hd{animation:cpNod 1.6s 2.3s both}
   /* Đêm sao: hai bóng dưới trăng, chú rể chỉ lên trời, cô dâu vẫy khách */
+  .m-dem-sao .stage:not(.greet) .cpl .up{animation:cpBow 1.6s 2.3s both}.m-dem-sao .stage:not(.greet) .cpl .hd{animation:cpNod 1.6s 2.3s both}
   .m-dem-sao .stage:not(.greet) .cpl{animation:cpIn 1.4s .2s both}
-  .m-dem-sao .stage:not(.greet) .cpl .g .arm{animation:cpPoint 2.6s 1.2s ease-in-out both}
-  .m-dem-sao .stage:not(.greet) .cpl .b .arm{animation:cpWave 1.7s 2.5s ease-in-out both}
   /* Sen Việt: thuyền trôi qua đầm sen rồi dừng giữa, hai bạn cúi chào */
   .m-sen-viet .cpl{gap:0}
   .m-sen-viet .cpl .boat{position:absolute;left:-34%;width:168%;bottom:-11%;overflow:visible}
   .m-sen-viet .stage:not(.greet) .cpl{animation:cpRow 3.2s .1s cubic-bezier(.2,.7,.3,1) both,cpBob 2.8s ease-in-out infinite}
   @keyframes cpRow{from{transform:translateX(-80vw)}}
   @keyframes cpBob{50%{rotate:1.6deg}}
-  .m-sen-viet .stage:not(.greet) .cpl .up{animation:cpBow 1.6s 3.3s ease-in-out both}
-  .m-sen-viet .stage:not(.greet) .cpl .hd{animation:cpNod 1.6s 3.3s ease-in-out both}
+  .m-sen-viet .stage:not(.greet) .cpl .up{animation:cpBow 1.6s 3.1s both}
+  .m-sen-viet .stage:not(.greet) .cpl .hd{animation:cpNod 1.6s 3.1s both}
   /* Art Deco: đèn rọi bật, hai bạn xoay một vòng rồi cúi chào kiểu sân khấu */
   .m-art-deco .cpl{z-index:8}.m-art-deco .cpl .cp{transform-origin:50% 100%}
   .m-art-deco .stage:not(.greet) .cpl{animation:cpSpot .9s .2s both}
@@ -134,22 +128,21 @@
   .m-art-deco .stage:not(.greet) .cpl .cp{animation:cpSpin 1.3s 1s cubic-bezier(.5,0,.3,1) both}
   .m-art-deco .stage:not(.greet) .cpl .b{animation-delay:1.15s}
   @keyframes cpSpin{from{transform:perspective(500px) rotateY(0)}to{transform:perspective(500px) rotateY(360deg)}}
-  .m-art-deco .stage:not(.greet) .cpl .up{animation:cpBow 1.5s 2.5s ease-in-out both}
+  .m-art-deco .stage:not(.greet) .cpl .up{animation:cpBow 1.5s 2.5s both}.m-art-deco .stage:not(.greet) .cpl .hd{animation:cpNod 1.5s 2.5s both}
   /* Biển xanh: hai bạn đi chân trần dọc mép sóng, để lại dấu chân, tà áo bay, quay lại vẫy */
   .m-bien-xanh .cpl .steps{position:absolute;left:30%;width:210%;bottom:-5%;overflow:visible}
   .m-bien-xanh .cpl .steps ellipse{fill:rgba(120,90,60,.28)}
   .m-bien-xanh .stage:not(.greet) .cpl .steps ellipse{animation:cpIn .3s calc(var(--n)*.27s) both}
+  .m-bien-xanh .stage:not(.greet) .cpl .up{animation:cpBow 1.6s 3s both}.m-bien-xanh .stage:not(.greet) .cpl .hd{animation:cpNod 1.6s 3s both}
   .m-bien-xanh .stage:not(.greet) .cpl .cp{animation:cpWalk 3s linear both,cpStep .5s 6 ease-in-out}
   @keyframes cpWalk{from{transform:translateX(62vw)}to{transform:none}}
   @keyframes cpStep{50%{translate:0 -2.4%}}
   .m-bien-xanh .cpl .ta{animation-duration:1.5s}
-  .m-bien-xanh .stage:not(.greet) .cpl .g .arm{animation:cpWaveL 1.6s 3.1s ease-in-out both}
-  .m-bien-xanh .stage:not(.greet) .cpl .b .arm{animation:cpWave 1.6s 3.35s ease-in-out both}
   /* Thư tay: nét chì phác dần như ai đang ký hoạ, tô nhạt, rồi hai bạn nghiêng đầu cười */
   .m-thu-tay .cpl{--ln:#3f362f}
   .m-thu-tay .stage:not(.greet) .cpl .cp *{animation:cpDraw 2.8s .2s cubic-bezier(.4,.1,.6,1) both,cpWash .8s 3.1s both}
   .m-thu-tay .stage:not(.greet) .cpl .b *{animation-delay:.8s,3.3s}
-  .m-thu-tay .stage:not(.greet) .cpl .hd{animation:cpTilt 1.6s 3.6s ease-in-out both}
+  .m-thu-tay .stage:not(.greet) .cpl .up{animation:cpBow 1.6s 3.2s both}.m-thu-tay .stage:not(.greet) .cpl .hd{animation:cpNod 1.6s 3.2s both}
   .m-thu-tay .stage:not(.greet) .cpl .b .hd{animation-direction:reverse}
   /* Cuộn phim: đoạn phim cũ giật nhẹ, hai bạn đi tới máy quay, cúi chào, rồi khung hình có màu */
   .m-cuon-phim .cpl .cp{transform-origin:50% 100%}
@@ -158,8 +151,8 @@
   .m-cuon-phim .stage:not(.greet) .cpl .cp{animation:cpNear 2.6s .2s cubic-bezier(.3,.6,.4,1) both,cpColor .9s 3.7s both}
   @keyframes cpNear{from{transform:scale(.5) translateY(4%)}}
   @keyframes cpColor{to{filter:none}}
-  .m-cuon-phim .stage:not(.greet) .cpl .up{animation:cpBow 1.5s 2.8s ease-in-out both}
-  .m-cuon-phim .stage:not(.greet) .cpl .hd{animation:cpNod 1.5s 2.8s ease-in-out both}
+  .m-cuon-phim .stage:not(.greet) .cpl .up{animation:cpBow 1.5s 2.8s both}
+  .m-cuon-phim .stage:not(.greet) .cpl .hd{animation:cpNod 1.5s 2.8s both}
   /* 1. Hai cánh cổng đỏ */
   .m-do-vang .door{top:0;bottom:0;width:50.2%;z-index:5;background:radial-gradient(circle 5px,#f3c964 92%,transparent) 0 0/64px 64px,linear-gradient(90deg,#8e0f1a,#b81d29 50%,#8e0f1a);border:6px solid #6a0a13;transition:transform 2s cubic-bezier(.5,0,.2,1)}
   .m-do-vang .door.l{left:0;transform-origin:0 50%;border-right:3px solid #f3c964}.m-do-vang .door.r{right:0;transform-origin:100% 50%;border-left:3px solid #f3c964}
@@ -172,7 +165,7 @@
   .m-do-vang .cpl{left:50%;top:calc(50% - 36px);height:calc(var(--h)*.9);gap:3%;transform:translate(-50%,-50%);transition:opacity .8s 3.5s}
   .m-do-vang .cpl .cp{transition:transform 1.3s 3.1s cubic-bezier(.5,0,.3,1)}
   .m-do-vang .open .cpl{opacity:0}.m-do-vang .open .cpl .g{transform:translateX(-80%) scale(.86)}.m-do-vang .open .cpl .b{transform:translateX(80%) scale(.86)}
-  .m-do-vang .open .cpl .up{animation:cpBow 1.8s 1.2s ease-in-out both}.m-do-vang .open .cpl .hd{animation:cpNod 1.8s 1.2s ease-in-out both}
+  .m-do-vang .open .cpl .up{animation:cpBow 1.8s 1.2s both}.m-do-vang .open .cpl .hd{animation:cpNod 1.8s 1.2s both}
   .m-do-vang .e-cp .cover{transition:transform 1.4s 3.3s cubic-bezier(.2,.9,.3,1),opacity .9s 3.3s}.m-do-vang .e-cp:not(.open) .cover{opacity:0}
 
   /* 2. Phong thư niêm phong sáp */
@@ -258,8 +251,7 @@
   /* thiệp vừa đáp xuống: hai bạn nhỏ bật dậy trên mép thiệp như thiệp nổi, cúi chào, cô dâu vẫy tay, rồi nằm xuống lại */
   .m-hong-nhung .cpl{left:50%;bottom:2%;height:50%;gap:6%;opacity:0;transform-origin:50% 100%;transform:translateX(-50%) perspective(700px) rotateX(-90deg)}
   .m-hong-nhung .open .cpl{animation:cpPop 4.2s 3.3s both}
-  .m-hong-nhung .open .cpl .up{animation:cpBow 1.6s 4.2s ease-in-out both}.m-hong-nhung .open .cpl .hd{animation:cpNod 1.6s 4.2s ease-in-out both}
-  .m-hong-nhung .open .cpl .b .arm{animation:cpWave 1.6s 5.6s ease-in-out both}
+  .m-hong-nhung .open .cpl .up{animation:cpBow 1.6s 4.2s both}.m-hong-nhung .open .cpl .hd{animation:cpNod 1.6s 4.2s both}
   @keyframes cpPop{0%{opacity:0;transform:translateX(-50%) perspective(700px) rotateX(-90deg)}6%{opacity:1}20%,82%{opacity:1;transform:translateX(-50%) perspective(700px) rotateX(0)}100%{opacity:0;transform:translateX(-50%) perspective(700px) rotateX(-90deg)}}
   .m-cuon-phim .flash{inset:0;background:#fff;opacity:0;z-index:8}.m-cuon-phim .open .flash{animation:flash .6s ease-out}
   @keyframes flash{0%{opacity:.95}100%{opacity:0}}
@@ -697,7 +689,7 @@ const CP=PV||reduce?null:{'do-vang':[{},1],'hong-nhung':[{g:'#4f2a45',gk:'#4f2a4
   'dem-sao':[{cl:'sil'},2,4400],
   'sen-viet':[{cl:'silk',g:'#4e7a68',gk:'#3f6455',b:'#f3b3c6',bk:'#f7e3a8',m:'#fffaf0',x:BOAT},2,4900],
   'art-deco':[{cl:'deco',g:'#1d1c22',gk:'#1d1c22',b:'#d9b25f',bk:'#1d1c22',m:'#d9b25f'},2,4200],
-  'bien-xanh':[{g:'#f4f8f8',gk:'#2b6f8a',b:'#4fa3c0',bk:'#f6efe0',m:'#ffffff',x:STEPS},2,4700],
+  'bien-xanh':[{g:'#f4f8f8',gk:'#2b6f8a',b:'#4fa3c0',bk:'#f6efe0',m:'#ffffff',x:STEPS},2,5000],
   'thu-tay':[{cl:'pencil',pl:1,f:FINE&&'cpPn',g:'#a3998e',gk:'#857a70',b:'#c9a58a',bk:'#b0946c',m:'#8a7f74',q:'#f3ead8',s:'#f1dfcc',h:'#5a4e44'},2,5000],
   'cuon-phim':[{cl:'film',g:'#3a3550',gk:'#3a3550',b:'#f0a07f',bk:'#f7c59f',m:'#ffe7b3'},2,4800]}[t.id];
 if(CP)stage.classList.add(CP[1]===2?'e-pre':'e-cp');
