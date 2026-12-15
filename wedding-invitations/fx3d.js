@@ -96,7 +96,10 @@ export function start({ canvas, kind, id, cols, fw, dark }) {
   /* khung nhìn: nửa chiều cao/ngang thấy được ở độ sâu z */
   let W = 1, H = 1, A = 1, small = false;
   const hh = z => TAN * (CZ - z), hw = z => hh(z) * A;
-  function size() {
+  /* trên điện thoại, thanh địa chỉ co giãn khi cuộn làm chiều cao đổi liên tục; dựng lại khung vẽ mỗi lần như thế
+     làm cuộn bị giật. Chỉ dựng lại khi đổi chiều ngang hoặc chiều cao đổi hẳn (xoay máy), còn lại để khung vẽ tự giãn */
+  function size(e) {
+    if (e && innerWidth === W && Math.abs(innerHeight - H) < 200) return;
     W = innerWidth; H = innerHeight; A = W / H; small = W < 700;
     ren.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.5 : 2)); ren.setSize(W, H, false);
     cam.aspect = A; cam.updateProjectionMatrix();

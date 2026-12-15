@@ -364,7 +364,7 @@
   /* ảnh bìa: to hết bề ngang thiệp, trên điện thoại tràn hai mép màn hình; trôi chậm khi cuộn */
   .cov{position:relative;width:100%;aspect-ratio:4/5;max-height:96vh;margin:30px auto 8px;border-radius:22px;overflow:hidden;background:var(--card);box-shadow:0 24px 60px rgba(0,0,0,.26)}
   @media(max-width:760px){.cov{width:calc(100% + 36px);margin-left:-18px;border-radius:0}}
-  .cov img{position:absolute;left:0;top:-6%;width:100%;height:112%;object-fit:cover;opacity:0;transform:translateY(var(--py,0px)) scale(1.14);transition:opacity 1s,scale 0s}
+  .cov img{position:absolute;left:0;top:-6%;width:100%;height:112%;object-fit:cover;opacity:0;transform:translateY(var(--py,0px)) scale(1.14);transition:opacity 1s,scale 0s;will-change:transform}
   .cov img.ok{opacity:1;animation:kb 18s ease-in-out infinite alternate}
   @keyframes kb{from{scale:1}to{scale:1.1}}
   .cov::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 -80px 90px -60px rgba(0,0,0,.4)}
@@ -703,7 +703,7 @@ const stageFx={'do-vang':'<div class="fx door l"></div><div class="fx door r"></
 const DUR={'do-vang':2300,'toi-gian':3300,'hoa-mau-nuoc':3200,'dem-sao':3900,'sen-viet':3200,'art-deco':3600,'bien-xanh':3400,'thu-tay':4600,'cuon-phim':3600,'hong-nhung':3300}[t.id]+(CP&&CP[1]===1?2300:0);   // mẫu có cảnh chào trước khi hiện thiệp thì chờ thêm
 const GO={'do-vang':'🏮 Chạm để mở cổng','toi-gian':'💌 Chạm để mở dấu sáp','hoa-mau-nuoc':'🌸 Chạm cho hoa nở','dem-sao':'✨ Chạm để nối sao','sen-viet':'🪷 Chạm cho sen nở','art-deco':'🎭 Chạm để kéo rèm','bien-xanh':'🌊 Chạm cho sóng rút','thu-tay':'🎀 Chạm để cởi dây','cuon-phim':'🎞️ Chạm để rửa ảnh','hong-nhung':'💌 Chạm để mở phong bì'}[t.id];
 /* nạp three.js một lần cho cả hiệu ứng nền lẫn màn mở của mẫu Hồng nhung */
-const FX3D=!reduce&&!PV?import('./fx3d.js?v=1').catch(()=>null):Promise.resolve(null);
+const FX3D=!reduce&&!PV?import('./fx3d.js?v=2').catch(()=>null):Promise.resolve(null);
 let ENV=null;
 if(t.id==='hong-nhung'&&!reduce&&!PV){
   stage.classList.add('e3d');const c=document.createElement('canvas');c.id='env3';c.setAttribute('aria-hidden','true');stage.prepend(c);
@@ -851,10 +851,13 @@ function drawTl(){for(const e of $('main').querySelectorAll('.tl')){const w=e.cl
   let d=`M${P[0]}`;for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[x,y]=P[i],m=(y-b)/2;d+=` C${a} ${b+m} ${x} ${y-m} ${x} ${y}`}e.querySelectorAll('path').forEach(q=>q.setAttribute('d',d))}}
 new ResizeObserver(drawTl).observe($('main'));if(document.fonts)document.fonts.ready.then(drawTl);
 /* cuộn: hoạ tiết trôi và xoay chậm, dòng thời gian đầy dần */
-let sq=0;function onScroll(){if(sq)return;sq=requestAnimationFrame(()=>{sq=0;const vh=innerHeight;
-  if(!reduce)for(const e of pxs){const r=e.parentElement.getBoundingClientRect();if(r.bottom<-300||r.top>vh+300)continue;const k=(r.top+r.height/2-vh/2)/vh;e.style.transform=`translateY(${(k*-120).toFixed(1)}px) rotate(${(k*(['sen-viet','bien-xanh','art-deco'].includes(t.id)?10:46)).toFixed(1)}deg)`}
-  const cv0=document.querySelector('.cov');if(cv0&&!reduce&&!PV){const r=cv0.getBoundingClientRect();if(r.bottom>0&&r.top<vh)cv0.firstElementChild.style.setProperty('--py',((r.top+r.height/2-vh/2)/vh*-.06*r.height).toFixed(1)+'px')}
-  for(const e of tls){const r=e.getBoundingClientRect();e.style.setProperty('--p',PV||reduce?1:Math.max(0,Math.min(1,(vh*.72-r.top)/r.height)).toFixed(3))}})}
+let sq=0;const pxRot=['sen-viet','bien-xanh','art-deco'].includes(t.id)?10:46,put=(e,k,v)=>{if(e._v!==v){e._v=v;k?e.style.setProperty(k,v):e.style.transform=v}};
+/* đọc hết vị trí trước rồi mới ghi: đọc xen kẽ với ghi bắt trình duyệt tính lại kiểu dáng giữa chừng, mỗi khung cuộn nhiều lần */
+function onScroll(){if(sq)return;sq=requestAnimationFrame(()=>{sq=0;const vh=innerHeight,w=[];
+  if(!reduce)for(const e of pxs){const r=e.parentElement.getBoundingClientRect();if(r.bottom<-300||r.top>vh+300)continue;const k=(r.top+r.height/2-vh/2)/vh;w.push([e,0,`translateY(${(k*-120).toFixed(1)}px) rotate(${(k*pxRot).toFixed(1)}deg)`])}
+  const cv0=document.querySelector('.cov');if(cv0&&!reduce&&!PV){const r=cv0.getBoundingClientRect();if(r.bottom>0&&r.top<vh)w.push([cv0.firstElementChild,'--py',((r.top+r.height/2-vh/2)/vh*-.06*r.height).toFixed(1)+'px'])}
+  for(const e of tls){const r=e.getBoundingClientRect();w.push([e,'--p',PV||reduce?'1':Math.max(0,Math.min(1,(vh*.72-r.top)/r.height)).toFixed(3)])}
+  for(const[e,k,v]of w)put(e,k,v)})}
 addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
 const side=(n,x,y)=>x||y?`<div><small>${n}</small><p>${[x,y].filter(Boolean).map(esc).join('<br>')}</p></div>`:'';
 /* ---------- Thông tin cho khách và mừng cưới: chỉ hiện khi người tạo bật và có nội dung ---------- */
