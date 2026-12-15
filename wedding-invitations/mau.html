@@ -64,8 +64,9 @@
 
 
   /* Cảnh chào: cô dâu chú rể (couple.js). Phần dùng chung; từng mẫu tự dàn cảnh bên dưới */
-  .cpl{position:absolute;z-index:4;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.28))}
+  .cpl{position:absolute;z-index:4;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
   .cpl .cp{height:100%;width:auto;overflow:visible}
+  .e-pre .cpl,.e-pre .cpl .cp{will-change:transform}
   .cpl .ta{animation:cpTa 3.4s ease-in-out infinite}.cpl .ta.bk{animation-delay:-1.2s}
   .stage.off .cpl *{animation-play-state:paused}
   @keyframes cpTa{50%{transform:skewX(-3deg) scaleX(1.04)}}
@@ -78,6 +79,7 @@
   .e-pre .cpl{left:50%;top:calc(50% - 36px);height:calc(var(--h)*.86);gap:2%;translate:-50% -50%}
   .e-pre .scene{transition:opacity .8s}
   .e-pre:not(.greet) .scene{opacity:0}
+  .e-pre.wait .cpl{display:none}
   .e-pre.greet .cpl{animation:cpOut .7s both}
   .e-pre:not(.greet):not(.open) .hint{opacity:0;visibility:hidden}
   @keyframes cpOut{to{opacity:0;visibility:hidden}}
@@ -88,14 +90,11 @@
   @keyframes cpPoint{0%,100%{transform:none}22%,78%{transform:rotate(166deg)}}
   @keyframes cpWaveL{0%,100%{transform:none}18%,54%{transform:rotate(158deg)}36%,72%{transform:rotate(132deg)}}
   /* kiểu nét bút: chỉ có nét, tự vẽ ra */
-  .cpl.line,.cpl.pencil{filter:none}
-  .cpl:is(.line,.pencil) [fill^="url"]{display:none}
+  .cpl:is(.line,.pencil,.sil) :is([fill^="url"],.gs){display:none}
   .cpl.line .cp :is(path,ellipse,circle,rect){fill:none!important;stroke:var(--ln)!important;stroke-width:.7;stroke-dasharray:1;stroke-linecap:round;stroke-linejoin:round}
   .cpl.pencil .cp :is(path,ellipse,circle,rect){fill-opacity:.2;stroke:var(--ln)!important;stroke-width:.85;stroke-dasharray:1;stroke-linecap:round;stroke-linejoin:round}
   /* kiểu bóng đen in trên trăng */
-  .cpl.sil{filter:drop-shadow(0 0 5px rgba(255,236,190,.55))}
   .cpl.sil .cp :is(path,ellipse,circle,rect){fill:#0d0b1f!important;stroke:none!important}
-  .cpl.sil [fill^="url"]{display:none}
   .cpl.sil::before{content:"";position:absolute;left:50%;top:-6%;width:118%;aspect-ratio:1;translate:-50% 0;border-radius:50%;z-index:-1;
     background:radial-gradient(circle,#fff6da 0 40%,rgba(255,240,200,.38) 43%,transparent 66%)}
   /* kiểu tranh lụa, Art Deco, phim cũ */
@@ -112,9 +111,8 @@
   .m-toi-gian .stage:not(.greet) .cpl .up{animation:cpBow 1.4s 3s ease-in-out both}
   .m-toi-gian .stage:not(.greet) .cpl .hd{animation:cpNod 1.4s 3s ease-in-out both}
   /* Hoa màu nước: màu loang ra trên giấy ướt, cô dâu giơ bó hoa chào */
-  .m-hoa-mau-nuoc .cpl{padding:0 calc(var(--h)*.16);-webkit-mask:radial-gradient(closest-side,#000 62%,transparent) 50% 62%/300% 300% no-repeat;mask:radial-gradient(closest-side,#000 62%,transparent) 50% 62%/300% 300% no-repeat}
   .m-hoa-mau-nuoc .stage:not(.greet) .cpl{animation:cpBloom 2.2s .2s ease-out both}
-  @keyframes cpBloom{from{-webkit-mask-size:0 0;mask-size:0 0;opacity:.3}}
+  @keyframes cpBloom{from{opacity:0;scale:.9}}
   .m-hoa-mau-nuoc .stage:not(.greet) .cpl .b .arm{animation:cpWave 1.9s 2.2s ease-in-out both}
   .m-hoa-mau-nuoc .stage:not(.greet) .cpl .g .up{animation:cpBow 1.5s 2.4s ease-in-out both}
   /* Đêm sao: hai bóng dưới trăng, chú rể chỉ lên trời, cô dâu vẫy khách */
@@ -132,7 +130,7 @@
   /* Art Deco: đèn rọi bật, hai bạn xoay một vòng rồi cúi chào kiểu sân khấu */
   .m-art-deco .cpl{z-index:8}.m-art-deco .cpl .cp{transform-origin:50% 100%}
   .m-art-deco .stage:not(.greet) .cpl{animation:cpSpot .9s .2s both}
-  @keyframes cpSpot{from{opacity:0;filter:brightness(0)}}
+  @keyframes cpSpot{from{opacity:0}}
   .m-art-deco .stage:not(.greet) .cpl .cp{animation:cpSpin 1.3s 1s cubic-bezier(.5,0,.3,1) both}
   .m-art-deco .stage:not(.greet) .cpl .b{animation-delay:1.15s}
   @keyframes cpSpin{from{transform:perspective(500px) rotateY(0)}to{transform:perspective(500px) rotateY(360deg)}}
@@ -628,7 +626,7 @@
 <script src="../assets/site.js?v=7"></script>
 <script src="nhac.js?v=3"></script>
 <script src="templates.js?v=19"></script>
-<script src="couple.js?v=4"></script>
+<script src="couple.js?v=5"></script>
 <script src="qr.js?v=1"></script>
 <script src="cloud.js?v=4"></script>
 <script src="rsvp.js?v=1"></script>
@@ -692,20 +690,21 @@ const BOAT='<svg class="boat" viewBox="0 0 300 80" aria-hidden="true"><path d="M
 const STEPS='<svg class="steps" viewBox="0 0 400 30" aria-hidden="true">'+Array.from({length:12},(_,i)=>`<ellipse style="--n:${i}" cx="${385-i*30}" cy="${i%2?20:12}" rx="5" ry="2.6"/>`).join('')+'</svg>';
 /* cảnh chào của cô dâu chú rể: [màu áo và kiểu vẽ, chỗ đặt, thời lượng chào trước khi chạm (ms)]
    chỗ đặt: 1 trên sân khấu sau khi chạm, 0 trên thiệp sau khi chạm, 2 chào ngay khi mở link */
+const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches;
 const CP=PV||reduce?null:{'do-vang':[{},1],'hong-nhung':[{g:'#4f2a45',gk:'#4f2a45',b:'#a8475f',bk:'#c9a24d',m:'#c9a24d'},0],
   'toi-gian':[{cl:'line',pl:1},2,4300],
-  'hoa-mau-nuoc':[{cl:'wc',f:'cpWc',bq:1,g:'#7c9a86',gk:'#5f7f6b',b:'#ec9bb0',bk:'#f6d38a',m:'#fff4e6'},2,4200],
+  'hoa-mau-nuoc':[{cl:'wc',f:FINE&&'cpWc',bq:1,g:'#7c9a86',gk:'#5f7f6b',b:'#ec9bb0',bk:'#f6d38a',m:'#fff4e6'},2,4200],
   'dem-sao':[{cl:'sil'},2,4400],
   'sen-viet':[{cl:'silk',g:'#4e7a68',gk:'#3f6455',b:'#f3b3c6',bk:'#f7e3a8',m:'#fffaf0',x:BOAT},2,4900],
   'art-deco':[{cl:'deco',g:'#1d1c22',gk:'#1d1c22',b:'#d9b25f',bk:'#1d1c22',m:'#d9b25f'},2,4200],
   'bien-xanh':[{g:'#f4f8f8',gk:'#2b6f8a',b:'#4fa3c0',bk:'#f6efe0',m:'#ffffff',x:STEPS},2,4700],
-  'thu-tay':[{cl:'pencil',pl:1,f:'cpPn',g:'#a3998e',gk:'#857a70',b:'#c9a58a',bk:'#b0946c',m:'#8a7f74',q:'#f3ead8',s:'#f1dfcc',h:'#5a4e44'},2,5000],
+  'thu-tay':[{cl:'pencil',pl:1,f:FINE&&'cpPn',g:'#a3998e',gk:'#857a70',b:'#c9a58a',bk:'#b0946c',m:'#8a7f74',q:'#f3ead8',s:'#f1dfcc',h:'#5a4e44'},2,5000],
   'cuon-phim':[{cl:'film',g:'#3a3550',gk:'#3a3550',b:'#f0a07f',bk:'#f7c59f',m:'#ffe7b3'},2,4800]}[t.id];
 if(CP)stage.classList.add(CP[1]===2?'e-pre':'e-cp');
 let gt=0;
 function greet(){if(!CP||CP[1]!==2)return;clearTimeout(gt);stage.classList.remove('greet');void stage.offsetWidth;gt=setTimeout(()=>stage.classList.add('greet'),CP[2]);
   if(t.id==='hoa-mau-nuoc')gt2=setTimeout(()=>{const b=stage.querySelector('.cpl .b');if(b&&!stage.classList.contains('greet'))FX.spray(b.getBoundingClientRect())},2700)}
-let gt2=0;
+let gt2=0,fxReady;const fxOn=new Promise(r=>fxReady=r);
 const stageFx={'do-vang':'<div class="fx door l"></div><div class="fx door r"></div>'+(CP?couple(CP[0]):''),
   'art-deco':`<div class="fx cur l"></div><div class="fx cur r"></div><svg class="fx fanfx" viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="#d9b25f" stroke-width="2"><path d="${Array.from({length:13},(_,i)=>{const a=(180+i*15)*Math.PI/180;return `M110 114L${(110+Math.cos(a)*104).toFixed(1)} ${(114+Math.sin(a)*104).toFixed(1)}`}).join('')}M6 114A104 104 0 0 1 214 114M42 114A68 68 0 0 1 178 114M6 114H214"/></g></svg>`,
   'cuon-phim':'<div class="fx flash"></div>'}[t.id]||'';
@@ -725,7 +724,10 @@ function renderCover(){$('cover').innerHTML=t.draw(C);document.querySelectorAll(
   scene.querySelectorAll(':scope > .fx').forEach(e=>e.remove());scene.insertAdjacentHTML('beforeend',sceneFx())}
 if(GUEST)stage.insertAdjacentHTML('beforeend',`<div class="to"><span>Thân mời ${esc(GUEST)}</span></div>`);
 renderCover();stage.insertAdjacentHTML('beforeend',stageFx);
-if(CP&&CP[1]===2){stage.insertAdjacentHTML('beforeend',couple(CP[0]));greet()}
+/* lớp hiệu ứng 3D khởi động (dựng WebGL, dịch shader) làm trang khựng một nhịp, trên điện thoại có khi cả giây;
+   nên cảnh chào chờ nó xong rồi mới bắt đầu, để cú khựng rơi vào lúc chưa có gì chuyển động */
+if(CP&&CP[1]===2){stage.classList.add('wait');stage.insertAdjacentHTML('beforeend',couple(CP[0]));
+  Promise.race([fxOn,new Promise(r=>setTimeout(r,1600))]).then(()=>{stage.classList.remove('wait');greet()})}
 /* khung cảnh: [phía sau thiệp, phía trước thiệp] */
 const LAN='<svg class="lan" style="left:VX%;animation-delay:VDs" viewBox="0 0 90 170" aria-hidden="true"><path d="M45 0V44" stroke="#f3c964" stroke-width="2"/><rect x="28" y="42" width="34" height="8" rx="3" fill="#f3c964"/><ellipse cx="45" cy="82" rx="38" ry="34" fill="#e0333c"/><path d="M45 48V116M25 53Q8 82 25 111M65 53Q82 82 65 111" stroke="#f9dc8e" stroke-opacity=".6" fill="none" stroke-width="1.6"/><ellipse cx="45" cy="84" rx="17" ry="20" fill="#ffd98a" opacity=".5"/><rect x="28" y="113" width="34" height="8" rx="3" fill="#f3c964"/><path d="M38 121V158M45 121V166M52 121V158" stroke="#f3c964" stroke-width="3"/></svg>';
 const lan=(x,d)=>LAN.replace('VX',x).replace('VD',d),vars=(o)=>Object.entries(o).map(([k,v])=>(k.length<3?'--':'')+k+':'+v).join(';');
@@ -1007,7 +1009,7 @@ if(!reduce&&!PV){
   if(matchMedia('(hover:hover) and (pointer:fine)').matches)addEventListener('pointermove',e=>FX.trail(e.clientX,e.clientY),{passive:true});
   const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)/255};
   FX3D.then(m=>m&&m.start({canvas:$('amb3'),kind:KIND,id:t.id,cols:COL.length?COL:['#fffdf8','#efe3cc','#c98e92'],fw:FW,dark:lum(t.th.bg)<.35})).catch(()=>null)
-    .then(f=>{if(f){FX=f;$('amb').remove()}else{$('amb3').remove();FX=fx2d()}});
+    .then(f=>{if(f){FX=f;$('amb').remove()}else{$('amb3').remove();FX=fx2d()}requestAnimationFrame(()=>requestAnimationFrame(fxReady))});
 }
 
 /* ---------- Chuyển mẫu ---------- */

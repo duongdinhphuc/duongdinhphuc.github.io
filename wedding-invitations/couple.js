@@ -31,6 +31,7 @@ function couple(o) {
 
   const GL = 'M44.5 124C43.5 150 41.5 178 39.5 203C52 207.5 72 207.5 84.5 203C82.5 178 80.5 150 79.5 124Z';
   const groom = `<svg class="cp g" viewBox="30 14 64 222" aria-hidden="true">${defs}
+    <ellipse class="gs" cx="62" cy="233" rx="24" ry="3.6" fill="rgba(0,0,0,.18)"/>
     <path d="M51 196C50.5 208 50.5 220 51 228H60.5C61 220 61 208 60.5 196ZM63.5 196C63 208 63 220 63.5 228H73C73.5 220 73.5 208 73 196Z" fill="${c.q}"/>
     <path d="M49.5 227.5C49.5 231 51 233 56 233S62 231.5 61.5 227.5ZM62.5 227.5C62 231.5 63.5 233 68 233S74.5 231 74.5 227.5Z" fill="${c.h}"/>
     ${cloth(GL, c.g)}
@@ -65,6 +66,7 @@ function couple(o) {
         <circle cx="138" cy="108" r="3.4" fill="#f4a3b5"/><circle cx="144.5" cy="107.5" r="3.6" fill="#fbe3d3"/><circle cx="141.5" cy="103.5" r="3.3" fill="#e57d93"/><circle cx="136.5" cy="103" r="2.6" fill="#fff3f5"/><circle cx="146.5" cy="102.5" r="2.4" fill="#f4a3b5"/>
         <circle cx="141.5" cy="103.5" r="1.2" fill="#b5405a"/><circle cx="144.5" cy="107.5" r="1.2" fill="#e09a75"/>`;
   const bride = `<svg class="cp b" viewBox="108 14 60 226" aria-hidden="true">${defs}
+    <ellipse class="gs" cx="138" cy="236" rx="25" ry="3.6" fill="rgba(0,0,0,.18)"/>
     <path d="${BP}" fill="${c.q}"/><path d="${BP}" fill="${V}" opacity=".5"/>
     <g class="ta bk" style="transform-origin:138px 122px">${cloth(BB, c.b)}<path d="${BB}" fill="rgba(0,0,0,.16)"/></g>
     <g class="ta" style="transform-origin:138px 120px">${cloth(BF, c.b)}
