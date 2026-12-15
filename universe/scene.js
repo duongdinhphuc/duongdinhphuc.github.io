@@ -56,7 +56,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
   const bg = starfield(mobile ? 6000 : 15000);
   scene.add(bg.points);
   /* vệt sao khi bay nhanh + bụi trôi trước mặt (gắn vào camera) */
-  const warp = warpLines(260); camera.add(warp.lines);
+  const warp = warpLines(mobile ? 70 : 110); camera.add(warp.lines);
   const dust = dustPoints(mobile ? 160 : 300); camera.add(dust.points);
   /* màn chớp khi đổi tầng */
   const fadeMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
@@ -352,23 +352,62 @@ function starfield(n) {
   };
 }
 
+/* vệt sao băng khi bay nhanh: đầu sáng trắng xanh, đuôi thuôn nhỏ dần, ngả cam rồi tắt hẳn.
+   Mỗi vệt là một dải tam giác (5 đỉnh) quay mặt về camera + một chấm sáng ở đầu; độ sáng, tốc độ, độ dài khác nhau. */
 function warpLines(n) {
-  const pos = new Float32Array(n * 6), seed = [];
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  for (let i = 0; i < n; i++) seed.push([(Math.random() * 2 - 1) * 14, (Math.random() * 2 - 1) * 9, -Math.random() * 60]);
-  const mat = new THREE.LineBasicMaterial({ color: 0xc8d6ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-  const lines = new THREE.LineSegments(g, mat); lines.frustumCulled = false; lines.renderOrder = 5;
+  const S = [], pos = new Float32Array(n * 15), col = new Float32Array(n * 15), idx = [];
+  const hp = new Float32Array(n * 3), hc = new Float32Array(n * 3), hs = new Float32Array(n);
+  const spawn = (p, far) => {
+    const a = Math.random() * Math.PI * 2, r = .6 + Math.sqrt(Math.random()) * 13;   // chừa khoảng giữa: không có vệt chĩa thẳng vào mắt
+    p.x = Math.cos(a) * r; p.y = Math.sin(a) * r * .65;
+    p.z = far ? -40 - Math.random() * 25 : -3 - Math.random() * 62;
+    p.sp = .6 + Math.random() * .9; p.len = .5 + Math.random();
+    p.b = .4 + Math.pow(Math.random(), 2.5) * .6;                 // đa số mờ, thỉnh thoảng một vệt rất sáng
+    p.fl = Math.random() * 6.28;
+    const d = Math.hypot(p.x, p.y); p.nx = -p.y / d; p.ny = p.x / d;
+  };
+  for (let i = 0; i < n; i++) {
+    const p = {}; spawn(p, false); S.push(p);
+    const o = i * 5; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4);
+    hs[i] = 2.5 + p.b * 2.5;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const tails = new THREE.Mesh(g, mat); tails.frustumCulled = false; tails.renderOrder = 5;
+  const hg = new THREE.BufferGeometry();
+  hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3)); hg.setAttribute('size', new THREE.BufferAttribute(hs, 1));
+  const hm = starMaterial({ twinkle: 0 });
+  const heads = new THREE.Points(hg, hm); heads.frustumCulled = false; heads.renderOrder = 6;
+  const lines = new THREE.Group(); lines.add(tails, heads);
+  let T = 0;
   return {
     lines,
     update(dt, v) {
-      mat.opacity = Math.min(.55, v * .7); lines.visible = v > .02;
-      if (!lines.visible) return;
-      const sp = 80 * v * dt, len = 1 + v * 9;
-      seed.forEach((p, i) => {
-        p[2] += sp; if (p[2] > -1) { p[2] -= 60; p[0] = (Math.random() * 2 - 1) * 14; p[1] = (Math.random() * 2 - 1) * 9; }
-        pos.set([p[0], p[1], p[2], p[0], p[1], p[2] - len], i * 6);
+      lines.visible = v > .02; if (!lines.visible) return;
+      T += dt; mat.opacity = Math.min(.85, v); hm.uniforms.uOp.value = mat.opacity;
+      const go = 80 * v * dt;
+      S.forEach((p, i) => {
+        p.z += go * p.sp; if (p.z > -1.5) spawn(p, true);
+        // hiện dần ở xa, tắt dần khi sát mắt; chập chờn nhẹ như vật cháy trong khí quyển
+        const f = Math.min(1, (p.z + 65) / 12) * Math.min(1, (-1.5 - p.z) / 3) * p.b * (.85 + .15 * Math.sin(T * 23 + p.fl));
+        const L = (2 + v * 9) * p.len, w = .0011 * -p.z * (.5 + p.b);
+        const zm = p.z - L * .3, zt = p.z - L, wm = w * .6;
+        const o = i * 15;
+        pos[o] = p.x + p.nx * w;  pos[o + 1] = p.y + p.ny * w;  pos[o + 2] = p.z;
+        pos[o + 3] = p.x - p.nx * w; pos[o + 4] = p.y - p.ny * w; pos[o + 5] = p.z;
+        pos[o + 6] = p.x + p.nx * wm; pos[o + 7] = p.y + p.ny * wm; pos[o + 8] = zm;
+        pos[o + 9] = p.x - p.nx * wm; pos[o + 10] = p.y - p.ny * wm; pos[o + 11] = zm;
+        pos[o + 12] = p.x; pos[o + 13] = p.y; pos[o + 14] = zt;
+        // đầu: trắng xanh; giữa: vàng cam; đuôi: tắt
+        col[o] = col[o + 3] = .85 * f; col[o + 1] = col[o + 4] = .93 * f; col[o + 2] = col[o + 5] = f;
+        col[o + 6] = col[o + 9] = .9 * f; col[o + 7] = col[o + 10] = .55 * f; col[o + 8] = col[o + 11] = .25 * f;
+        col[o + 12] = col[o + 13] = col[o + 14] = 0;
+        hp[i * 3] = p.x; hp[i * 3 + 1] = p.y; hp[i * 3 + 2] = p.z;
+        hc[i * 3] = .95 * f; hc[i * 3 + 1] = f; hc[i * 3 + 2] = f;
       });
-      g.attributes.position.needsUpdate = true;
+      g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
+      hg.attributes.position.needsUpdate = hg.attributes.color.needsUpdate = true;
     },
   };
 }
