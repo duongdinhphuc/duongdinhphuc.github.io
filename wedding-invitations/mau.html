@@ -702,9 +702,9 @@ const CP=PV||reduce?null:{'do-vang':[{},1],'hong-nhung':[{g:'#4f2a45',gk:'#4f2a4
   'cuon-phim':[{cl:'film',g:'#3a3550',gk:'#3a3550',b:'#f0a07f',bk:'#f7c59f',m:'#ffe7b3'},2,4800]}[t.id];
 if(CP)stage.classList.add(CP[1]===2?'e-pre':'e-cp');
 let gt=0;
-function greet(){if(!CP||CP[1]!==2)return;clearTimeout(gt);stage.classList.remove('greet');void stage.offsetWidth;gt=setTimeout(()=>stage.classList.add('greet'),CP[2]);
+function greet(){if(!CP||CP[1]!==2)return;clearTimeout(gt);stage.classList.remove('greet');void stage.offsetWidth;gt=setTimeout(()=>{stage.classList.add('greet');greetDone()},CP[2]);
   if(t.id==='hoa-mau-nuoc')gt2=setTimeout(()=>{const b=stage.querySelector('.cpl .b');if(b&&!stage.classList.contains('greet'))FX.spray(b.getBoundingClientRect())},2700)}
-let gt2=0,fxReady;const fxOn=new Promise(r=>fxReady=r);
+let gt2=0,fxReady,greetDone,greeting=false;const fxOn=new Promise(r=>fxReady=r),gDone=new Promise(r=>greetDone=r);
 const stageFx={'do-vang':'<div class="fx door l"></div><div class="fx door r"></div>'+(CP?couple(CP[0]):''),
   'art-deco':`<div class="fx cur l"></div><div class="fx cur r"></div><svg class="fx fanfx" viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="#d9b25f" stroke-width="2"><path d="${Array.from({length:13},(_,i)=>{const a=(180+i*15)*Math.PI/180;return `M110 114L${(110+Math.cos(a)*104).toFixed(1)} ${(114+Math.sin(a)*104).toFixed(1)}`}).join('')}M6 114A104 104 0 0 1 214 114M42 114A68 68 0 0 1 178 114M6 114H214"/></g></svg>`,
   'cuon-phim':'<div class="fx flash"></div>'}[t.id]||'';
@@ -725,9 +725,10 @@ function renderCover(){$('cover').innerHTML=t.draw(C);document.querySelectorAll(
 if(GUEST)stage.insertAdjacentHTML('beforeend',`<div class="to"><span>Thân mời ${esc(GUEST)}</span></div>`);
 renderCover();stage.insertAdjacentHTML('beforeend',stageFx);
 /* lớp hiệu ứng 3D khởi động (dựng WebGL, dịch shader) làm trang khựng một nhịp, trên điện thoại có khi cả giây;
-   nên cảnh chào chờ nó xong rồi mới bắt đầu, để cú khựng rơi vào lúc chưa có gì chuyển động */
+   nên cảnh chào chờ nó xong rồi mới bắt đầu (tối đa 1,6 giây). Mạng chậm, 3D tải chưa xong mà cảnh chào đã chạy
+   thì ngược lại: 3D chờ chào xong mới khởi động. Cú khựng không bao giờ rơi vào lúc hai bạn đang chào */
 if(CP&&CP[1]===2){stage.classList.add('wait');stage.insertAdjacentHTML('beforeend',couple(CP[0]));
-  Promise.race([fxOn,new Promise(r=>setTimeout(r,1600))]).then(()=>{stage.classList.remove('wait');greet()})}
+  Promise.race([fxOn,new Promise(r=>setTimeout(r,1600))]).then(()=>{stage.classList.remove('wait');greeting=true;greet()})}
 /* khung cảnh: [phía sau thiệp, phía trước thiệp] */
 const LAN='<svg class="lan" style="left:VX%;animation-delay:VDs" viewBox="0 0 90 170" aria-hidden="true"><path d="M45 0V44" stroke="#f3c964" stroke-width="2"/><rect x="28" y="42" width="34" height="8" rx="3" fill="#f3c964"/><ellipse cx="45" cy="82" rx="38" ry="34" fill="#e0333c"/><path d="M45 48V116M25 53Q8 82 25 111M65 53Q82 82 65 111" stroke="#f9dc8e" stroke-opacity=".6" fill="none" stroke-width="1.6"/><ellipse cx="45" cy="84" rx="17" ry="20" fill="#ffd98a" opacity=".5"/><rect x="28" y="113" width="34" height="8" rx="3" fill="#f3c964"/><path d="M38 121V158M45 121V166M52 121V158" stroke="#f3c964" stroke-width="3"/></svg>';
 const lan=(x,d)=>LAN.replace('VX',x).replace('VD',d),vars=(o)=>Object.entries(o).map(([k,v])=>(k.length<3?'--':'')+k+':'+v).join(';');
@@ -766,7 +767,7 @@ function reset(){clearTimeout(tm);ENV?.reset();clearTimeout(at);setAuto(false);s
 function openCard(){
   if(stage.classList.contains('done')){$('main').scrollIntoView({behavior:reduce?'auto':'smooth'});clearTimeout(at);at=setTimeout(()=>setAuto(true),1300);return}
   if(stage.classList.contains('open'))return;
-  autoMusic();clearTimeout(gt);clearTimeout(gt2);stage.classList.add('open','greet');ENV?.open();if(!PV)window.stat?.(REAL?'wed/mo-bia-thiep':'wed/mo-bia-mau');if(!reduce)setTimeout(()=>FX.open(),{'do-vang':700,'art-deco':900}[t.id]??DUR-500);
+  autoMusic();clearTimeout(gt);clearTimeout(gt2);stage.classList.add('open','greet');greetDone?.();ENV?.open();if(!PV)window.stat?.(REAL?'wed/mo-bia-thiep':'wed/mo-bia-mau');if(!reduce)setTimeout(()=>FX.open(),{'do-vang':700,'art-deco':900}[t.id]??DUR-500);
   tm=setTimeout(()=>{stage.classList.add('done');$('cover').classList.add('live','sheen');$('go').textContent='Xem thiệp ↓';lock(false)},reduce?50:DUR);
 }
 stage.addEventListener('click',e=>{if(e.target===$('go')||!stage.classList.contains('done'))openCard()});
@@ -1008,7 +1009,7 @@ if(!reduce&&!PV){
   $('main').addEventListener('pointerdown',e=>{if(!e.target.closest('a,button'))FX.hearts(e.clientX,e.clientY,7)});
   if(matchMedia('(hover:hover) and (pointer:fine)').matches)addEventListener('pointermove',e=>FX.trail(e.clientX,e.clientY),{passive:true});
   const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)/255};
-  FX3D.then(m=>m&&m.start({canvas:$('amb3'),kind:KIND,id:t.id,cols:COL.length?COL:['#fffdf8','#efe3cc','#c98e92'],fw:FW,dark:lum(t.th.bg)<.35})).catch(()=>null)
+  FX3D.then(m=>greeting?gDone.then(()=>m):m).then(m=>m&&m.start({canvas:$('amb3'),kind:KIND,id:t.id,cols:COL.length?COL:['#fffdf8','#efe3cc','#c98e92'],fw:FW,dark:lum(t.th.bg)<.35})).catch(()=>null)
     .then(f=>{if(f){FX=f;$('amb').remove()}else{$('amb3').remove();FX=fx2d()}requestAnimationFrame(()=>requestAnimationFrame(fxReady))});
 }
 
