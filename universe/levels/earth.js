@@ -59,9 +59,30 @@ export function build(THREE, ctx) {
   const iss = new THREE.Sprite(issMat); iss.scale.setScalar(.03);
   const issOrbit = new THREE.Group(); issOrbit.rotation.x = 51.6 * Math.PI / 180; iss.position.set(1.066, 0, 0); issOrbit.add(iss); group.add(issOrbit);
 
+  // Kính James Webb ở điểm L2: cách 1,5 triệu km, phía đối diện Mặt Trời. Vẽ phóng to rất nhiều để nhìn thấy được.
+  const jw = new THREE.Group(); jw.position.copy(SUN).multiplyScalar(-235.4);
+  // tấm chắn nắng 5 lớp hình thoi, ánh bạc tím
+  const shieldMat = new THREE.MeshStandardMaterial({ color: '#c9bfe6', emissive: '#4a3f6e', metalness: .7, roughness: .3, side: THREE.DoubleSide });
+  const shield = new THREE.Group();
+  for (let k = 0; k < 5; k++) {
+    const l = new THREE.Mesh(new THREE.CircleGeometry(.028, 4), shieldMat); l.scale.set(1.6, 1, 1); l.rotation.x = -Math.PI / 2; l.position.y = -k * .0012; shield.add(l);
+  }
+  // gương chính: 18 mảnh lục giác mạ vàng xếp thành tổ ong
+  const mirror = new THREE.Group(), hexMat = new THREE.MeshStandardMaterial({ color: '#f0c860', emissive: '#7a5a14', metalness: 1, roughness: .2, side: THREE.DoubleSide });
+  const h = .0034, hexGeo = new THREE.CircleGeometry(h * .96, 6);
+  for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) {
+    if (Math.abs(q + r) > 2 || (!q && !r)) continue;
+    const m = new THREE.Mesh(hexGeo, hexMat); m.rotation.z = Math.PI / 6;
+    m.position.set(h * Math.sqrt(3) * (q + r / 2), h * 1.5 * r, 0); mirror.add(m);
+  }
+  mirror.position.set(0, .016, -.004); mirror.rotation.x = -.25;
+  const jwGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glow, color: '#ffd98a', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .35 }));
+  jwGlow.scale.setScalar(.09);
+  jw.add(shield, mirror, jwGlow); jw.lookAt(0, 0, 0); group.add(jw);
+
   return {
     group, unitKm: 6371, home: 'trai-dat', anchor: null, anchorScale: 1, leaveDist: 320, near: .005, far: 3000, bgStars: 1,
-    targets: { 'trai-dat': { obj: earth, viewDist: 4, radius: 1 }, 'mat-trang': { obj: moon, viewDist: 1.9, radius: .273 } },
+    targets: { 'trai-dat': { obj: earth, viewDist: 4, radius: 1 }, 'mat-trang': { obj: moon, viewDist: 1.9, radius: .273 }, 'james-webb': { obj: jw, viewDist: .12, radius: .03 } },
     labels: [{ obj: iss, text: 'Trạm vũ trụ ISS', near: 6 }],
     kmFrom: p => Math.max(0, p.length() - 1) * 6371,
     update(dt) {

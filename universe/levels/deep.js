@@ -19,6 +19,16 @@ function glow(THREE, ctx, color, size, opacity = 1) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx.glow, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity }));
   s.scale.setScalar(size); return s;
 }
+/* tấm mặt nạ tròn: giữa trắng, ra mép đen (dùng làm alphaMap cho ảnh tinh vân) */
+let VIG = null;
+function vignette(THREE) {
+  if (VIG) return VIG;
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 40, 128, 128, 128);
+  r.addColorStop(0, '#fff'); r.addColorStop(.7, '#999'); r.addColorStop(1, '#000');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  return (VIG = new THREE.CanvasTexture(c));
+}
 const hex = c => { const v = parseInt(c.slice(1), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
 const gauss = rnd => { let u = 0; for (let i = 0; i < 4; i++) u += rnd(); return u / 2 - 1; };
 
@@ -46,7 +56,7 @@ function spiral(THREE, ctx, { n, R, arms = 4, pitch = .22, seed = 1, warm = '#ff
   }
   const grp = new THREE.Group();
   grp.add(cloud(THREE, ctx, pts, { scale: R / 50 }));
-  grp.add(glow(THREE, ctx, warm, R * .9, .35));
+  const halo = glow(THREE, ctx, warm, R * .9, .35); grp.add(halo); grp.userData.halo = halo;
   return grp;
 }
 
@@ -109,10 +119,25 @@ function galaxy(THREE, ctx) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.3, 48), new THREE.MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; sun.add(ring);
   targets['mat-troi-sao'] = { obj: sun, viewDist: 8, radius: 0 };
+  // tinh vân và hố đen: ảnh thật (NASA, ESA, CSA, STScI; EHT) dán lên tấm luôn quay về phía camera, mép mờ dần.
+  // Kích thước được phóng to vài lần so với thật để nhìn thấy được ở tỉ lệ nghìn năm ánh sáng.
+  const out = sun.position.clone().normalize(), side = new THREE.Vector3(-out.z, 0, out.x);
+  const photo = (id, tex, w, h, pos) => {
+    const m = new THREE.SpriteMaterial({ color: '#000000', alphaMap: vignette(THREE), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    ctx.skin(m, tex);
+    const s = new THREE.Sprite(m); s.scale.set(w, h, 1); s.position.copy(pos); group.add(s);
+    targets[id] = { obj: s, viewDist: Math.max(w, h) * 2.1, radius: 0 };
+    return s;
+  };
+  photo('tinh-van-orion', 'orion', .07, .07, sun.position.clone().addScaledVector(out, 1.2).addScaledVector(side, .6));
+  photo('tru-cot', 'pillars', .04, .07, sun.position.clone().addScaledVector(out, -6.2).addScaledVector(side, -2));
+  photo('sgr-a', 'sgra', .02, .02, new THREE.Vector3(0, .05, 0));
   return {
     group, targets, labels: [{ obj: sun, text: '📍 Bạn ở đây', hi: true }], unitKm: 1000 * LY_KM, home: 'ngan-ha', anchor: 'mat-troi-sao', anchorScale: .001,
     leaveDist: 420, near: .0005, far: 6000, bgStars: .12, kmFrom: p => p.distanceTo(sun.position) * 1000 * LY_KM,
-    update(dt) { mw.rotation.y += dt * .004; ring.scale.setScalar(1 + .15 * Math.sin(performance.now() / 400)); },
+    update(dt, t, camera) { mw.rotation.y += dt * .004; ring.scale.setScalar(1 + .15 * Math.sin(performance.now() / 400)); ring.visible = camera.position.distanceTo(sun.position) > 4;
+      // quầng sáng lõi chỉ đẹp khi nhìn từ xa; tới gần tâm thì tắt để khỏi phủ mù cả màn hình
+      mw.userData.halo.material.opacity = .35 * Math.min(1, Math.max(0, (camera.position.length() - 8) / 30)); },
   };
 }
 

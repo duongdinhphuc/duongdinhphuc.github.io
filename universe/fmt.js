@@ -36,3 +36,12 @@ export function fmtLight(km) {
   if (y < 1) return fmtNum(s / 86400) + ' ngày';
   return big(y, 'năm', true);
 }
+
+/* thời lượng: "12 giây", "8 phút 19 giây", "5 giờ 20 phút" (đồng hồ chuyến bay tốc độ ánh sáng) */
+export function fmtClock(sec) {
+  if (sec < 10) return fmtNum(Math.max(0, sec), 1) + ' giây';
+  const s = Math.floor(sec);
+  if (s < 60) return s + ' giây';
+  if (s < 3600) return Math.floor(s / 60) + ' phút ' + (s % 60) + ' giây';
+  return Math.floor(s / 3600) + ' giờ ' + Math.floor(s % 3600 / 60) + ' phút';
+}

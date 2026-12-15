@@ -10,9 +10,12 @@ import { createGovernor } from './quality.js';
 import { build as earth } from './levels/earth.js';
 import { build as solar } from './levels/solar.js';
 import { build as deep } from './levels/deep.js';
+import { build as real } from './levels/real.js';
+import { build as compare } from './levels/compare.js';
 
+/* ORDER: các tầng nối liền nhau (phóng ra/thu vào để đi qua lại). real, compare: cảnh riêng, vào/ra bằng chớp mờ. */
 const ORDER = ['earth', 'solar', 'stars', 'galaxy', 'group', 'cosmic'];
-const BUILD = { earth, solar, stars: deep.stars, galaxy: deep.galaxy, group: deep.group, cosmic: deep.cosmic };
+const BUILD = { earth, solar, stars: deep.stars, galaxy: deep.galaxy, group: deep.group, cosmic: deep.cosmic, real, compare };
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)'), reduce = () => RM.matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -67,7 +70,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     L.group.visible = true;
     camera.near = L.near; camera.far = L.far; camera.updateProjectionMatrix();
     bg.setLevel(L.bgStars);
-    const i = ORDER.indexOf(id); if (ORDER[i + 1]) setTimeout(() => lv(ORDER[i + 1]), 1500);   // dựng sẵn tầng kế tiếp
+    const i = ORDER.indexOf(id); if (i >= 0 && ORDER[i + 1]) setTimeout(() => lv(ORDER[i + 1]), 1500);   // dựng sẵn tầng kế tiếp
   }
 
   /* ---------- camera: luôn = tâm nhìn + toạ độ cầu (theta, phi, dist) ---------- */
@@ -84,12 +87,14 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
 
   /* ---------- bay ---------- */
   let flight = 0, warpV = 0, onProg = null, busy = 0;   // busy: số chuyến flyTo/zoom đang chạy, lúc đó không nhận cuộn/chụm
+  let timeScale = 1;                                      // tua nhanh chuyến bay đang chạy (tốc độ ánh sáng ×10, ×100…)
   function tween(ms, step, my) {
     return new Promise(res => {
-      const t0 = performance.now();
+      let last = performance.now(), done = 0;
       const f = () => {
         if (my !== flight) return res(false);
-        const t = Math.min(1, (performance.now() - t0) / ms);
+        const now = performance.now(); done += (now - last) * timeScale; last = now;
+        const t = Math.min(1, done / ms);
         step(t);
         if (t < 1) requestAnimationFrame(f); else res(true);
       };
@@ -97,7 +102,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     });
   }
   /* di chuyển rig tới vật id trong tầng hiện tại, khoảng nhìn d1 */
-  async function move(id, d1, ms, my, { theta, phi, bump = true } = {}) {
+  async function move(id, d1, ms, my, { theta, phi, bump = true, linear = false } = {}) {
     const fp0 = rig.fp.clone(), d0 = rig.dist, th0 = rig.theta, ph0 = rig.phi;
     const th1 = theta ?? th0 + .5, ph1 = phi ?? Math.min(Math.max(ph0, .9), 1.35);
     const end = new THREE.Vector3(); focusPos(id, end);
@@ -109,7 +114,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
       return fadeTo(0, 400, my);
     }
     const ok = await tween(ms, t => {
-      const e = ease(t);
+      const e = linear ? t : ease(t);
       focusPos(id, end);
       rig.fp.lerpVectors(fp0, end, e);
       rig.dist = Math.exp(Math.log(d0) + (Math.log(d1) - Math.log(d0)) * e) * (1 + k * Math.sin(Math.PI * t) * .6);
@@ -137,17 +142,24 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     return fadeTo(0, 380, my);
   }
   /* bay tới thiên thể body ở tầng level; trả về true nếu tới nơi (false nếu bị chuyến khác chen ngang) */
-  async function flyTo(level, body, { ms = 3000, progress } = {}) {
+  async function flyTo(level, body, { ms = 3000, progress, bump, linear, dist, theta } = {}) {
     const my = ++flight; onProg = progress || null;
     fadeMat.opacity = 0; busy++;
     try {
+      // vào/ra cảnh riêng (tỉ lệ thật, so kích thước): chớp mờ rồi đặt camera thẳng vào chỗ
+      if (cur !== level && (!ORDER.includes(level) || !ORDER.includes(cur))) {
+        if (!await fadeTo(1, 260, my)) return false;
+        show(level); const tg = lv(level).targets[body]; if (!tg) return false;
+        rig.focus = body; rig.dist = dist ?? tg.viewDist; if (tg.phi) rig.phi = tg.phi; if (theta != null) rig.theta = theta; place();
+        return await fadeTo(0, 420, my) && my === flight;
+      }
       while (cur !== level) {
         const i = ORDER.indexOf(cur), j = ORDER.indexOf(level);
         const ok = await step(ORDER[i + Math.sign(j - i)], my);
         if (my !== flight || ok === false) return false;
       }
       const tg = lv(level).targets[body]; if (!tg) return false;
-      return await move(body, tg.viewDist, ms, my, { phi: tg.phi }) && my === flight;
+      return await move(body, dist ?? tg.viewDist, ms, my, { phi: tg.phi, bump, linear, theta }) && my === flight;
     } finally { busy--; }
   }
 
@@ -180,6 +192,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     if (locked || zoomBusy || busy || rig.focus === null) return;
     user();
     const L = lv(cur), i = ORDER.indexOf(cur);
+    if (i < 0) { rig.dist = Math.min(L.leaveDist, Math.max(.0001, rig.dist * f)); return; }   // cảnh riêng: chỉ phóng to/thu nhỏ
     // đang nhìn vật đại diện cho tầng bên trong: phóng sát tới mức tầng trong bắt đầu thì chui vào tầng đó
     const inner = rig.focus === L.anchor && ORDER[i - 1] ? lv(ORDER[i - 1]).leaveDist * L.anchorScale : 0;
     const min = inner ? inner * .9 : (L.targets[rig.focus] && L.targets[rig.focus].viewDist * .45) || .01;
@@ -258,6 +271,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     /* lùi/tiến chậm tới khoảng nhìn d, giữ nguyên vật đang nhìn */
     zoomTo(d, ms) { const id = rig.focus; if (!id) return Promise.resolve(false); return move(id, d, ms, ++flight, { bump: false, theta: rig.theta + .3, phi: rig.phi }); },
     setLocked(v) { locked = v; },
+    setTimeScale(v) { timeScale = v; },
     setShift(y, x = 0) { shiftTo = y; shiftXTo = x; },
     setPaused(p) { paused = p; if (!p) loop(); },
     preload(level) { lv(level); },
@@ -287,7 +301,8 @@ export function starMaterial({ twinkle = 1, attenuate = false, scale = 1 } = {})
       void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mv;
         float tw = 1. - uTw * .35 * (.5 + .5 * sin(uT * (1.3 + fract(position.x * 12.9898) * 2.) + position.y * 78.2));
         vC = color; vA = tw;
-        gl_PointSize = size * uPx ${attenuate ? '* (300. / -mv.z)' : ''}; }`,
+        float ps = size * uPx ${attenuate ? '* (300. / -mv.z)' : ''};
+        vA *= clamp(10. / ps, 0., 1.); gl_PointSize = min(ps, 10.); }`,
     fragmentShader: `varying vec3 vC; varying float vA; uniform float uOp;
       void main(){ vec2 p = gl_PointCoord - .5; float d = length(p); if (d > .5) discard;
         float a = smoothstep(.5, 0., d); a = a * a; gl_FragColor = vec4(vC * (1. + 1.5 * a), a * vA * uOp); }`,
