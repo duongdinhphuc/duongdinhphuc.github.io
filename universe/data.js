@@ -121,7 +121,7 @@ export const STOPS = [
   { id: 'andromeda', level: 'group', body: 'andromeda', name: 'Thiên hà Andromeda', distKm: 2.5e6 * LY_KM,
     text: 'Thiên hà lớn gần chúng ta nhất, có khoảng một nghìn tỷ ngôi sao. Ánh sáng bạn thấy từ nó đã lên đường khi loài người còn chưa xuất hiện.',
     facts: [['Đường kính', 'khoảng 220.000 năm ánh sáng'], ['Tương lai', 'có thể va vào Ngân Hà sau vài tỷ năm']] },
-  { id: 'ria-vu-tru', level: 'cosmic', body: 'ria-vu-tru', name: 'Rìa vũ trụ quan sát được', distKm: 46.5e9 * LY_KM,
+  { id: 'ria-vu-tru', level: 'cosmic', body: 'ria-vu-tru', name: 'Rìa vũ trụ quan sát được', distKm: 46.5e9 * LY_KM, lightKm: 13.8e9 * LY_KM,
     text: 'Đây là xa nhất mà ánh sáng kịp tới được chỗ chúng ta kể từ khi vũ trụ ra đời. Mỗi chấm sáng ở đây là cả một thiên hà, và có hàng trăm tỷ chấm như thế.',
     facts: [['Tuổi vũ trụ', '13,8 tỷ năm']] },
 ];
@@ -139,7 +139,7 @@ export const COMPARE = [
   { id: 'sirius', name: 'Sao Thiên Lang (Sirius)', r: 186.8, star: true, text: 'Ngôi sao sáng nhất bầu trời đêm, to gấp 1,7 lần Mặt Trời.' },
   { id: 'pollux', name: 'Sao Pollux', r: 961, star: true, text: 'Một sao khổng lồ màu cam, to gấp gần 9 lần Mặt Trời. Từ đây trở đi, Trái Đất đã nhỏ hơn cả một hạt bụi.' },
   { id: 'arcturus', name: 'Sao Arcturus', r: 2774, star: true, text: 'Ngôi sao sáng thứ tư trên bầu trời đêm, to gấp 25 lần Mặt Trời.' },
-  { id: 'rigel', name: 'Sao Rigel', r: 8616, star: true, text: 'Sao siêu khổng lồ xanh trắng ở chòm Thợ Săn, to gấp gần 80 lần và sáng gấp hàng chục nghìn lần Mặt Trời.' },
+  { id: 'rigel', name: 'Sao Rigel', r: 8616, star: true, text: 'Sao siêu khổng lồ xanh trắng ở chòm Thợ Săn, to gấp gần 80 lần và sáng gấp hơn 100.000 lần Mặt Trời.' },
   { id: 'antares', name: 'Sao Antares', r: 74256, star: true, text: 'Trái tim đỏ của chòm Bọ Cạp, to gấp khoảng 680 lần Mặt Trời. Đặt vào chỗ Mặt Trời, nó sẽ nuốt trọn cả Sao Hỏa.' },
   { id: 'uy-scuti', name: 'Sao UY Scuti', r: 99263, star: true, text: 'Một trong những ngôi sao lớn nhất từng đo được, to gấp khoảng 900 lần Mặt Trời. Ánh sáng đi một vòng quanh nó mất gần 4 tiếng.' },
 ];

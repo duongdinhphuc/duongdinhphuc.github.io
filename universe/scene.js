@@ -38,17 +38,26 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
   // máy tính dùng bản 4K (có sẵn cho các ảnh này), điện thoại dùng bản 2K cho nhẹ
   const HI = new Set(['earth', 'earth-night', 'moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'saturn-ring']);
   const upQ = [];   // ảnh đã giải nén, chờ nạp lên GPU (mỗi khung hình một ảnh, tránh khựng khi vào tầng có nhiều hành tinh)
+  const texCache = new Map();   // mỗi ảnh chỉ tải và nạp lên GPU một lần, các tầng/cảnh dùng chung
+  function texture(name, srgb) {
+    const key = name + (srgb ? ':s' : ':l');
+    if (!texCache.has(key)) {
+      const img = new Image(); img.decoding = 'async';
+      img.src = 'tex/' + name + (!mobile && HI.has(name) ? '-4k' : '') + '.webp';
+      texCache.set(key, img.decode().then(() => new Promise(res => upQ.push(() => {
+        const t = new THREE.Texture(img);
+        if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = Math.min(8, maxAniso); t.needsUpdate = true;
+        renderer.initTexture(t); res(t);
+      }))));
+    }
+    return texCache.get(key);
+  }
   function skin(mat, name, slot = 'map', color = true, onLoad) {
-    const img = new Image(); img.decoding = 'async';
-    img.src = 'tex/' + name + (!mobile && HI.has(name) ? '-4k' : '') + '.webp';
-    img.decode().then(() => upQ.push(() => {
-      const t = new THREE.Texture(img);
-      if (slot === 'map' || slot === 'emissiveMap') t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = Math.min(8, maxAniso); t.needsUpdate = true;
-      renderer.initTexture(t);
+    texture(name, slot === 'map' || slot === 'emissiveMap').then(t => {
       if (mat.uniforms) mat.uniforms[slot].value = t; else { mat[slot] = t; if (color && slot === 'map') mat.color.set('#ffffff'); }
       mat.needsUpdate = true; onLoad && onLoad(t);
-    })).catch(() => {});   // tải lỗi: giữ màu trơn
+    }).catch(() => {});   // tải lỗi: giữ màu trơn
   }
   const ctx = { THREE, skin, mobile: !!mobile, renderer, glow: glowTexture(), starMaterial, rnd: seeded };
 
@@ -95,6 +104,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
 
   /* ---------- bay ---------- */
   let flight = 0, warpV = 0, onProg = null, busy = 0;   // busy: số chuyến flyTo/zoom đang chạy, lúc đó không nhận cuộn/chụm
+  let aim = null;   // vật chuyến bay đang hướng tới (để dừng giữa chừng còn có chỗ bám)
   let timeScale = 1;                                      // tua nhanh chuyến bay đang chạy (tốc độ ánh sáng ×10, ×100…)
   function tween(ms, step, my) {
     return new Promise(res => {
@@ -111,9 +121,17 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
   }
   /* di chuyển rig tới vật id trong tầng hiện tại, khoảng nhìn d1 */
   async function move(id, d1, ms, my, { theta, phi, bump = true, linear = false } = {}) {
+    aim = id;
     const fp0 = rig.fp.clone(), d0 = rig.dist, th0 = rig.theta, ph0 = rig.phi;
-    const th1 = theta ?? th0 + .5, ph1 = phi ?? Math.min(Math.max(ph0, .9), 1.35);
     const end = new THREE.Vector3(); focusPos(id, end);
+    let th1 = theta ?? th0 + .5;
+    const L = lv(cur);
+    if (theta == null && L.sunDir && L.sunDir(id, end, tmp)) {
+      // đứng lệch 45° so với hướng Mặt Trời, chọn phía gần góc hiện tại để không xoay vòng xa
+      const s = Math.atan2(tmp.x, tmp.z), wrap = a => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+      const a = wrap(s + .8 - th0), b = wrap(s - .8 - th0); th1 = th0 + (Math.abs(a) < Math.abs(b) ? a : b);
+    }
+    const ph1 = phi ?? Math.min(Math.max(ph0, .9), 1.35);
     const travel = fp0.distanceTo(end), k = bump ? Math.min(6, travel / Math.max(d0, d1)) : 0;
     rig.focus = null;
     if (reduce()) {
@@ -145,9 +163,11 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
       show(to); rig.focus = B.anchor; rig.dist = A.leaveDist * B.anchorScale; place();
     } else {
       const B = lv(to);
-      if (!await move(A.anchor, B.leaveDist * A.anchorScale, 1600, my)) return false;
+      // đang nhìn sát vật đại diện (gần hơn mức chui vào) thì khỏi lùi ra rồi mới chui: chớp sang luôn, đứng gần
+      const d1 = B.leaveDist * A.anchorScale, close = rig.focus === A.anchor && rig.dist <= d1;
+      if (!close && !await move(A.anchor, d1, 1600, my)) return false;
       if (!await fadeTo(1, 220, my)) return false;
-      show(to); rig.focus = B.home; rig.dist = B.leaveDist; place();
+      show(to); rig.focus = B.home; rig.dist = close ? Math.min(B.leaveDist, B.targets[B.home].viewDist * 1.5) : B.leaveDist; place();
     }
     return fadeTo(0, 380, my);
   }
@@ -178,7 +198,7 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size === 1) { drag = [e.clientX, e.clientY]; moved = false; }
-    if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    if (ptr.size === 2) { moved = true; const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
   });
   canvas.addEventListener('pointermove', e => {
     if (!ptr.has(e.pointerId)) return;
@@ -205,8 +225,9 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     if (i < 0) { rig.dist = Math.min(L.leaveDist, Math.max(.0001, rig.dist * f)); return; }   // cảnh riêng: chỉ phóng to/thu nhỏ
     // đang nhìn vật đại diện cho tầng bên trong: phóng sát tới mức tầng trong bắt đầu thì chui vào tầng đó
     const inner = rig.focus === L.anchor && ORDER[i - 1] ? lv(ORDER[i - 1]).leaveDist * L.anchorScale : 0;
-    const min = inner ? inner * .9 : (L.targets[rig.focus] && L.targets[rig.focus].viewDist * .45) || .01;
+    const min = inner ? Math.min(inner * .9, rig.dist) : (L.targets[rig.focus] && L.targets[rig.focus].viewDist * .45) || .01;
     rig.dist = Math.max(min, rig.dist * f);
+    if ((rig.dist > L.leaveDist && ORDER[i + 1]) || (f < 1 && inner && rig.dist <= inner)) onProg = null;
     if (rig.dist > L.leaveDist && ORDER[i + 1]) { zoomBusy = true; step(ORDER[i + 1], ++flight).then(() => { zoomBusy = false; }); }
     else if (f < 1 && inner && rig.dist <= inner) { zoomBusy = true; step(ORDER[i - 1], ++flight).then(() => { zoomBusy = false; }); }
     else rig.dist = Math.min(rig.dist, L.leaveDist * 1.01);
@@ -245,6 +266,9 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     place();
     bg.points.position.copy(camera.position); bg.update(T);
     warpV *= Math.pow(.2, dt); warp.update(dt, reduce() ? 0 : warpV); dust.update(dt);
+    // màn tối luôn nằm ngay sau mặt phẳng near (cảnh so kích thước/vũ trụ có near lớn, đặt cố định sẽ bị cắt mất)
+    if (fadeMat.opacity > 0) { fade.position.z = -camera.near * 2; fade.scale.setScalar(camera.near * 4); }
+    fade.visible = fadeMat.opacity > 0;
     renderer.render(scene, camera);
     onFrame && onFrame(dt);
     loop();
@@ -282,13 +306,20 @@ export function createUniverse(canvas, { onLow, onFrame, onPick, onUser, mobile 
     start(level, body, dist) { show(level); rig.focus = body; rig.dist = dist; place(); loop(); },
     setAuto(v) { rig.auto = v; },
     /* lùi/tiến chậm tới khoảng nhìn d, giữ nguyên vật đang nhìn */
-    zoomTo(d, ms) { const id = rig.focus; if (!id) return Promise.resolve(false); return move(id, d, ms, ++flight, { bump: false, theta: rig.theta + .3, phi: rig.phi }); },
+    zoomTo(d, ms) { const id = rig.focus; if (!id) return Promise.resolve(false); onProg = null; return move(id, d, ms, ++flight, { bump: false, theta: rig.theta + .3, phi: rig.phi }); },
     setLocked(v) { locked = v; },
     setTimeScale(v) { timeScale = v; },
     setShift(y, x = 0) { shiftTo = y; shiftXTo = x; },
     setPaused(p) { paused = p; if (!p) loop(); },
     preload(level) { lv(level); },
-    stop() { flight++; },
+    /* dừng mọi chuyến bay: bỏ màn tối, camera đứng yên tại chỗ và bám vào vật đang bay tới để còn xoay/phóng to được */
+    stop() {
+      flight++; fadeMat.opacity = 0; onProg = null;
+      if (rig.focus !== null || !cur) return;
+      const T = lv(cur).targets, id = T[aim] ? aim : lv(cur).home;
+      rig.focus = id; focusPos(id, rig.fp); tmp.copy(camera.position).sub(rig.fp);
+      const d = tmp.length() || 1; rig.dist = d / fitK; rig.phi = Math.acos(Math.max(-1, Math.min(1, tmp.y / d))); rig.theta = Math.atan2(tmp.x, tmp.z); place();
+    },
   };
 }
 

@@ -83,6 +83,8 @@ export function build(THREE, ctx) {
   return {
     group, unitKm: 6371, home: 'trai-dat', anchor: null, anchorScale: 1, leaveDist: 320, near: .005, far: 3000, bgStars: 1,
     targets: { 'trai-dat': { obj: earth, viewDist: 4, radius: 1 }, 'mat-trang': { obj: moon, viewDist: 1.9, radius: .273 }, 'james-webb': { obj: jw, viewDist: .12, radius: .03 } },
+    // James Webb: gương quay lưng lại Mặt Trời, nên nhìn từ phía khuất nắng mới thấy gương
+    sunDir: (id, p, out) => !!(id === 'james-webb' ? out.copy(SUN).negate() : out.copy(SUN)),
     labels: [{ obj: iss, text: 'Trạm vũ trụ ISS', near: 6 }],
     kmFrom: p => Math.max(0, p.length() - 1) * 6371,
     update(dt) {

@@ -47,7 +47,9 @@ export function build(THREE, ctx) {
       for (const m of spin) m.rotation.y += dt * .1;
       // khoảng nhìn rất khác nhau (0,2 tới 40.000 đơn vị): chỉnh mặt phẳng cắt theo chỗ đang nhìn để không bị nhoè độ sâu
       const d = camera.position.length() + 1;
-      camera.near = Math.max(.0005, Math.min(.05, d * 1e-5)); camera.far = 150000; camera.updateProjectionMatrix();
+      // …nhưng không được xa hơn mặt hành tinh gần nhất (ở Sao Diêm Vương camera cách tâm chỉ 0,04 đơn vị)
+      let gap = 1e9; for (const m of spin) gap = Math.min(gap, camera.position.distanceTo(m.position) - m.geometry.parameters.radius);
+      camera.near = Math.max(.0005, Math.min(.05, d * 1e-5, gap * .3)); camera.far = 150000; camera.updateProjectionMatrix();
     },
   };
 }

@@ -17,14 +17,14 @@
 <meta name="twitter:image" content="https://duongdinhphuc.github.io/universe/og-image.jpg">
 <meta name="theme-color" content="#03040b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌌</text></svg>">
-<script src="../assets/theme-init.js?v=15"></script>
-<link rel="stylesheet" href="../assets/site.css?v=15">
+<script src="../assets/theme-init.js?v=6"></script>
+<link rel="stylesheet" href="../assets/site.css?v=6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
 <script src="/assets/stats.js?v=1"></script>
 <!-- đổi số v= mỗi lần sửa code để trình duyệt tải lại mọi module cùng lúc -->
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "./scene.js": "./scene.js?v=15", "./data.js": "./data.js?v=15", "./fmt.js": "./fmt.js?v=15", "./tour.js": "./tour.js?v=15", "./dwell.js": "./dwell.js?v=15", "./quality.js": "./quality.js?v=15", "./music.js": "./music.js?v=15", "./levels/earth.js": "./levels/earth.js?v=15", "./levels/solar.js": "./levels/solar.js?v=15", "./levels/deep.js": "./levels/deep.js?v=15", "./levels/real.js": "./levels/real.js?v=15", "./levels/compare.js": "./levels/compare.js?v=15" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "./scene.js": "./scene.js?v=16", "./data.js": "./data.js?v=16", "./fmt.js": "./fmt.js?v=16", "./tour.js": "./tour.js?v=16", "./dwell.js": "./dwell.js?v=16", "./quality.js": "./quality.js?v=16", "./music.js": "./music.js?v=16", "./levels/earth.js": "./levels/earth.js?v=16", "./levels/solar.js": "./levels/solar.js?v=16", "./levels/deep.js": "./levels/deep.js?v=16", "./levels/real.js": "./levels/real.js?v=16", "./levels/compare.js": "./levels/compare.js?v=16" } }</script>
 <style>
   /* trang luôn tối, không theo nút ngày/đêm */
   :root{--ink:#eef2ff;--muted:#a9b3d6;--glass:rgba(10,14,34,.62);--line:rgba(170,190,255,.18);--acc:#8fb0ff;--acc2:#ffcf7a;--serif:"Noto Serif",Georgia,serif}
@@ -105,17 +105,18 @@
   @media (max-width:760px){
     #hud{top:calc(66px + env(safe-area-inset-top));left:10px;right:auto;min-width:0;max-width:calc(100vw - 20px);padding:7px 12px;font-size:.78rem;line-height:1.4}
     #hud b{font-size:.92rem}
-    #note{top:calc(150px + env(safe-area-inset-top));font-size:.95rem;padding:12px 16px}
+    #note{top:calc(62px + env(safe-area-inset-top));font-size:.95rem;padding:12px 16px;z-index:8;background:rgba(10,14,34,.97)}
     #card{top:auto;bottom:calc(78px + env(safe-area-inset-bottom));right:10px;left:10px;width:auto;transform:none;max-height:calc(100% - 300px);overflow:auto;padding:14px 16px}
     #card.off{transform:translateY(12px)}
     #cardName{font-size:1.25rem}#cardText{font-size:.95rem}
     #ctrl{max-width:calc(100vw - 12px);gap:3px;padding:4px}#ctrl .btn{padding:.4rem .62rem}
-    #dots{gap:3px;padding:0 2px}.dot{width:7px;height:7px}
+    #dots{gap:2px;padding:0 2px}.dot{width:6px;height:6px}
     #credit{display:none}
     .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(10,14,34,.86)}
     .hint{top:auto;bottom:calc(84px + env(safe-area-inset-bottom));white-space:normal;width:calc(100vw - 40px);text-align:center}
     #xbar{flex-wrap:wrap;justify-content:center;padding:6px;border-radius:18px}#xLabel{max-width:none;width:100%;text-align:center;font-size:.82rem}#xBtns .btn{padding:.4rem .55rem}
   }
+  @media (max-width:360px){#dots{display:none}}
   @media (max-height:500px) and (orientation:landscape){
     #card{top:12px;bottom:auto;right:64px;left:auto;width:min(340px,46vw);max-height:calc(100% - 90px);overflow:auto;transform:none;padding:12px 16px}
     #card.off{transform:translateY(-8px)}#cardName{font-size:1.15rem}#cardText{font-size:.9rem}
@@ -144,7 +145,7 @@
   <div class="sc"><i aria-hidden="true"></i><span id="hudScale"></span></div>
 </div>
 
-<article id="card" class="glass off" aria-live="polite">
+<article id="card" class="glass off" aria-live="polite" inert>
   <button id="cardX" type="button" aria-label="Ẩn thẻ">✕</button>
   <h2 id="cardName"></h2>
   <p id="cardText"></p>
@@ -181,7 +182,7 @@
   <ol id="fbList"></ol>
 </section>
 
-<script src="../assets/site.js?v=15"></script>
-<script type="module" src="app.js?v=15"></script>
+<script src="../assets/site.js?v=7"></script>
+<script type="module" src="app.js?v=16"></script>
 </body>
 </html>

@@ -83,6 +83,8 @@ export function build(THREE, ctx) {
   return {
     group, targets, unitKm: 0, home: 'mat-troi', anchor: 'trai-dat', anchorScale: .6, leaveDist: 1700, near: .01, far: 9000, bgStars: 1,
     labels: [],
+    // hướng về Mặt Trời (ở gốc toạ độ): camera đứng chếch phía này để thấy mặt được chiếu sáng
+    sunDir: (id, p, out) => out.copy(p).negate().lengthSq() > 1e-6 && !!out.normalize(),
     // đổi ngược từ toạ độ đã thu nhỏ ra AU thật
     kmFrom: p => Math.abs(Math.pow(p.length() / 40, 1 / .55) - 1) * AU_KM,
     update(dt) {

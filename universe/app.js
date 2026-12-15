@@ -41,14 +41,17 @@ function init() {
 let mode = 'intro', playing = false, playT = 0, finished = false;
 function setMode(m) {
   mode = m;
-  $('intro').classList.toggle('off', m !== 'intro');
+  $('intro').classList.toggle('off', m !== 'intro'); $('intro').inert = m !== 'intro';
   $('ctrl').hidden = m !== 'tour';
   $('exp').hidden = m !== 'explore';
   $('xbar').hidden = m !== 'xp';
   $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false');
   $('hud').classList.toggle('off', m === 'intro');
   if (m !== 'tour') setPlay(false);
-  if (m === 'intro') uni.setShift(.17);
+  shiftCard(!$('card').classList.contains('off'));
+  // nút đang có focus vừa bị ẩn: chuyển focus sang nút mở menu/thanh mới hiện, để bàn phím không bị lạc
+  const a = document.activeElement;
+  if (a && a !== document.body && !a.offsetParent) { const t = m === 'explore' ? $('menuBtn') : m === 'tour' ? $('next') : m === 'xp' ? $('xExit') : null; t && t.focus(); }
   uni.setLocked(m === 'intro');   // màn mở đầu: không cho cuộn/chụm đổi tầng khi chữ giới thiệu còn hiện
   uni.setAuto(m === 'intro' ? .05 : 0);
 }
@@ -103,7 +106,7 @@ addEventListener('keydown', e => {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); tour.prev(); }
     else if (e.key === ' ' && e.target === document.body || e.key === ' ' && e.target === $('cv')) { e.preventDefault(); $('play').click(); }
   }
-  if (e.key === 'Escape') { $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false'); cardOff(); }
+  if (e.key === 'Escape') { const was = !$('menu').hidden; $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false'); cardOff(); if (was) $('menuBtn').focus(); }
 });
 
 /* ---------- tự khám phá ---------- */
@@ -191,9 +194,10 @@ async function lightGo(dest) {
   if (theta != null) { uni.rig.theta = theta; uni.rig.phi = 1.42; }
   bar('', [1, 10, 100, 1000].map(k => `<button type="button" class="btn" data-ts="${k}" aria-pressed="${k === 1}">×${k}</button>`).join(''));
   note('Ánh sáng đi 300.000 km mỗi giây, đủ chạy 7,5 vòng quanh Trái Đất. Thử xem nó mất bao lâu để tới ' + s.name + '.', 7000);
+  $('xLabel').setAttribute('aria-live', 'off');   // đồng hồ chạy từng khung hình: không bắt trình đọc màn hình đọc liên tục
   const ok = await uni.flyTo(lvl, s.body, { ms: total * 1000, linear: true, bump: false, theta: theta ?? uni.rig.theta, dist: lvl === 'earth' ? 1.9 : undefined,
     progress: e => { if (my === xpTok) bar(`⚡ ${s.name} · ${fmtClock(e * total)} / ${fmtClock(total)}`); } });
-  uni.setTimeScale(1);
+  uni.setTimeScale(1); $('xLabel').setAttribute('aria-live', 'polite');
   if (!ok || my !== xpTok) return;
   bar(`⚡ Tới ${s.name} sau ${fmtClock(total)}`, '');
   card(s.name, `Ánh sáng, thứ nhanh nhất vũ trụ, cũng phải đi mất ${fmtLight(s.distKm)} mới tới được đây. ` + s.text.split('. ')[0] + '.', [['Cách Trái Đất', fmtDistance(s.distKm)], ['Ánh sáng đi mất', fmtLight(s.distKm)]]);
@@ -245,9 +249,9 @@ const shiftCard = on => uni.setShift(mode === 'intro' ? .17 : on && mobile ? .2 
 function card(name, text, facts) {
   $('cardName').textContent = name; $('cardText').textContent = text;
   $('cardFacts').innerHTML = (facts || []).map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('');
-  $('card').classList.remove('off'); shiftCard(true);
+  $('card').classList.remove('off'); $('card').inert = false; shiftCard(true);
 }
-function cardOff() { $('card').classList.add('off'); shiftCard(false); }
+function cardOff() { $('card').classList.add('off'); $('card').inert = true; shiftCard(false); }
 $('cardX').onclick = cardOff;
 let noteT = 0;
 function note(text, ms) { $('note').textContent = text; $('note').classList.remove('off'); clearTimeout(noteT); noteT = setTimeout(() => $('note').classList.add('off'), ms); }
@@ -268,10 +272,10 @@ function hud(dt) {
     const km = rest ? rest.distKm : uni.camKm(), lvName = (LEVELS.find(l => l.id === uni.level) || {}).name || '';
     $('lvl').textContent = lvName;
     $('hudDist').textContent = fmtDistance(km);
-    $('hudLight').textContent = km < 1 ? '—' : fmtLight(km);
+    $('hudLight').textContent = km < 1 ? '—' : fmtLight(rest && rest.lightKm || km);   // rìa vũ trụ: ánh sáng chỉ đi 13,8 tỷ năm dù nay đã cách 46,5 tỷ năm ánh sáng
     const cm = uni.cmKm();
     $('hudScale').textContent = cm ? '1 cm trên màn hình ≈ ' + fmtDistance(cm).replace('Ngay tại đây', 'chưa tới 1 km') : 'Khoảng cách ở đây đã được thu nhỏ';
-    $('hudScale').parentElement.querySelector('i').style.visibility = cm ? '' : 'hidden';
+    $('hudScale').parentElement.querySelector('i').style.display = cm ? '' : 'none';
   }
   labels();
 }

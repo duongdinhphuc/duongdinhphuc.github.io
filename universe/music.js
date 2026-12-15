@@ -54,7 +54,8 @@ export const SPACE_MUSIC = (function () {
   document.addEventListener('visibilitychange', () => {
     if (!ac || !playing) return;
     if (document.hidden) { clearInterval(timer); ac.suspend(); }
-    else { ac.resume(); nextT = ac.currentTime + 1; chordT = ac.currentTime + .1; timer = setInterval(schedule, 200); }
+    // hợp âm đã hẹn trước khi ẩn vẫn còn ngân: giữ mốc cũ nếu chưa tới, tránh hai hợp âm chồng nhau
+    else { ac.resume(); nextT = Math.max(nextT, ac.currentTime + 1); chordT = Math.max(chordT, ac.currentTime + .1); clearInterval(timer); timer = setInterval(schedule, 200); }
   });
   return { start, stop };
 })();
