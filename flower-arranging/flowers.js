@@ -359,9 +359,13 @@ const FL = (() => {
   }
   const esc = t => String(t).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   function card(text) {                          // thiệp nhỏ treo ở nơ
-    const words = String(text).trim().split(/\s+/), lines = [];
-    for (const w of words) { const L = lines[lines.length - 1]; if (L != null && (L + " " + w).length <= 15) lines[lines.length - 1] = L + ' ' + w; else lines.push(w); }
-    const ls = lines.slice(0, 3), h = 22 + ls.length * 13;
+    const lines = [];                            // giữ xuống dòng người dùng gõ, dòng dài thì tự ngắt
+    for (const para of String(text).trim().split(/\n+/)) {
+      let L = null;
+      for (const w of para.trim().split(/\s+/)) { if (L != null && (L + ' ' + w).length <= 15) L += ' ' + w; else { if (L != null) lines.push(L); L = w; } }
+      if (L) lines.push(L);
+    }
+    const ls = lines.slice(0, 5), h = 22 + ls.length * 13;
     return `<path d="M0,0 Q14,14 30,22" stroke="#8a6a45" stroke-width=".8" fill="none"/><g transform="translate(30,22) rotate(7)"><rect x="0" y="0" width="92" height="${h}" rx="3" fill="#fffaf3" stroke="#d9c3b0"/><circle cx="6" cy="6" r="1.8" fill="#d9c3b0"/>` +
       ls.map((l, i) => `<text x="46" y="${22 + i * 13}" text-anchor="middle" font-family="'Dancing Script',cursive" font-size="11.5" fill="#7a3b3b">${esc(l)}</text>`).join('') + '</g>';
   }

@@ -609,8 +609,10 @@
   const dots = (cs, cur, attr) => `<span class="dots">${cs.map(c => `<button type="button" ${attr}="${c}" style="background:${c}" class="${c === cur ? 'on' : ''}" aria-label="Màu ${c}"></button>`).join('')}</span>`;
 
   function drawTabs() {
-    const t = $('#tabs'), wrapStep = S.m === 'wrap' ? S.step : 0;
-    const list = S.m === 'vase' ? [['hoa', 'Hoa'], ['la', 'Lá, hoa phụ'], ['pk', 'Phụ kiện'], ['binh', 'Bình, dáng']] : wrapStep <= 2 ? [['hoa', 'Hoa'], ['la', 'Lá, hoa phụ'], ['pk', 'Phụ kiện']] : [];
+    const t = $('#tabs');
+    /* gói hoa: bước 1 chỉ có hoa; bước 2 có lá, hoa phụ và phụ kiện */
+    if (S.m === 'wrap') tab = S.step === 1 ? 'hoa' : tab === 'pk' ? 'pk' : 'la';
+    const list = S.m === 'vase' ? [['hoa', 'Hoa'], ['la', 'Lá, hoa phụ'], ['pk', 'Phụ kiện'], ['binh', 'Bình, dáng']] : S.step === 2 ? [['la', 'Lá, hoa phụ'], ['pk', 'Phụ kiện']] : [];
     t.hidden = !list.length;
     t.innerHTML = list.map(([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('');
   }
@@ -633,7 +635,7 @@
           return `<button type="button" class="it ${k === W.rk ? 'on' : ''}" data-rib="${k}">${mini(`<g transform="translate(0,-12)">${F.band(rp, 22)}${F.bow('buom', rp)}</g>`)}${R.n}</button>`; }).join('')}</div>
         <div class="row"><b>Màu</b>${dots(RT[W.rk].cs, W.rc, 'data-rc')}</div>
         <div class="row"><b>Kiểu nơ</b><span class="seg">${Object.entries(BT).map(([k, n]) => `<button type="button" data-bow="${k}" class="${W.bow === k ? 'on' : ''}">${n}</button>`).join('')}</span></div>
-        <div class="row"><b>Thiệp</b><input type="text" id="card" maxlength="48" value="${W.card.replace(/"/g, '&quot;')}" placeholder="Lời chúc ngắn, để trống nếu không cần"></div>`;
+        <div class="row cardrow"><b>Thiệp</b><textarea id="card" rows="3" maxlength="80" placeholder="Lời chúc ngắn, để trống nếu không cần. Xuống dòng được.">${W.card.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea></div>`;
     } else if (tab === 'binh' && S.m === 'vase') {
       tip = TIPS.binh;
       h = `<div class="grid">${Object.entries(CT).filter(([k]) => sells(k)).map(([k, C]) => `<button type="button" class="it ${k === S.cont.k ? 'on' : ''}" data-cont="${k}">${miniCont(k, k === S.cont.k ? S.cont.c : '')}${C.n}</button>`).join('')}</div>` +
@@ -643,7 +645,7 @@
     } else {
       const keys = (tab === 'la' ? GREENS : tab === 'pk' ? ACC : FLOWERS).filter(sells);
       tip = tab === 'pk' ? 'Phụ kiện đặt sau cùng, không che mặt hoa chính. Gấu bông, socola hợp hộp hoa và bó quà.' : S.m === 'wrap' ? tipOf(S, 'w' + st) : tipOf(S, tab);
-      h = (tab === 'hoa' ? `<div class="row" style="margin:0 2px 8px"><b>Phối màu</b><span class="seg">${Object.entries(HARM).map(([k, n]) => `<button type="button" data-harm="${k}" class="${S.harm === k ? 'on' : ''}">${n}</button>`).join('')}</span></div>` : '') +
+      h = (tab === 'hoa' && S.m === 'vase' ? `<div class="row" style="margin:0 2px 8px"><b>Phối màu</b><span class="seg">${Object.entries(HARM).map(([k, n]) => `<button type="button" data-harm="${k}" class="${S.harm === k ? 'on' : ''}">${n}</button>`).join('')}</span></div>` : '') +
         `<div class="grid">${keys.map(k => `<button type="button" class="it" data-add="${k}" aria-label="Thêm ${TY[k].n}">${miniType(k)}${TY[k].n}</button>`).join('')}</div>`;
     }
     const tk = taskOf(S); if (tk) tip = '📝 Đề: ' + tk.d;
@@ -1025,7 +1027,7 @@
   /* Nút trước/sau cho các hàng vuốt ngang trên điện thoại */
   document.querySelectorAll('.snav').forEach(nv => {
     const el = $('#' + nv.dataset.for), [pv, nx] = nv.querySelectorAll('button');
-    const upd = () => { const max = el.scrollWidth - el.clientWidth - 2; pv.disabled = el.scrollLeft <= 2; nx.disabled = el.scrollLeft >= max; };
+    const upd = () => { const max = el.scrollWidth - el.clientWidth - 2; pv.disabled = el.scrollLeft <= 2; nx.disabled = el.scrollLeft >= max; nv.hidden = pv.disabled && nx.disabled; };
     nv.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const c = [...el.children].find(x => !x.hidden), w = c ? c.offsetWidth + 10 : el.clientWidth, n = Math.max(1, Math.round((el.clientWidth - 22) / w)); el.scrollBy({ left: +b.dataset.d * w * n, behavior: 'smooth' }); });
     el.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); new MutationObserver(upd).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); upd();
   });
