@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Du lịch dưới biển 🤿</title>
+<meta name="description" content="Lặn từ rạn san hô xuống đáy rãnh Mariana sâu gần 11 km: tầng chạng vạng, cá cần câu, cá nhà táng, xác tàu Titanic và con cá sống sâu nhất.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://duongdinhphuc.github.io/ocean/">
+<meta property="og:title" content="Du lịch dưới biển 🤿">
+<meta property="og:description" content="Lặn từ rạn san hô xuống đáy rãnh Mariana sâu gần 11 km, xem nước biển nuốt dần ánh nắng và những sinh vật sống trong bóng tối.">
+<meta property="og:image" content="https://duongdinhphuc.github.io/ocean/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://duongdinhphuc.github.io/ocean/og-image.jpg">
+<meta name="theme-color" content="#02121c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤿</text></svg>">
+<script src="../assets/theme-init.js?v=6"></script>
+<link rel="stylesheet" href="../assets/site.css?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
+<script src="/assets/stats.js?v=1"></script>
+<!-- đổi số v= mỗi lần sửa code để trình duyệt tải lại mọi module cùng lúc -->
+<script type="importmap">{ "imports": { "three": "../universe/vendor/three.module.min.js", "../universe/quality.js": "../universe/quality.js?v=16", "./scene.js": "./scene.js?v=28", "./deep.js": "./deep.js?v=16", "./data.js": "./data.js?v=10", "./water.js": "./water.js?v=1", "./music.js": "./music.js?v=1" } }</script>
+<style>
+  /* trang luôn tối, không theo nút ngày/đêm */
+  :root{--ink:#eefaff;--muted:#a3c4d2;--glass:rgba(2,22,34,.6);--line:rgba(150,220,255,.2);--acc:#5fd3f3;--acc2:#ffd36e;--serif:"Noto Serif",Georgia,serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#02121c;color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+  .site-ctrls [data-site="mode"],.site-tint{display:none!important}
+  button{font:inherit;color:inherit;cursor:pointer}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+  .glass{background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:18px}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:999px;padding:.62rem 1.15rem;font-weight:800;min-height:44px;transition:background .2s,transform .15s}
+  .btn:hover{background:rgba(255,255,255,.15)}.btn:active{transform:scale(.96)}.btn:disabled{opacity:.4;cursor:default}
+  .btn.pri{background:linear-gradient(135deg,#3fd0f0,#2f86e8);border-color:transparent;color:#021520;box-shadow:0 10px 30px rgba(60,190,240,.35)}
+  .btn:focus-visible,.dot:focus-visible{outline:3px solid var(--acc2);outline-offset:3px}
+
+  #load{position:fixed;inset:0;display:grid;place-items:center;background:#02121c;z-index:20;transition:opacity .6s;color:var(--muted)}
+  #load.off{opacity:0;pointer-events:none}
+
+  #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:0 20px calc(9vh + env(safe-area-inset-bottom));text-align:center;z-index:5;pointer-events:none;transition:opacity .8s;background:linear-gradient(transparent 55%,rgba(0,15,25,.55))}
+  #intro>*{pointer-events:auto}
+  #intro h1{font:700 clamp(2.2rem,7vw,4rem)/1.1 var(--serif);text-shadow:0 4px 30px rgba(0,40,70,.6)}
+  #intro p{font-size:clamp(1rem,2.6vw,1.2rem);max-width:540px;text-wrap:balance;text-shadow:0 2px 12px rgba(0,30,50,.8)}
+  #intro .note{font-size:.85rem;color:var(--muted)}
+  #intro.off{opacity:0;pointer-events:none}#intro.off>*{pointer-events:none}
+
+  /* đồng hồ lặn */
+  #hud{position:fixed;left:14px;top:72px;z-index:6;padding:10px 14px;font-size:.84rem;line-height:1.55;min-width:190px}
+  #hDepth{display:block;font:700 1.7rem/1.1 var(--serif);color:#fff;margin-bottom:4px}
+  #hud dl{display:grid;grid-template-columns:auto 1fr;gap:0 10px}#hud dt{color:var(--muted)}#hud dd{font-weight:700;text-align:right}
+  #hud .swl{color:var(--muted);margin-top:6px;font-size:.76rem}
+  #sw{display:flex;gap:5px;margin-top:3px}#sw i{flex:1;height:12px;border-radius:4px;transition:opacity .4s}
+
+  #torch{position:fixed;left:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6}
+  #torch[aria-pressed="true"]{background:rgba(255,220,120,.25);border-color:rgba(255,220,120,.5)}
+
+  /* thẻ thông tin */
+  #card{position:fixed;right:18px;top:50%;transform:translateY(-50%);width:min(380px,calc(100vw - 36px));max-height:calc(100vh - 150px);overflow:auto;z-index:6;padding:18px 20px;transition:opacity .45s,transform .45s}
+  #card.off{opacity:0;transform:translateY(-46%);pointer-events:none}
+  #cDepth{color:var(--acc2);font-weight:800;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+  #cName{font:700 1.5rem/1.2 var(--serif);margin:2px 0 8px}
+  #cText{line-height:1.6;font-size:.95rem}
+  #cmp svg{display:block;width:100%;margin-top:10px}#cLife{list-style:none;margin-top:10px;display:grid;gap:8px;font-size:.88rem;line-height:1.5;color:#d6ecf4}
+  #card .acts{display:flex;gap:8px;margin-top:14px;align-items:center}
+  #card .acts .pri{flex:1}
+  #cardMin{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:1.1rem;display:none}
+  #dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);background:transparent;padding:0}
+  .dot[aria-current="step"]{background:var(--acc);border-color:var(--acc)}
+  .tip{color:var(--muted);font-size:.76rem;text-align:center;margin-top:8px}.credit{margin-top:4px;font-size:.7rem}.credit a{color:inherit}
+
+  #fallback{position:fixed;inset:0;overflow:auto;padding:80px 20px 40px;max-width:720px;margin:0 auto}
+  #fallback h1{font:700 2rem var(--serif);margin-bottom:8px}#fallback>p{color:var(--muted);margin-bottom:20px}
+  #fbList{list-style:none;display:grid;gap:14px}#fbList li{padding:16px;border:1px solid var(--line);border-radius:14px}
+  #fbList small{color:var(--acc2);font-weight:800}#fbList h2{font:700 1.2rem var(--serif);margin:2px 0 6px}#fbList p{line-height:1.6}
+
+  @media (max-width:760px){
+    #hud{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));left:10px;min-width:0;padding:8px 10px;font-size:.74rem}
+    #hDepth{font-size:1.25rem}#hud .swl{display:none}#sw i{height:8px}
+    #torch{left:auto;right:10px;bottom:auto;top:66px;padding:.5rem .9rem;font-size:.85rem}
+    #card{right:10px;left:10px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;max-height:52vh;padding:14px 16px}
+    #card.off{transform:translateY(20px)}
+    #card.min #cText,#card.min #cLife,#card.min .tip{display:none}
+    #cardMin{display:block}
+    #cName{font-size:1.2rem}#cText{font-size:.9rem}
+    body:has(#card:not(.off)) #hud{bottom:auto;top:66px}
+  }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Cảnh lặn biển 3D. Kéo để nhìn quanh."></canvas>
+<div id="load">Đang chuẩn bị nước biển…</div>
+
+<section id="intro">
+  <h1>Du lịch dưới biển</h1>
+  <p>Lặn từ rạn san hô đầy nắng xuống tận chỗ sâu nhất đại dương, nơi chỉ còn ánh sáng do sinh vật tự phát ra.</p>
+  <button type="button" class="btn pri" id="start">🤿 Bắt đầu lặn</button>
+  <p class="note">12 điểm dừng, từ mặt biển xuống đáy rãnh Mariana sâu gần 11 km.</p>
+</section>
+
+<aside id="hud" class="glass" hidden aria-live="off">
+  <span id="hDepth">Mặt biển</span>
+  <dl><dt>Áp suất</dt><dd id="hP">1,0 atm</dd><dt>Nhiệt độ</dt><dd id="hT">28 °C</dd><dt>Ánh nắng</dt><dd id="hL">100%</dd></dl>
+  <div class="swl">Màu còn thấy được</div>
+  <div id="sw"></div>
+</aside>
+<button type="button" class="btn glass" id="torch" aria-pressed="false" hidden>🔦 Bật đèn lặn</button>
+
+<article id="card" class="glass off" aria-live="polite">
+  <button type="button" id="cardMin" aria-label="Thu gọn hoặc mở rộng thẻ">▾</button>
+  <div id="cDepth"></div>
+  <h2 id="cName"></h2>
+  <p id="cText"></p>
+  <ul id="cLife"></ul>
+  <div id="cmp"></div>
+  <div class="acts">
+    <button type="button" class="btn" id="prev">↑ Lên</button>
+    <button type="button" class="btn pri" id="next">Lặn tiếp ↓</button>
+  </div>
+  <div id="dots"></div>
+  <p class="tip">Kéo màn hình để nhìn quanh</p>
+  <p class="tip credit">San hô dựng từ mẫu quét 3D của <a href="https://3d.si.edu" target="_blank" rel="noopener">Smithsonian</a> (CC0), tô lại màu san hô sống.</p>
+</article>
+
+<section id="fallback" hidden>
+  <h1>Du lịch dưới biển</h1>
+  <p>Máy hoặc trình duyệt này chưa xem được cảnh 3D, nên chuyến lặn hiện dưới dạng thẻ. Hãy thử mở bằng Chrome hoặc Safari bản mới.</p>
+  <ol id="fbList"></ol>
+</section>
+
+<script src="../assets/site.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
+</body>
+</html>
