@@ -111,6 +111,7 @@ $('cardMin').onclick = () => $('card').classList.toggle('min');
 /* ---------- thẻ sinh vật: chạm vào một con trong cảnh ---------- */
 let infoOpen = false, infoBack = null;
 function openInfo(key, obj, idx) {
+  if (!$('intro').classList.contains('off')) return;   // chưa bấm “Bắt đầu lặn” thì chưa mở thẻ
   const c = CREATURES[key]; if (!c) return;
   const has3d = obj && sea;
   $('info').classList.toggle('has3d', !!has3d);
