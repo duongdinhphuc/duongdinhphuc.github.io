@@ -1,5 +1,6 @@
 /* Du lịch dưới biển: ghép cảnh 3D, các điểm dừng, đồng hồ lặn, đèn lặn, nhạc. */
 import { STOPS } from './data.js';
+import { CREATURES } from './creatures.js';
 import { COLORS, colorLeft, fmtDepth, fmtPressure, fmtLight, fmtTemp } from './water.js';
 import { SEA_MUSIC } from './music.js';
 
@@ -24,7 +25,7 @@ if (!hasGL()) fallback();
 else {
   try {
     const { createOcean } = await import('./scene.js');
-    sea = createOcean($('cv'), { mobile, onLow: () => stat('may-yeu', true), onFrame: hud });
+    sea = createOcean($('cv'), { mobile, onLow: () => stat('may-yeu', true), onFrame: hud, onPick: openInfo });
   } catch (e) { console.error(e); fallback(); }
 }
 if (sea) { $('load').classList.add('off'); setTimeout(() => $('load').remove(), 700); }
@@ -53,7 +54,7 @@ function show(i) {
   $('cmp').innerHTML = i === STOPS.length - 1 ? compare() : '';
   const last = i === STOPS.length - 1;
   $('prev').disabled = i === 0; $('next').textContent = last ? '↑ Về mặt biển' : 'Lặn tiếp ↓';
-  if (s.depth >= 200 && !torchOn && !torchTouchedDeep) setTorch(true);   // tàu lặn tự bật đèn pha khi xuống tầng tối
+  if (s.depth >= 40 && !torchOn && !torchTouchedDeep) setTorch(true);   // tàu lặn tự bật đèn pha khi xuống tầng tối
   [...$('dots').children].forEach((d, k) => d.setAttribute('aria-current', k === i ? 'step' : 'false'));
   $('card').classList.remove('off');
 }
@@ -75,6 +76,7 @@ $('next').onclick = () => go(cur === STOPS.length - 1 ? 0 : cur + 1);
 $('prev').onclick = () => go(cur - 1);
 $('dots').onclick = e => { const b = e.target.closest('.dot'); if (b) go(+b.dataset.i); };
 addEventListener('keydown', e => {
+  if (infoOpen) return;
   if ($('intro').classList.contains('off') && !e.target.closest('input,textarea')) {
     if (e.key === 'ArrowDown' || e.key === 'PageDown') go(cur + 1);
     if (e.key === 'ArrowUp' || e.key === 'PageUp') go(cur - 1);
@@ -105,3 +107,30 @@ function compare() {
   </svg>`;
 }
 $('cardMin').onclick = () => $('card').classList.toggle('min');
+
+/* ---------- thẻ sinh vật: chạm vào một con trong cảnh ---------- */
+let infoOpen = false, infoBack = null;
+function openInfo(key, obj, idx) {
+  const c = CREATURES[key]; if (!c) return;
+  const has3d = obj && sea;
+  $('info').classList.toggle('has3d', !!has3d);
+  if (has3d) sea.showcase(obj, $('iCv'), idx); else if (sea) sea.hideShowcase();
+  $('iName').textContent = c.name; $('iSci').textContent = c.sci; $('iSize').textContent = c.size;
+  $('iDepth').textContent = c.depth; $('iFood').textContent = c.food; $('iText').textContent = c.text; $('iFactT').textContent = c.fact;
+  const living = !/không phải sinh vật|thiết bị|rác/.test(c.sci);
+  $('iKind').textContent = living ? 'Sinh vật biển' : 'Dưới đáy biển';
+  $('iFacts').querySelectorAll('dt')[2].hidden = $('iFood').hidden = c.food === '—';
+  infoBack = document.activeElement; infoOpen = true;
+  $('info').hidden = false; requestAnimationFrame(() => { $('info').classList.add('on'); $('infoBg').classList.add('on'); });
+  $('iClose').focus({ preventScroll: true });
+  stat('sinh-vat/' + key);
+}
+function closeInfo() {
+  if (!infoOpen) return; infoOpen = false;
+  $('info').classList.remove('on'); $('infoBg').classList.remove('on');
+  setTimeout(() => { if (!infoOpen) { $('info').hidden = true; sea && sea.hideShowcase(); } }, 260);
+  if (infoBack && infoBack.focus) infoBack.focus({ preventScroll: true });
+}
+$('iClose').onclick = closeInfo; $('infoBg').onclick = closeInfo;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeInfo(); });
+

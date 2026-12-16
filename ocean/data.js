@@ -44,7 +44,7 @@ export const STOPS = [
   },
   {
     id: 'nua-dem', name: 'Tầng nửa đêm', depth: 1000,
-    cam: [200.42, -999.97, .5], look: [200, -1000, 0],
+    cam: [200.4, -999.93, .95], look: [199.93, -999.97, -.05],   // cách các con ~1 m, mọi con cùng khoảng cách nên to nhỏ đúng tỉ lệ thật
     text: 'Từ 1.000 m trở xuống không còn một tia nắng nào, chỉ có ánh sáng do sinh vật tự phát ra. Nước lạnh khoảng 4 °C, áp suất gấp hơn 100 lần trên bờ. Thử bấm tắt đèn tàu để thấy những đốm sáng sinh học.',
     life: [
       { name: 'Cá cần câu', text: 'Con cái có một “cần câu” mọc trên đầu, đầu cần có vi khuẩn phát sáng để dụ mồi lại gần cái miệng đầy răng. Con đực nhỏ hơn nhiều lần, bám hẳn vào người con cái suốt đời.' },
@@ -61,7 +61,7 @@ export const STOPS = [
   },
   {
     id: 'mieng-phun', name: 'Miệng phun thủy nhiệt', depth: 2500,
-    cam: [206, -2499, 9], look: [200, -2500, 0],
+    cam: [204.8, -2501.2, 6.8], look: [200.6, -2502.6, .8],
     text: 'Nước biển thấm qua đáy, được magma đun nóng rồi phun ngược lên, nóng tới khoảng 400 °C nhưng không sôi vì áp suất quá lớn. Khoáng chất kết tủa thành những ống khói đen. Phát hiện năm 1977, nơi đây cho thấy sự sống có thể không cần ánh nắng.',
     life: [
       { name: 'Giun ống khổng lồ', text: 'Dài tới hơn 2 m, không có miệng cũng không có ruột. Vi khuẩn sống trong người chúng biến khí độc từ miệng phun thành thức ăn (hoá tổng hợp).' },
@@ -77,7 +77,7 @@ export const STOPS = [
   },
   {
     id: 'dong-bang', name: 'Đồng bằng biển thẳm', depth: 5000,
-    cam: [200, -5000, 2], look: [200, -5001.3, -3.5],
+    cam: [200.5, -5000.75, -.6], look: [199.85, -5001.2, -3.8],   // sát đáy, cách đàn sinh vật 2–3 m
     text: 'Đồng bằng biển thẳm trải dài ở độ sâu 4.000–6.000 m, phẳng nhất trên Trái Đất và phủ khoảng một nửa bề mặt hành tinh. Thức ăn ở đây chủ yếu là “tuyết biển”: xác vụn từ trên rơi xuống, mất nhiều tuần mới chạm đáy.',
     life: [
       { name: 'Heo biển', text: 'Một loài hải sâm đi trên những chân ống mềm, ủi bùn tìm vụn hữu cơ. Chúng thường đi thành đàn.' },
@@ -87,7 +87,7 @@ export const STOPS = [
   },
   {
     id: 'ca-oc', name: 'Con cá sâu nhất', depth: 8300,
-    cam: [201.6, -8300, 2.6], look: [200, -8301.2, .8],
+    cam: [201, -8300.4, 2.2], look: [200, -8301.3, .9],
     text: 'Năm 2022, một con cá ốc được quay phim ở độ sâu 8.336 m, sâu nhất từng thấy một loài cá. Các nhà khoa học cho rằng cá khó sống sâu hơn khoảng 8.400 m vì áp suất. Thân chúng mềm nhũn, không có bong bóng bơi, nhờ vậy chịu được sức nén.',
     life: [
       { name: 'Máy thả mồi', text: 'Cảnh dưới đáy rãnh thường được quay bằng máy thả mồi: một khung có máy quay và túi mồi, thả từ tàu xuống rồi tự nổi lên.' },
@@ -95,7 +95,7 @@ export const STOPS = [
   },
   {
     id: 'challenger', name: 'Đáy Challenger, rãnh Mariana', depth: 10935,
-    cam: [200, -10935, 2.2], look: [200, -10936.1, -1.5],
+    cam: [200.3, -10935.45, .3], look: [199.9, -10935.95, -2.4],   // sát đáy, cách các con 1–3 m
     text: 'Chỗ sâu nhất đại dương, khoảng 10.935 m. Nếu đặt đỉnh Everest (8.849 m) xuống đây, đỉnh núi vẫn còn cách mặt nước hơn 2 km. Áp suất hơn 1.000 lần trên bờ, như một chiếc ô tô đè lên đầu ngón tay. Năm 1960 tàu Trieste lần đầu xuống tới đây.',
     life: [
       { name: 'Tôm amphipod', text: 'Những con giáp xác nhỏ tí này sống được cả ở đáy rãnh, ăn xác chìm và gỗ mục.' },

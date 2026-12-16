@@ -24,7 +24,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
 <script src="/assets/stats.js?v=1"></script>
 <!-- đổi số v= mỗi lần sửa code để trình duyệt tải lại mọi module cùng lúc -->
-<script type="importmap">{ "imports": { "three": "../universe/vendor/three.module.min.js", "../universe/quality.js": "../universe/quality.js?v=16", "./scene.js": "./scene.js?v=28", "./deep.js": "./deep.js?v=16", "./data.js": "./data.js?v=10", "./water.js": "./water.js?v=1", "./music.js": "./music.js?v=1" } }</script>
+<script type="importmap">{ "imports": { "three": "../universe/vendor/three.module.min.js", "../universe/quality.js": "../universe/quality.js?v=16", "./scene.js": "./scene.js?v=45", "./deep.js": "./deep.js?v=65", "./data.js": "./data.js?v=18", "./creatures.js": "./creatures.js?v=1", "./water.js": "./water.js?v=1", "./music.js": "./music.js?v=1" } }</script>
 <style>
   /* trang luôn tối, không theo nút ngày/đêm */
   :root{--ink:#eefaff;--muted:#a3c4d2;--glass:rgba(2,22,34,.6);--line:rgba(150,220,255,.2);--acc:#5fd3f3;--acc2:#ffd36e;--serif:"Noto Serif",Georgia,serif}
@@ -67,6 +67,34 @@
   #cText{line-height:1.6;font-size:.95rem}
   #cmp svg{display:block;width:100%;margin-top:10px}#cLife{list-style:none;margin-top:10px;display:grid;gap:8px;font-size:.88rem;line-height:1.5;color:#d6ecf4}
   #card .acts{display:flex;gap:8px;margin-top:14px;align-items:center}
+  /* thẻ sinh vật: hiện khi chạm vào một con trong cảnh. Có khung xem 3D thì con vật bên trái, thông số bên phải */
+  #info{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);width:min(420px,calc(100vw - 28px));max-height:calc(100vh - 40px);z-index:12;display:flex;gap:12px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  #info.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  #info.has3d{width:min(900px,calc(100vw - 28px))}
+  #iView{display:none;flex:1 1 0;min-width:0;position:relative;border-radius:18px;border:1px solid var(--line);overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#17465f 0%,#0a2433 55%,#041520 100%);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+  #info.has3d #iView{display:block}
+  #iCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #iCv:active{cursor:grabbing}
+  #iHint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:.78rem;color:var(--muted);pointer-events:none}
+  #iPanel{flex:1 1 0;min-width:0;position:relative;overflow:auto;max-height:calc(100vh - 40px);padding:20px 22px 18px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+  #info.has3d #iPanel{flex:0 0 400px}
+  #infoBg{position:fixed;inset:0;z-index:11;background:rgba(0,10,18,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+  #infoBg.on{opacity:1;pointer-events:auto}
+  #iClose{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:1.1rem}
+  #iKind{color:var(--acc);font-weight:800;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase}
+  #iName{font:700 1.45rem/1.2 var(--serif);margin:3px 44px 2px 0}
+  #iSci{font-style:italic;color:var(--muted);font-size:.92rem;margin-bottom:12px}
+  #iFacts{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:.88rem;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}
+  #iFacts dt{color:var(--muted)}#iFacts dd{font-weight:700}
+  #iText{line-height:1.6;font-size:.95rem}
+  #iFact{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,211,110,.1);border:1px solid rgba(255,211,110,.28);font-size:.9rem;line-height:1.55}
+  #iFact b{color:var(--acc2)}
+  @media (max-width:760px){
+    #info{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translate(-50%,8%);flex-direction:column;gap:8px;max-height:calc(100vh - 80px)}
+    #info.on{transform:translate(-50%,0)}
+    #iView{flex:0 0 34vh}
+    #iPanel{max-height:none}#info.has3d #iPanel{flex:1 1 auto;max-height:46vh}
+  }
   #card .acts .pri{flex:1}
   #cardMin{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:1.1rem;display:none}
   #dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
@@ -123,9 +151,23 @@
     <button type="button" class="btn pri" id="next">Lặn tiếp ↓</button>
   </div>
   <div id="dots"></div>
-  <p class="tip">Kéo màn hình để nhìn quanh</p>
+  <p class="tip">Kéo màn hình để nhìn quanh, chạm vào một con vật để xem chi tiết</p>
   <p class="tip credit">San hô dựng từ mẫu quét 3D của <a href="https://3d.si.edu" target="_blank" rel="noopener">Smithsonian</a> (CC0), tô lại màu san hô sống.</p>
 </article>
+
+<div id="infoBg"></div>
+<aside id="info" role="dialog" aria-modal="true" aria-labelledby="iName" hidden>
+  <div id="iView"><canvas id="iCv" aria-label="Hình 3D của con vật, kéo để xoay"></canvas><p id="iHint">Kéo để xoay</p></div>
+  <div id="iPanel" class="glass">
+    <button type="button" id="iClose" aria-label="Đóng">✕</button>
+    <div id="iKind">Sinh vật biển</div>
+    <h2 id="iName"></h2>
+    <p id="iSci"></p>
+    <dl id="iFacts"><dt>Kích thước</dt><dd id="iSize"></dd><dt>Độ sâu</dt><dd id="iDepth"></dd><dt>Thức ăn</dt><dd id="iFood"></dd></dl>
+    <p id="iText"></p>
+    <p id="iFact"><b>Bạn có biết?</b> <span id="iFactT"></span></p>
+  </div>
+</aside>
 
 <section id="fallback" hidden>
   <h1>Du lịch dưới biển</h1>
@@ -134,6 +176,6 @@
 </section>
 
 <script src="../assets/site.js?v=7"></script>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=17"></script>
 </body>
 </html>

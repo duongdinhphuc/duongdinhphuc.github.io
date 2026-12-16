@@ -24,7 +24,8 @@ const fbm = (x, z, o = 4) => { let s = 0, a = .5, f = 1; for (let i = 0; i < o; 
 /* độ cao đáy biển: gò rạn ở giữa (~ -12,5 m), cát thoải dần ra xa */
 export function floorY(x, z) {
   const r2 = x * x + z * z, r = Math.sqrt(r2);
-  const cliff = x > 46 ? Math.pow(x - 46, 1.15) * 2.6 * (1 + .25 * (fbm(z * .05 + 7, x * .05) - .5)) : 0;   // vách dốc đứng ra biển khơi
+  const x0 = 46 + (fbm(z * .07 + 3, 1.7) - .5) * 9;   // mép vách lượn vào ra: chỗ lồi như trụ đá, chỗ lõm như khe
+  const cliff = x > x0 ? Math.pow(x - x0, 1.15) * 2.6 * (1 + .3 * (fbm(z * .09 + 7, x * .09) - .5)) : 0;   // vách dốc đứng ra biển khơi
   return -14.6 + 2.4 * Math.exp(-r2 / 70) - Math.max(0, r - 40) * 0.18 + (fbm(x * 0.06, z * 0.06) - .5) * 1.6 - cliff;
 }
 
@@ -77,7 +78,7 @@ vec3 wzApply(vec3 col, vec3 alb, float upf, float ndl, vec3 wp){
   float cd = dot(dir, uFwd);
   float cone = mix(smoothstep(.8,.97,cd), smoothstep(.3,.82,cd), uSub);
   float fall = mix(1./(1. + .03*r*r), 1./(1. + .006*r*r), uSub);
-  vec3 torch = uTorch*mix(1.5, 2.6, uSub)*cone*fall*exp(-uK*r*mix(.45, .28, uSub))*(alb*(.15 + .85*ndl) + .12*pow(ndl, 24.));
+  vec3 torch = uTorch*mix(1.5, 2., uSub)*cone*fall*exp(-uK*r*mix(.45, .15, uSub))*(alb*(.15 + .85*ndl) + .12*pow(ndl, 24.));   // tàu lặn: máy quay đã cân bằng trắng nên ít ngả xanh
   if (uUnder > .5) col = col*exp(-(uK+uS)*r) + waterBg(dir)*(1. - exp(-uS*r)) + torch*exp(-uS*r);
   else {
     col += torch;
@@ -99,7 +100,7 @@ vec3 gerstner(vec2 p, float t, out vec3 N){
   return off;
 }`;
 
-export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
+export function createOcean(canvas, { mobile, onLow, onFrame, onPick } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: (devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -110,6 +111,9 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 1, .05, 6000);
   const R = rng(20261215);
+  /* vật chạm được: gắn khoá trong creatures.js; bấm vào sẽ mở thẻ thông tin */
+  const pickables = [];
+  const tag = (o, key) => { o.userData.pick = key; pickables.push(o); return o; };
   const Q = mobile ? .5 : 1;   // điện thoại: bớt số vật
 
   const U = {
@@ -253,14 +257,29 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
       const rock = sm(Math.min(1, Math.max(0, (x - 44) / 8)));   // vách đá: xám nâu, loang tảo đỏ và bọt biển
       if (rock > 0) {
         const m = noise3(x * .35, y * .35, z * .35), sp = noise3(x * 1.3 + 5, y * 1.3, z * 1.3);
-        const rc = [.5 + .25 * m + .25 * (sp > .62), .47 + .12 * m, .42 + .06 * m + .12 * (sp < .3)];
+        const rc = [.3 + .14 * m + .18 * (sp > .62), .28 + .08 * m, .26 + .04 * m + .08 * (sp < .3)];
         for (let c = 0; c < 3; c++) col[k * 3 + c] = col[k * 3 + c] * (1 - rock) + rc[c] * v * rock;
       }
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
     const fl = new THREE.Mesh(g, std({ vertexColors: true, roughness: 1 }, {
       key: 'floor',
-      fn: `{ float rp = vWPos.x*2.3 + sin(vWPos.z*.7)*1.6 + sin(vWPos.z*.21 + vWPos.x*.13)*3.;
+      f: `float rh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
+          float rn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
+            return mix(mix(mix(rh(i), rh(i+vec3(1,0,0)), f.x), mix(rh(i+vec3(0,1,0)), rh(i+vec3(1,1,0)), f.x), f.y),
+                       mix(mix(rh(i+vec3(0,0,1)), rh(i+vec3(1,0,1)), f.x), mix(rh(i+vec3(0,1,1)), rh(i+vec3(1,1,1)), f.x), f.y), f.z); }
+          float rf(vec3 p){ return .5*rn(p) + .25*rn(p*2.1) + .125*rn(p*4.3) + .0625*rn(p*8.7); }`,
+      fc: `{ float steep = smoothstep(44., 50., vWPos.x);   // vách đá: hốc tối, mảng sáng, vệt rong tảo
+             float n = rf(vWPos*vec3(.5, .9, .5)), m = rf(vWPos*2.3 + 5.);
+             diffuseColor.rgb *= mix(1., (.45 + .9*n)*(.8 + .4*m), steep); }`,
+      fn: `{ float steep = smoothstep(44., 50., vWPos.x);
+             if (steep > 0.) {   // gờ đá nằm ngang (đá trầm tích) và mấp mô nhỏ
+               vec3 q = vWPos*vec3(.6, 1.4, .6); float e = .07;
+               float h0 = rf(q), hx = rf(q + vec3(e,0,0)), hy = rf(q + vec3(0,e,0)), hz = rf(q + vec3(0,0,e));
+               vec3 gr = vec3(hx - h0, hy - h0, hz - h0)/e + vec3(0., sin(vWPos.y*2.2 + rn(vWPos*.3)*4.)*.9, 0.);
+               normal = normalize(normal - (viewMatrix*vec4(gr*.55*steep, 0.)).xyz);
+             } }
+           { float rp = vWPos.x*2.3 + sin(vWPos.z*.7)*1.6 + sin(vWPos.z*.21 + vWPos.x*.13)*3.;
              float fade = exp(-length(vWPos - uCam)*.05);
              normal = normalize(normal + (viewMatrix*vec4(cos(rp)*.28*fade, 0., 0., 0.)).xyz); }`,
     }));
@@ -345,7 +364,8 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
       o.position.set(p.x, p.y - p.s * .1, p.z); o.rotation.set(p.tilt, p.ry, p.tilt * .7); o.scale.setScalar(p.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
       m.setColorAt(i, col.setHSL(0, 0, .82 + p.hue * .3));
     });
-    scene.add(m);
+    scene.add(m); tag(m, c.f === 'acropora' || c.f === 'pocillopora' ? 'san-ho-nhanh' : 'san-ho-khoi');
+    shallow.push(m); m.visible = shallowOn;   // tải xong sau: vẫn ẩn khi đã xuống sâu
   }).catch(e => console.warn('san hô', c.f, e)));
   /* ---------- hải miên ống ---------- */
   {
@@ -358,7 +378,7 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
         paint(g, col); geos.push(g.toNonIndexed());
       }
     }
-    scene.add(new THREE.Mesh(merge(geos), std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide })));
+    scene.add(tag(new THREE.Mesh(merge(geos), std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide })), 'hai-mien-ong'));
   }
 
   /* ---------- quạt biển (gorgonian): ảnh vẽ nhánh lưới trên tấm phẳng, lay nhẹ ---------- */
@@ -376,7 +396,7 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
       o.position.set(x2, y2 - .05, z2); o.rotation.set(0, R() * 6.28, 0); o.scale.set(s, s, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
       m.setColorAt(i, new THREE.Color(cols[i % 3])); ph[i] = R();
     }
-    g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); scene.add(m);
+    g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); scene.add(tag(m, 'quat-bien'));
   }
 
   /* ---------- san hô mềm (roi biển) ---------- */
@@ -391,7 +411,7 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
         const s = .6 + R() * .9; o.scale.set(1, s, 1); o.updateMatrix(); m.setMatrixAt(j, o.matrix); m.setColorAt(j, c); ph[j] = R();
       }
     }
-    g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); scene.add(m);
+    g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); scene.add(tag(m, 'san-ho-mem'));
   }
 
   /* ---------- cỏ biển trên cát ---------- */
@@ -405,7 +425,7 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
       o.position.set(x, floorY(x, z) - .03, z); o.rotation.set(0, R() * 6.28, 0); const s = .6 + R() * .9; o.scale.set(1, s, 1);
       o.updateMatrix(); m.setMatrixAt(i, o.matrix); ph[i++] = R();
     }
-    m.count = i; g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); scene.add(m);
+    m.count = i; g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); scene.add(tag(m, 'co-bien'));
   }
 
   /* ---------- sao biển xanh ---------- */
@@ -415,7 +435,7 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
     const g = new THREE.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelThickness: .015, bevelSize: .015, bevelSegments: 2 }); g.rotateX(-Math.PI / 2);
     const n = 7, m = new THREE.InstancedMesh(g, std({ color: 0x2f62d8, roughness: .7 }), n), o = new THREE.Object3D();
     for (let i = 0; i < n; i++) { const [x, y, z] = spot(24, 12); o.position.set(x, y + .01, z); o.rotation.set(0, R() * 6, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
-    scene.add(m);
+    scene.add(tag(m, 'sao-bien-xanh'));
   }
 
   /* ---------- hải quỳ (xúc tu đầu tròn hồng) và nơi cá hề ở ---------- */
@@ -428,7 +448,7 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
     })), n);
     const ph = new Float32Array(n), o = new THREE.Object3D();
     ANEM.forEach(([x, y, z], a) => {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, .22, 20), std({ color: 0x8a4a5a }));
+      const base = tag(new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, .22, 20), std({ color: 0x8a4a5a })), 'hai-quy');
       base.position.set(x, y - .05, z); scene.add(base);
       for (let i = 0; i < per; i++) {
         const k = a * per + i, ang = R() * 6.283, d = Math.sqrt(R()) * .34;
@@ -437,7 +457,7 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
         o.updateMatrix(); m.setMatrixAt(k, o.matrix); ph[k] = (d * 2 + R() * .2) % 1;
       }
     });
-    g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); scene.add(m);
+    g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); scene.add(tag(m, 'hai-quy'));
   }
 
   /* ---------- cá ----------
@@ -591,7 +611,7 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
       f: `#define SP ${s.sp}\n#define HMAX ${s.h.toFixed(3)}\n#define EYE ${s.eye.toFixed(3)}\n#define IRIS ${v3(s.iris)}\n` + FISH_F,
       fc: 'diffuseColor.rgb = fishPat(vLoc);',
     });
-    const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; scene.add(m);
+    const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; scene.add(tag(m, ['ca-fusilier', 'ca-duoi-gai-xanh', 'ca-buom', 'ca-he', 'ca-thia'][s.sp]));
     const off = []; for (let i = 0; i < n; i++) off.push({ a: R() * 6.283, r: R(), h: R() - .5, w: .6 + R() * .8, p: R() * 100 });
     return Object.assign({}, s, { m, n, off });
   });
@@ -722,7 +742,8 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
       pivot.add(m); turtle.add(pivot); flip.push({ pivot, sd, front: isFront });
     }));
     const tail = new THREE.Mesh(new THREE.ConeGeometry(.05, .18, 10), skinM('40.', 't')); tail.rotation.x = -Math.PI / 2; tail.position.set(0, -.01, -1.04); turtle.add(tail);
-    scene.add(turtle);
+    turtle.scale.setScalar(.5);   // hình dựng theo mai dài ~2 đơn vị: thu về vích thật, mai ~1 m, sải chân chèo ~1,4 m
+    scene.add(tag(turtle, 'vich'));
   }
   /* đường bơi: vòng bầu dục quanh rạn, đi ngang trước mặt người xem ở điểm dừng rạn san hô */
   const TURT = { cx: 2, cz: 2, rx: 6.5, rz: 5.5, y: -9.5 };
@@ -868,8 +889,49 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
       if (s.id === 'ran-san-ho') turtA = 1.25 - .55;   // vích bơi ngang qua trước mặt lúc vừa tới rạn
     });
   }
+  /* chạm (không kéo) vào một sinh vật: tia từ camera trúng hình nào thì lấy hình đó; trượt thì lấy con
+     gần điểm chạm nhất trên màn hình (cá nhỏ khó bấm trúng). Chỉ xét vật đang hiện và trong 45 m */
+  const caster = new THREE.Raycaster(), ndc = new THREE.Vector2(), pv = new THREE.Vector3(), pm = new THREE.Matrix4(), sph = new THREE.Sphere();
+  const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const ownerOf = o => { for (; o; o = o.parent) if (o.userData.pick) return o; return null; };
+  function pickAt(cx, cy) {
+    const r = canvas.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
+    ndc.set(px / r.width * 2 - 1, -(py / r.height) * 2 + 1);
+    caster.setFromCamera(ndc, camera); caster.far = 45;
+    const list = pickables.filter(shown);
+    const hit = caster.intersectObjects(list, true)[0];
+    if (hit) return { o: ownerOf(hit.object), i: hit.instanceId ?? 0 };
+    let best = null, bi = 0, bd = Math.max(26, r.width * .035);
+    const test = (o, world, rad, i = 0) => {
+      if (rad > 2.5) return;   // vật to (xác tàu, cá voi) chỉ chọn khi bấm trúng hình
+      pv.copy(world); const d = pv.distanceTo(camera.position); if (d > 45) return;
+      pv.project(camera); if (pv.z > 1 || pv.z < -1) return;
+      const sx = (pv.x + 1) / 2 * r.width, sy = (1 - pv.y) / 2 * r.height;
+      const pr = rad / d * r.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+      const dd = Math.hypot(sx - px, sy - py) - pr;
+      if (dd < bd) { bd = dd; best = ownerOf(o); bi = i; }
+    };
+    for (const o of list) {
+      o.updateWorldMatrix(true, false);
+      if (o.isInstancedMesh) {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, pm); pm.premultiply(o.matrixWorld);
+          sph.copy(o.geometry.boundingSphere).applyMatrix4(pm); test(o, sph.center, sph.radius, i);
+        }
+      } else {
+        const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) continue;
+        b.getBoundingSphere(sph); test(o, sph.center, sph.radius);
+      }
+    }
+    return best ? { o: best, i: bi } : null;
+  }
   let drag = null;
-  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id || !onPick) return;
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8 && performance.now() - drag.t0 < 600) { const p = pickAt(e.clientX, e.clientY); if (p) onPick(p.o.userData.pick, p.o, p.i); }
+  });
   canvas.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     cam.yaw -= (e.clientX - drag.x) * .0045; cam.pitch = Math.max(-1.2, Math.min(1.2, cam.pitch - (e.clientY - drag.y) * .0045));
@@ -879,7 +941,7 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
 
   /* ---------- vòng vẽ ---------- */
   let last = performance.now(), wasUnder = false, nextBreath = 3, running = true, shallowOn = true;
-  const deep = buildDeep({ THREE, scene, std, U, U2, UNI, R, mobile, noise3, fbm, floorY });
+  const deep = buildDeep({ THREE, scene, std, U, U2, UNI, R, mobile, noise3, fbm, floorY, tag });
   const dir = new THREE.Vector3(), look = new THREE.Vector3();
   function resize() {
     const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -919,17 +981,103 @@ export function createOcean(canvas, { mobile, onLow, onFrame } = {}) {
     surfFar.position.x = camera.position.x; surfFar.position.z = camera.position.z;
     dome.position.copy(camera.position);
 
-    const cy = camera.position.y, sub = Math.min(1, Math.max(0, (-cy - 42) / 15));
+    const cy = camera.position.y, sub = Math.min(1, Math.max(0, (-cy - 28) / 14));
     U.uSub.value = sub;   // từ khoảng 45 m: đèn pha tàu lặn rộng và mạnh hơn đèn cầm tay
     const isShallow = cy > -150; if (isShallow !== shallowOn) { shallowOn = isShallow; for (const o of shallow) o.visible = isShallow; }
     if (isShallow) { updateFish(t); updateTurtle(t, dt); }
     updateBubbles(t, dt); deep.update(t, dt, cy);
     renderer.render(scene, camera);
+    if (show) renderShowcase(dt);
     onFrame && onFrame(Math.max(0, -camera.position.y));
   }
   requestAnimationFrame(frame);
 
+  /* ---------- khung xem riêng trong thẻ sinh vật: bản sao con được chọn, phóng cho vừa khung, xoay chậm.
+     Dùng một renderer thứ hai trên canvas trong thẻ (dùng chung hình và vật liệu). Đặt con vật ở y = +500
+     (trên mặt biển) và tắt nước khi vẽ, để thấy màu thật dưới ánh sáng trắng như ảnh chụp trong bể. */
+  let show = null;
+  function showcase(obj, el, i = 0) {
+    if (!show || show.el !== el) {
+      const r = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true });
+      r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .95;
+      r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 0);
+      const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .01, 50), holder = new THREE.Group();
+      holder.position.set(0, 500, 0); sc.add(holder);
+      sc.add(new THREE.HemisphereLight(0xe8f4ff, 0x3a3430, 1.05));
+      const kl = new THREE.DirectionalLight(0xffffff, 1.6); kl.position.set(2, 503, 3); kl.target = holder; sc.add(kl);
+      const rim = new THREE.DirectionalLight(0x9fd8ff, .8); rim.position.set(-3, 501, -2); rim.target = holder; sc.add(rim);
+      show = { r, sc, cam, holder, el, yaw: 0, pitch: .12, auto: true };
+      let d = null;   // kéo để xoay con vật
+      el.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY }; show.auto = false; el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointermove', e => { if (!d) return; show.yaw += (e.clientX - d.x) * .01; show.pitch = Math.max(-1, Math.min(1, show.pitch + (e.clientY - d.y) * .01)); d.x = e.clientX; d.y = e.clientY; });
+      el.addEventListener('pointerup', () => { d = null; });
+    }
+    const { holder } = show;
+    holder.clear();
+    /* chọn phần cần vẽ: hình vô hình (vùng bấm) thì lấy hình thật cạnh nó; vật nhiều mảnh (xác tàu) lấy đủ mảnh;
+       loài vẽ bằng nhiều lớp instanced cùng thứ tự (giun ống: ống, cổ, mang) lấy đúng con thứ i của mỗi lớp */
+    const key = obj.userData.pick, sib = obj.parent ? obj.parent.children.filter(c => c.userData.pick === key) : [obj];
+    const real = c => !(c.material && c.material.visible === false);
+    let base = real(obj) ? obj : (sib.find(real) || obj);
+    // mỗi phần là [hình gốc, chỉ số instance hoặc -1 nếu là hình thường]
+    let parts = [[base, base.isInstancedMesh ? Math.min(i || 0, base.count - 1) : -1]];
+    const m4 = new THREE.Matrix4(), col = new THREE.Color(), pos = new THREE.Vector3(), cen = new THREE.Vector3();
+    const CLUSTER = { 'hai-quy': .6, 'co-bien': .4, 'vem-mieng-phun': .3 };   // loài dựng từ nhiều mảnh nhỏ: lấy cả cụm quanh chỗ chạm
+    if (key === 'titanic' || key === 'sua-ong') {   // vật dựng từ nhiều mảnh: lấy đủ (mũi tàu kèm nhũ gỉ; sứa ống kèm thân và xúc tu)
+      parts = [];
+      const keys = key === 'titanic' ? ['titanic', 'nhu-gi'] : [key];
+      for (const c of obj.parent.children.filter(c => keys.includes(c.userData.pick) && real(c)))
+        if (c.isInstancedMesh) for (let j = 0; j < c.count; j++) parts.push([c, j]); else parts.push([c, -1]);
+    }
+    else if (CLUSTER[key]) {
+      if (base.isInstancedMesh) { base.getMatrixAt(parts[0][1], m4); cen.setFromMatrixPosition(m4); } else cen.copy(base.position);
+      parts = [];
+      for (const c of sib.filter(real)) {
+        if (c.isInstancedMesh) { for (let j = 0; j < c.count; j++) { c.getMatrixAt(j, m4); if (pos.setFromMatrixPosition(m4).distanceTo(cen) < CLUSTER[key]) parts.push([c, j]); } }
+        else if (c.position.distanceTo(cen) < CLUSTER[key]) parts.push([c, -1]);
+      }
+      if (!parts.length) parts = [[base, base.isInstancedMesh ? 0 : -1]];
+    }
+    else if (base.isInstancedMesh) parts = sib.filter(c => c.isInstancedMesh && c.count === base.count && real(c)).map(c => [c, parts[0][1]]);
+    const inner = new THREE.Group();
+    const groups = new Map();   // gộp các instance cùng một hình vào một InstancedMesh
+    for (const [p, k] of parts) {
+      if (k < 0) { const c = p.clone(); c.traverse(o => { o.frustumCulled = false; o.visible = true; }); inner.add(c); continue; }
+      if (!groups.has(p)) groups.set(p, []); groups.get(p).push(k);
+    }
+    for (const [p, ks] of groups) {
+      const c = new THREE.InstancedMesh(p.geometry, p.material, ks.length);
+      ks.forEach((k, j) => { p.getMatrixAt(k, m4); c.setMatrixAt(j, m4); if (p.instanceColor) { p.getColorAt(k, col); c.setColorAt(j, col); } });
+      c.matrix.copy(p.matrix); c.matrix.decompose(c.position, c.quaternion, c.scale); c.frustumCulled = false; inner.add(c);
+    }
+    if (base.userData.extra && parts.length === 1) for (const e of base.userData.extra(parts[0][1])) { e.frustumCulled = false; inner.add(e); }   // vd. xúc tu sứa
+    show.glow = parts.some(([p]) => p.material && p.material.isShaderMaterial);   // sứa: vật liệu tự tính ánh sáng theo đèn
+    holder.add(inner); holder.rotation.set(0, 0, 0); inner.position.set(0, 0, 0); inner.scale.setScalar(1);
+    holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(inner),   // không "precise": hộp của InstancedMesh đã tính theo ma trận con
+      size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()).sub(holder.position);
+    const k = .5 / Math.max(size.length() / 2, 1e-4);   // quả cầu bao quanh có bán kính .5: xoay kiểu gì cũng lọt khung
+    inner.scale.setScalar(k); inner.position.copy(mid).multiplyScalar(-k);
+    show.yaw = -.6; show.pitch = .12; show.auto = true; show.on = true;
+  }
+  function renderShowcase(dt) {
+    if (!show.on) return;
+    const { r, sc, cam, holder, el } = show, w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h) return;
+    if (el.width !== Math.round(w * r.getPixelRatio()) || el.height !== Math.round(h * r.getPixelRatio())) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    if (show.auto) show.yaw += dt * .35;
+    holder.rotation.set(show.pitch, show.yaw, 0);
+    const half = Math.min(cam.fov * Math.PI / 360, Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect)), dist = .5 / Math.sin(half) * 1.04;
+    cam.position.set(0, 500.05, dist); cam.lookAt(0, 500, 0);
+    const keep = [U.uUnder.value, U.uTorch.value, U.uSub.value], cpos = U.uCam.value.clone(), fwd = U.uFwd.value.clone();
+    U.uUnder.value = 0; U.uTorch.value = show.glow ? .4 : .35; U.uSub.value = 1; U.uCam.value.copy(cam.position); cam.getWorldDirection(U.uFwd.value);   // đèn chớp nhẹ từ máy ảnh
+    r.render(sc, cam);
+    [U.uUnder.value, U.uTorch.value, U.uSub.value] = keep; U.uCam.value.copy(cpos); U.uFwd.value.copy(fwd);
+  }
+
   return {
+    showcase,
+    hideShowcase() { if (show) { show.on = false; show.holder.clear(); } },
     goStop,
     get depth() { return Math.max(0, -camera.position.y); },
     setTorch(on) { const to = on ? 1 : 0, from = U.uTorch.value, t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / 400); U.uTorch.value = from + (to - from) * k; if (k < 1) requestAnimationFrame(step); }; step(); },
