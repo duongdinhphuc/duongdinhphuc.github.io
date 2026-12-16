@@ -77,7 +77,7 @@ vec3 wzApply(vec3 col, vec3 alb, float upf, float ndl, vec3 wp){
   // đèn lặn (uSub = 0) hoặc đèn pha tàu lặn (uSub = 1): chiếu từ chỗ người xem, quãng ngắn nên màu đỏ còn giữ được
   float cd = dot(dir, uFwd);
   float cone = mix(smoothstep(.8,.97,cd), smoothstep(.3,.82,cd), uSub);
-  float fall = mix(1./(1. + .03*r*r), 1./(1. + .006*r*r), uSub);
+  float fall = mix(1./(1. + .03*r*r), exp(-.08*r)/(1. + .012*r*r), uSub);   // đèn tàu thật chỉ soi rõ chừng 10 m, xa hơn chìm dần vào bóng tối
   vec3 torch = uTorch*mix(1.5, 2., uSub)*cone*fall*exp(-uK*r*mix(.45, .15, uSub))*(alb*(.15 + .85*ndl) + .12*pow(ndl, 24.));   // tàu lặn: máy quay đã cân bằng trắng nên ít ngả xanh
   if (uUnder > .5) col = col*exp(-(uK+uS)*r) + waterBg(dir)*(1. - exp(-uS*r)) + torch*exp(-uS*r);
   else {

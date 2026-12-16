@@ -257,9 +257,10 @@ export function buildDeep(ctx) {
       let xw = 38; for (let k = 0; k < 60; k++) { if (floorY(xw, z) < y) break; xw += .4; }   // điểm trên mặt vách ở độ cao y
       if (Math.hypot(xw - 58, y + 40, z - 7) < 4 || floorY(xw, z) > y + .5) continue;
       const kind = R();
-      if (kind < .62) fans[i % 3].push({ p: [xw - .25, y, z], r: [0, rr(-.35, .35), -rr(.45, 1.05)], s: rr(.6, 1.5),
-        c: [[.78, .2, .38], [.9, .6, .2], [.6, .26, .7], [.85, .78, .7]][(i * 7) % 4] });
-      else if (kind < .82) sponges.push({ p: [xw - .2, y, z], r: [0, 0, -.85 + rr(-.3, .3)], s: rr(.35, .75), c: [[.78, .5, .34], [.85, .62, .4], [.7, .42, .45]][i % 3] });
+      // màu quạt thật (đỏ thẫm, cam, tím, vàng đất); dưới nước 40 m chỉ hiện rõ khi rọi đèn
+      if (kind < .48) fans[i % 3].push({ p: [xw - .25, y, z], r: [0, rr(-.35, .35), -rr(.45, 1.05)], s: rr(.6, 1.5),
+        c: [[.62, .1, .14], [.78, .36, .1], [.42, .14, .46], [.68, .52, .16], [.55, .08, .2]][(i * 7) % 5].map(v => v * rr(.8, 1.05)) });
+      else if (kind < .78) sponges.push({ p: [xw - .2, y, z], r: [0, 0, -.85 + rr(-.3, .3)], s: rr(.35, .75), c: [[.78, .5, .34], [.85, .62, .4], [.7, .42, .45]][i % 3] });
       else softs.push({ p: [xw - .15, y, z], r: [0, 0, -.9 + rr(-.3, .3)], s: rr(.4, .9), c: [[.95, .55, .7], [.95, .8, .5], [.8, .4, .9]][i % 3] });
     }
     fans.forEach((list, k) => list.length && tag(inst(fg, fanM(fanTexture(9137 + k * 7919)), list, g), 'quat-bien'));
@@ -927,16 +928,39 @@ export function buildDeep(ctx) {
   {
     const zn = zone(8300); const g = zn.g, Y0 = -1.5;
     const bed = zn.bed = seabed(g, Y0, 40, 1.4, (x, z, n) => { const v = .3 + .1 * n; return [v * 1.08, v * .98, v * .85]; }, 'trench', { h: (x, z) => -z * .15 });
-    // máy thả mồi: khung vàng, phao cam, hộp máy quay, túi mồi
+    // máy thả mồi (kiểu lander của các đoàn lặn rãnh Mariana): khung nhôm xám bám bùn, khối phao xốp vàng,
+    // hai quả cầu kính nổi trong vỏ mũ cam, ống máy quay bằng titan có mắt kính và đèn, tay đòn treo túi mồi
     const lander = new THREE.Group(); lander.position.set(0, heightAt(bed, 0, 0), 0); g.add(tag(lander, 'may-tha-moi'));
-    const yel = std({ color: 0xe0b020, roughness: .5, metalness: .3 }), org = std({ color: 0xe85a14, roughness: .4 }), dark = std({ color: 0x222222, roughness: .3, metalness: .6 });
-    const bar = (a, b, r = .03) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 8), yel); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); lander.add(m); };
-    const c = [[-.6, -.6], [.6, -.6], [.6, .6], [-.6, .6]];
-    c.forEach(([x, z], i) => { const [x2, z2] = c[(i + 1) % 4]; bar([x, 0, z], [x * .6, 1.6, z * .6]); bar([x, .05, z], [x2, .05, z2]); bar([x * .6, 1.6, z * .6], [x2 * .6, 1.6, z2 * .6]); });
-    [[-.22, 1.85, 0], [.22, 1.85, 0], [0, 1.85, .3], [0, 1.85, -.3]].forEach(p => { const s = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 14), org); s.position.set(...p); lander.add(s); });
-    const cam = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .4, 16), dark); cam.rotation.x = Math.PI / 2; cam.position.set(0, .9, .45); lander.add(cam);
-    const bait = new THREE.Mesh(new THREE.SphereGeometry(.16, 14, 10), std({ color: 0x6a5030, roughness: .9 }, { key: 'bait', fc: 'diffuseColor.rgb *= .6 + .8*step(.5, fract(vViewPosition.x*30.)*fract(vViewPosition.y*30.));' }));
-    bait.scale.set(1, 1.3, 1); bait.position.set(0, .3, 1.05); lander.add(bait); bar([0, .55, .55], [0, .45, 1.05], .01);
+    const alu = std({ color: 0x8d9296, roughness: .55, metalness: .35 }, { key: 'landerAlu', f: NOISE,
+      fc: 'diffuseColor.rgb *= .78 + .3*fb(vWPos*9.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.38,.3), smoothstep(.25,.0, vWPos.y - ' + (heightAt(bed, 0, 0) + g.position.y).toFixed(3) + ')*.7);' });   // chân khung lấm bùn
+    const foam = std({ color: 0xd6a21c, roughness: .8 }, { key: 'landerFoam', f: NOISE, fc: 'diffuseColor.rgb *= .8 + .25*fb(vWPos*6.);' });
+    const org = std({ color: 0xd2531a, roughness: .45 }), ti = std({ color: 0x6a7075, roughness: .35, metalness: .55 }), glass = std({ color: 0x05080a, roughness: .05, metalness: .2 });
+    const bar = (a, b, r = .022) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = new THREE.Mesh(new THREE.BoxGeometry(r * 2, A.distanceTo(B), r * 2), alu); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); lander.add(m); };
+    const c = [[-.55, -.55], [.55, -.55], [.55, .55], [-.55, .55]];
+    c.forEach(([x, z], i) => { const [x2, z2] = c[(i + 1) % 4]; bar([x, 0, z], [x * .75, 1.5, z * .75]); bar([x, .06, z], [x2, .06, z2]); bar([x * .88, .8, z * .88], [x2 * .88, .8, z2 * .88], .015); bar([x * .75, 1.5, z * .75], [x2 * .75, 1.5, z2 * .75]);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, .025, 12), alu); pad.position.set(x, .01, z); lander.add(pad); });
+    const fb1 = new THREE.Mesh(new THREE.BoxGeometry(.9, .32, .62, 1, 1, 1), foam); fb1.position.set(0, 1.68, 0); lander.add(fb1);   // khối phao xốp
+    for (const sd of [-1, 1]) {   // cầu kính nổi trong mũ bảo vệ
+      const hat = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 12, 0, Math.PI * 2, 0, Math.PI * .55), org); hat.position.set(sd * .3, 1.86, 0); lander.add(hat);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.19, .015, 6, 24), org); rim.rotation.x = Math.PI / 2; rim.position.set(sd * .3, 1.82, 0); lander.add(rim);
+    }
+    const cam = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .42, 18), ti); cam.rotation.x = Math.PI / 2; cam.position.set(0, .95, .38); lander.add(cam);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .02, 18), glass); lens.rotation.x = Math.PI / 2; lens.position.set(0, .95, .6); lander.add(lens);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .2, 12), ti); lamp.rotation.x = Math.PI / 2; lamp.position.set(.2, 1.1, .4); lander.add(lamp);
+    const led = new THREE.Mesh(new THREE.CircleGeometry(.032, 14), new THREE.MeshBasicMaterial({ color: 0x9ab0b8 })); led.position.set(.2, 1.1, .502); lander.add(led);
+    bar([0, .8, .5], [0, .8, 1.05], .012); bar([0, .8, 1.05], [0, .64, 1.05], .004);   // tay đòn và dây treo mồi
+    // túi mồi: lưới nilon thắt miệng, bên trong là cá thu cắt khúc (mặt cắt hồng, da bạc)
+    const bg = new THREE.SphereGeometry(.16, 28, 20), bgp = bg.attributes.position;
+    for (let k = 0; k < bgp.count; k++) { const x = bgp.getX(k), y = bgp.getY(k), z = bgp.getZ(k), f = (.82 + .35 * noise3(x * 14, y * 14, z * 14)) * (1 - .55 * Math.max(0, y / .16 - .55)); bgp.setXYZ(k, x * f, y, z * f); }
+    bg.computeVertexNormals();
+    const bait = new THREE.Mesh(bg, std({ roughness: .45 }, { key: 'bait', f: NOISE + 'varying vec3 vLoc;', v: 'varying vec3 vLoc;', vb: 'vLoc = position;',
+      fc: `{ float n = fb(vLoc*38.), cut = smoothstep(.45,.6, fb(vLoc*22. + 3.));
+             vec3 c = mix(vec3(.62,.64,.66)*(.7 + .5*n), vec3(.72,.42,.4)*(.8 + .3*n), cut);        // da bạc / thịt hồng
+             c *= .55 + .45*smoothstep(.0,.3, fb(vLoc*60.));                                        // kẽ hở giữa các khúc cá
+             float a = atan(vLoc.x, vLoc.z)*3.18, u = fract(a + vLoc.y*28.), w = fract(a - vLoc.y*28.);
+             float net = 1. - smoothstep(.05,.11, min(min(u, 1. - u), min(w, 1. - w)));            // mắt lưới hình thoi
+             diffuseColor.rgb = mix(c, vec3(.1,.16,.12), net*.9); }` }));
+    bait.scale.set(1, 1.3, 1); bait.position.set(0, .48, 1.05); lander.add(bait);
     // cá ốc Mariana (Pseudoliparis swirei, ~22 cm): đầu to tròn, thân như nòng nọc, da hồng trong mờ thấy cả gan ruột,
     // vây lưng và vây hậu môn chạy dài nối liền vây đuôi, vây ngực to xòe như cánh; không có vảy
     const sf = join([
@@ -1185,7 +1209,7 @@ export function buildDeep(ctx) {
         head: .03, headR: .045, eye: .017, armL: .13, armBase: .03, armR: .006, spread: .75, web: .85 });
       const f = { geo, n: 1, mat: std({ roughness: .5, side: THREE.DoubleSide }, { key: 'vampire', ...LOC, f: NOISE + LOC.f,
         vb: LOC.vb + `if (aPart > 1.5 && aPart < 4.5) { float d = max(0., -position.z - .08); transformed.xy *= 1. + (.25*sin(uTime*1.6) + .1)*d*6.; }`,
-        fc: `{ vec3 c = mix(vec3(.1,.01,.02), vec3(.22,.04,.05), fb(vLoc*60.));
+        fc: `{ vec3 c = mix(vec3(.08,.015,.025), vec3(.16,.035,.05), fb(vLoc*60.)) * (.75 + .35*fb(vLoc*260.));   // đỏ rượu vang sẫm, da nhung lấm tấm
                if (vPart > 3.5 && vPart < 4.5) {                                       // áo choàng: mép lượn giữa các tay, sẫm hơn
                  float a = atan(vLoc.y, vLoc.x), v = (-vLoc.z - .085)/.08;
                  if (v > .62 + .38*pow(abs(cos(a*4. - .8)), 6.)) discard;
