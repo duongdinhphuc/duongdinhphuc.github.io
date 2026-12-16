@@ -1001,7 +1001,8 @@ function fx2d(){
   return{hearts,spray,open,finale,trail}}
 let FX={hearts(){},spray(){},open(){},finale(){},trail(){}};
 if(!reduce&&!PV){
-  $('main').addEventListener('pointerdown',e=>{if(!e.target.closest('a,button'))FX.hearts(e.clientX,e.clientY,7)});
+  /* chạm rồi nhấc tay mới bung tim; dùng pointerdown thì mỗi lần đặt ngón tay xuống để vuốt cũng bung tim, cuộn bị khựng */
+  $('main').addEventListener('click',e=>{if(!e.target.closest('a,button,input,select,textarea,label'))FX.hearts(e.clientX,e.clientY,7)});
   if(matchMedia('(hover:hover) and (pointer:fine)').matches)addEventListener('pointermove',e=>FX.trail(e.clientX,e.clientY),{passive:true});
   const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)/255};
   FX3D.then(m=>greeting?gDone.then(()=>m):m).then(m=>m&&m.start({canvas:$('amb3'),kind:KIND,id:t.id,cols:COL.length?COL:['#fffdf8','#efe3cc','#c98e92'],fw:FW,dark:lum(t.th.bg)<.35})).catch(()=>null)
