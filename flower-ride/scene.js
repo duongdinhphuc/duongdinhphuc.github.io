@@ -6,7 +6,7 @@ import { createWeather } from './weather.js';
 import { createLife } from './life.js';
 import { NATURE } from './world.js';
 import { makeRider } from './rider.js';
-import { EDGES, NODE_POS, height, roadsNear, keepInside } from './map.js';
+import { EDGES, NODE_POS, SPUR_ENDS, CLEAR_R, height, roadsNear, keepInside } from './map.js';
 
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 
@@ -127,9 +127,14 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
 
   /* ---------- lái tự do trong lòng đường (hai bên có rào) ---------- */
   const startE = EDGES.find(e => e.theme === 'oai');
-  const st = { v: 0, odo: 0, pedal: false, brake: false, cruise: false, steer: 0, uturn: 0, yaw: 0, pos: new THREE.Vector3(), turn: 0, turnS: 0, grade: 0, hint: null, e: startE };
+  const st = { v: 0, odo: 0, pedal: false, brake: false, cruise: false, steer: 0, steerS: 0, uturn: 0, yaw: 0, pos: new THREE.Vector3(), turn: 0, turnS: 0, grade: 0, hint: null, e: startE };
   const P = new THREE.Vector3(), T = new THREE.Vector3();
   const angDiff = (a, b) => (b - a + 3 * PI) % (2 * PI) - PI;
+  // sân tròn cuối mỗi lối hoa: tâm và chỗ lối ra rời sân, để xe tự đi vòng theo mép sân rồi ra
+  const YARDS = SPUR_ENDS.map(sp => {
+    const out = EDGES.find(e => e.spur && !e.enter && e.a === sp.id), m = out.curve.getPointAt(Math.min(1, CLEAR_R / out.len));
+    return { x: sp.x, z: sp.z, mouth: Math.atan2(m.x - sp.x, m.z - sp.z) };
+  });
   const groundY = (x, z, e) => height(x, z) + .12 + (e ? e.i * .002 : 0);
   function place(e, s, dir) {
     const t = clamp(s / e.len, 0, 1); e.curve.getPointAt(t, P); e.curve.getTangentAt(t, T); if (dir < 0) T.negate();
@@ -228,16 +233,32 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
     // lái: bấm trái/phải là bẻ lái ngay (chậm thì quẹo gắt được); quay đầu thì xoay nửa vòng thật nhanh
     const yaw0 = st.yaw;
     if (st.uturn) { const step = Math.sign(st.uturn) * Math.min(Math.abs(st.uturn), dt * 3.6); st.yaw += step; st.uturn -= step; st.v = Math.min(st.v, 2.2); if (Math.abs(st.uturn) < 1e-3) st.uturn = 0; }
-    else if (st.steer) st.yaw += st.steer * clamp(3.3 - st.v * .15, 2.2, 3.3) * dt;
-    else if (st.v > .4) {                                    // không bẻ lái thì xe tự nắn theo đường cong
-      // ở ngã ba có nhiều đường chồng nhau: bám theo đường có hướng gần với hướng xe nhất
+    // tay lái vào dần chứ không giật: nhấp phím thì lách nhẹ, giữ phím thì quẹo hết cỡ
+    st.steerS += (st.steer - st.steerS) * Math.min(1, dt * (st.steer ? 6 : 10));
+    if (Math.abs(st.steerS) < .01) st.steerS = 0;
+    if (!st.uturn && st.steerS) st.yaw += st.steerS * clamp(3.3 - st.v * .15, 2.2, 3.3) * dt;
+    if (!st.uturn && !st.steer && st.v > .4) {               // không bẻ lái thì xe tự ôm theo đường
+      // nhắm một điểm giữa lòng đường ở phía trước (như người lái nhìn trước vài mét), nên vào cua êm và không quẹt rào;
+      // ở ngã ba có nhiều đường chồng nhau: bám đường có hướng gần với hướng xe nhất
       let dA = null;
+      const yd = YARDS.find(y => Math.hypot(st.pos.x - y.x, st.pos.z - y.z) < CLEAR_R + .3);
       for (const r0 of roadsNear(st.pos.x, st.pos.z)) {
         if (r0.d > r0.e.w / 2 + .5) continue;
-        let d = angDiff(st.yaw, Math.atan2(r0.tx, r0.tz)); if (Math.abs(d) > PI / 2) d = angDiff(st.yaw, Math.atan2(-r0.tx, -r0.tz));
+        const fwd = Math.sin(st.yaw) * r0.tx + Math.cos(st.yaw) * r0.tz >= 0 ? 1 : -1;
+        if (yd && !(r0.e.spur && !r0.e.enter && fwd > 0)) continue;   // trong sân thì chỉ bám lối ra
+        const ahead = 3 + st.v * .6, t = clamp((r0.s + fwd * ahead) / r0.e.len, 0, 1);
+        r0.e.curve.getPointAt(t, P);
+        let d = angDiff(st.yaw, Math.atan2(P.x - st.pos.x, P.z - st.pos.z));
+        if (Math.hypot(P.x - st.pos.x, P.z - st.pos.z) < 1) d = angDiff(st.yaw, Math.atan2(r0.tx * fwd, r0.tz * fwd));
         if (dA === null || Math.abs(d) < Math.abs(dA)) dA = d;
       }
-      if (dA !== null && Math.abs(dA) < .8) st.yaw += dA * Math.min(1, dt * 1.8);
+      if (yd && (dA === null || Math.abs(dA) > .9)) {          // trong sân cuối lối hoa: chạy vòng theo mép sân tới lối ra
+        const rx = st.pos.x - yd.x, rz = st.pos.z - yd.z, th = Math.atan2(rx, rz);
+        const go = angDiff(th, yd.mouth), turn = Math.abs(go) < .5 ? go : Math.sign(rx * Math.cos(st.yaw) - rz * Math.sin(st.yaw) || 1) * -.7;
+        const R = Math.abs(go) < .5 ? CLEAR_R + 2 : 3.6, ta = th + turn;
+        dA = angDiff(st.yaw, Math.atan2(yd.x + Math.sin(ta) * R - st.pos.x, yd.z + Math.cos(ta) * R - st.pos.z));
+        st.yaw += dA * Math.min(1, dt * 3.5);
+      } else if (dA !== null && Math.abs(dA) < .9) st.yaw += dA * Math.min(1, dt * 2.6) * (1 - Math.abs(st.steerS));
     }
     // tiến tới; chạm rào thì trượt dọc rào, mất bớt tốc độ
     const ds = st.v * dt; st.odo += ds;
@@ -246,8 +267,8 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
     else {
       st.pos.x = k.x; st.pos.z = k.z;
       if (ds > 1e-4) { const mx = k.x - (nx - Math.sin(st.yaw) * ds), mz = k.z - (nz - Math.cos(st.yaw) * ds), mv = Math.hypot(mx, mz);
-        st.v *= 1 - (1 - clamp(mv / ds, 0, 1)) * Math.min(1, dt * 10);   // đâm thẳng vào rào thì chậm nhiều, sượt qua thì chậm ít
-        if (mv > 1e-4 && !st.steer && !st.uturn) st.yaw += angDiff(st.yaw, Math.atan2(mx, mz)) * Math.min(1, dt * 4); }
+        st.v *= 1 - (1 - clamp(mv / ds, 0, 1)) * Math.min(1, dt * 5);    // đâm thẳng vào rào thì chậm nhiều, sượt qua thì chậm ít
+        if (mv > 1e-4 && !st.uturn) st.yaw += angDiff(st.yaw, Math.atan2(mx, mz)) * Math.min(1, dt * (st.steer ? 1.2 : 2.5)); }
       if (k.road) st.e = k.road.e;
     }
     st.pos.y += (groundY(st.pos.x, st.pos.z, st.e) - st.pos.y) * Math.min(1, dt * 20);

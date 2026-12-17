@@ -74,7 +74,7 @@ ROADS.forEach((rd, ri) => {
     const X = [p.x + nx * L, p.z + nz * L], end = `X${ri}${k}`; N[end] = X;
     const at = (q, d, u) => [q.x + nx * d + tg.x * u, q.z + nz * d + tg.z * u];
     // nhánh vào rẽ chéo xuôi theo chiều đi, nhánh ra nhập chéo lại đường lớn, đạp qua không phải ngoặt gắt
-    const lane = (q, sgn) => [[q.x, q.z], at(q, L * .3, -sgn * 7), at(p, L * .62, sgn * 11), at(p, L * .86, sgn * 5), X];
+    const lane = (q, sgn) => [[q.x, q.z], at(q, L * .3, -sgn * 5), at(p, L * .62, sgn * 8), at(p, L * .86, sgn * 4), X];
     EDGE_LIST.push({ a: ia, b: end, theme: rd.theme, spur: true, enter: true, pts: lane(pa, -1) });
     EDGE_LIST.push({ a: end, b: ib, theme: rd.theme, spur: true, enter: false, pts: lane(pb, 1).reverse() });
     EDGE_LIST.push({ a: ia, b: ib, theme: rd.theme, road: rd, t0: ta, t1: tb });
@@ -92,7 +92,7 @@ export const EDGES = EDGE_LIST.map((d, i) => {
     curve = crv(pts);
   }
   const th = THEMES[d.theme];
-  return { i, a: d.a, b: d.b, theme: d.theme, spur: !!d.spur, main: !d.spur, kind: 'dat', curve, len: curve.getLength(), w: d.spur ? 2.2 : WIDTH,
+  return { i, a: d.a, b: d.b, theme: d.theme, spur: !!d.spur, main: !d.spur, kind: 'dat', curve, len: curve.getLength(), w: d.spur ? 3.2 : WIDTH,
     // tên hiện ở bảng chọn ngả: lối rẽ thì "vào giữa ruộng…", đường chính thì tên ngã ở cuối đường theo hướng đi
     // lối vòng: ngã nối với đường lớn, và tên báo khi sắp tới chỗ rẽ
     roadEnd: d.spur ? (d.enter ? d.a : d.b) : null, enter: !!d.enter,
