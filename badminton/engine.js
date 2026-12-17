@@ -529,7 +529,9 @@
     for (let i = -4; i <= 4; i++) { const y = i / 5 * RK.hh, w = RK.hw * Math.sqrt(1 - (y / RK.hh) ** 2); pts.push(V(-w, RK.head + y, 0), V(w, RK.head + y, 0)); }
     rk.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), sm));
     parts.rk = rk; parts.tail.userData.r = .048; parts.tail.visible = false;   // tóc buộc đuôi ngựa: nhân vật nữ
-    return { g, parts, female(on) { parts.tail.visible = !!on; } };
+    const res = { g, parts, female(on) { parts.tail.visible = !!on; if (res.skin) res.skin.female(!!on); } };
+    if (window.BD_SKIN) res.skin = window.BD_SKIN(res, col);         // nhân vật 3D có da thịt (nếu trang đã nạp mô hình)
+    return res;
   }
   const Y = V(0, 1, 0), tmpQ = new THREE.Quaternion();
   function place(m, a, b) {
@@ -559,6 +561,7 @@
       m.quaternion.identity();
     }
     basis(q.rk, s.rk.b, s.rk.d, s.rk.n); q.rk.position.copy(s.rk.o);
+    if (pl.skin) pl.skin.pose(s);
   }
 
   /* quả cầu: đầu bấc tròn, váy lông hình nón (phóng to 2 lần cho dễ nhìn) */
@@ -614,7 +617,9 @@
     str.scale.set(RK.hh, RK.hw, 1); str.position.copy(ring.position); rk.add(str);
     const parts = { palm, heel, fore, wrist, hdl, stripe };
     for (const [n, o] of Object.entries(fingers)) { o.segs.forEach((m, i) => parts[n + 's' + i] = m); o.knu.forEach((m, i) => parts[n + 'k' + i] = m); }
-    return { g, hand, rk, fingers, parts };
+    const res = { g, hand, rk, fingers, parts };
+    if (window.BD_SKIN_GRIP) res.skin = window.BD_SKIN_GRIP(res);    // bàn tay có da thịt (nếu trang đã nạp mô hình)
+    return res;
   }
   /* vị trí khớp ngón tay theo tư thế */
   function gripJoints(p) {
@@ -653,6 +658,7 @@
     rig.hand.position.set(p.gx, -.012 * p.ap, -.11 * p.ap);
     rig.hand.rotation.set(-.35 * p.ap, 0, 0);
     rig.rk.rotation.set(p.rl * D2R, 0, 0);
+    if (rig.skin) rig.skin.pose(J);
   }
   const GPARTS = {
     thumb: { m: ['thumbs0', 'thumbs1', 'thumbs2', 'thumbk1', 'thumbk2', 'thumbk3'], c: J => J.thumb[2] },
@@ -739,6 +745,8 @@
           if (!m.userData.m0) m.userData.m0 = m.material;
           m.material = act && on.includes(k) ? hlMats[focus.tone || 'hi'] : m.userData.m0;
         }
+      if (pl.skin) pl.skin.hl(grip ? [] : on, focus && focus.tone);
+      if (rig.skin) rig.skin.hl(grip && focus ? [focus.part] : [], focus && focus.tone);
       if (focus) {
         const [bg, fg] = TONE[focus.tone || 'hi'];
         ovLab.textContent = focus.label || ''; ovLab.style.background = bg; ovLab.style.color = fg;
@@ -988,5 +996,5 @@
     resize();
     return api;
   }
-  window.BD = { Viewer, timeline, _t: { prepare, frameAt, skeleton, headPt, toCourt, shuttleAt } };   // _t: cho trang kiểm tra
+  window.BD = { Viewer, timeline, _t: { prepare, frameAt, skeleton, headPt, toCourt, shuttleAt, ik, B } };   // _t: cho trang kiểm tra
 })();

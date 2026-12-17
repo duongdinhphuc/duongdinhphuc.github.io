@@ -160,6 +160,7 @@
   .nav button{flex:1;min-height:48px;border:1px solid var(--line);background:var(--paper);border-radius:14px;font-weight:800;font-size:.88rem;padding:6px 10px;line-height:1.25}
   .nav button[disabled]{opacity:.4;cursor:default}
   footer{text-align:center;color:var(--muted);font-size:.8rem;padding:30px 0 10px}
+  footer a{color:inherit}
 
   @media (max-width:860px){
     .wrap{padding-top:70px}
@@ -212,12 +213,15 @@
     </div>
   </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <footer>© <span id="y"></span> · duongdinhphuc.github.io</footer>
+  <footer>© <span id="y"></span> · duongdinhphuc.github.io · Nhân vật 3D: <a href="https://quaternius.com" rel="noopener">Quaternius</a> (CC0)</footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../assets/site.js?v=7"></script>
-<script src="engine.js?v=17"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="engine.js?v=18"></script>
+<script src="skin.js?v=1"></script>
 <script src="ky-thuat.js?v=18"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

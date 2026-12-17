@@ -32,6 +32,8 @@
     }
     return posters[t.id];
   }
+  // nhân vật 3D tải xong sau: vẽ lại ảnh xem trước cho khớp
+  if (vw && window.BD_SKIN_READY) BD_SKIN_READY.then(() => { for (const k in posters) delete posters[k]; renderList(); });
 
   /* ---------- nên học tiếp: bài đầu tiên chưa học, theo thứ tự cơ bản → đánh đôi ---------- */
   const nextUp = (after) => {
