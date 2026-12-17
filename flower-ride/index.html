@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Đạp xe dạo đồng hoa bốn mùa 🚲</title>
+<meta name="description" content="Đạp xe thong thả giữa cánh đồng hoa bao la qua bốn mùa: nắng, mưa, sương mù, cầu vồng, có người đi dạo, đàn bò, trẻ con thả diều.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://duongdinhphuc.github.io/flower-ride/">
+<meta property="og:title" content="Đạp xe dạo đồng hoa bốn mùa 🚲">
+<meta property="og:description" content="Hóa thân thành người đạp xe dạo giữa đồng hoa bao la. Đổi mùa xuân, hạ, thu, đông, đổi nắng mưa, rẽ vào những lối nhỏ giữa ruộng hoa.">
+<meta property="og:image" content="https://duongdinhphuc.github.io/flower-ride/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://duongdinhphuc.github.io/flower-ride/og-image.jpg">
+<meta name="theme-color" content="#cfe4ef">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚲</text></svg>">
+<script src="../assets/theme-init.js?v=6"></script>
+<link rel="stylesheet" href="../assets/site.css?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
+<script src="/assets/stats.js?v=1"></script>
+<!-- đổi số v= mỗi lần sửa code để trình duyệt tải lại mọi module cùng lúc -->
+<script type="importmap">{ "imports": { "three": "../universe/vendor/three.module.min.js", "../universe/quality.js": "../universe/quality.js?v=16", "./scene.js": "./scene.js?v=62", "./world.js": "./world.js?v=62", "./map.js": "./map.js?v=62", "./build.js": "./build.js?v=62", "./rider.js": "./rider.js?v=62", "./sound.js": "./sound.js?v=62", "./weather.js": "./weather.js?v=61", "./life.js": "./life.js?v=61" } }</script>
+<style>
+  :root{--ink:#2b3726;--muted:#5f6b58;--glass:rgba(255,251,240,.8);--line:rgba(80,90,60,.16);--acc:#3f8f4a;--acc2:#e9a23b;--serif:"Noto Serif",Georgia,serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  html,body{height:100%;background:#cfe4ef;color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .site-ctrls [data-site="mode"],.site-tint{display:none!important}
+  button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+  .glass{background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:18px;box-shadow:0 8px 28px rgba(40,50,30,.14)}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.75);border-radius:999px;padding:.62rem 1.15rem;font-weight:800;min-height:44px;transition:background .2s,transform .15s}
+  .btn:hover{background:#fff}.btn:active{transform:scale(.96)}
+  .btn.pri{background:linear-gradient(135deg,#5cb85c,#2f8f4e);border-color:transparent;color:#fff;box-shadow:0 10px 30px rgba(50,140,70,.35)}
+  .btn:focus-visible,.ib:focus-visible{outline:3px solid var(--acc2);outline-offset:3px}
+  .ib{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:1.25rem;display:grid;place-items:center;transition:transform .15s,background .2s}
+  .ib:active{transform:scale(.92)}.ib[aria-pressed="true"]{background:#ffe7b8;border-color:#e9a23b}
+
+  #load{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#cfe4ef,#e9f1d8);z-index:20;transition:opacity .6s;color:var(--muted);font-weight:700}
+  #load.off{opacity:0;pointer-events:none}
+  #load b{display:block;font-size:3rem;text-align:center;animation:roll 1.4s ease-in-out infinite alternate}
+  @keyframes roll{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+
+  #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:0 18px calc(7vh + env(safe-area-inset-bottom));text-align:center;z-index:9;pointer-events:none;transition:opacity .8s;background:linear-gradient(transparent 40%,rgba(30,40,20,.45))}
+  #intro>*{pointer-events:auto}
+  #intro h1{font:700 clamp(2.2rem,7vw,4rem)/1.1 var(--serif);color:#fff;text-shadow:0 4px 30px rgba(30,40,20,.55)}
+  #intro p{font-size:clamp(1rem,2.6vw,1.15rem);max-width:560px;text-wrap:balance;color:#fff;text-shadow:0 2px 12px rgba(20,30,10,.8)}
+  #intro .note{font-size:.85rem;color:#eef3e2}
+  #intro.off{opacity:0;pointer-events:none}#intro.off>*{pointer-events:none}
+
+
+  #hud{position:fixed;left:14px;top:70px;z-index:6;padding:8px 14px;min-width:150px;line-height:1.35}
+  #hSpeed{font:700 1.7rem/1.1 var(--serif)}#hSpeed small{font:700 .8rem Nunito,sans-serif;color:var(--muted);margin-left:3px}
+  #hud .row{font-size:.82rem;color:var(--muted);font-weight:700;display:flex;gap:10px;flex-wrap:wrap}
+  #hud button{background:none;border:0;font-weight:800;color:var(--acc);padding:2px 0;font-size:.82rem}
+
+  #tools{position:fixed;right:14px;top:70px;z-index:6;display:flex;gap:8px}
+  #mini{position:fixed;right:14px;top:124px;z-index:6;width:180px;height:160px;padding:0;overflow:hidden;cursor:pointer}
+  #mini canvas{width:100%;height:100%;display:block}
+  #big{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:rgba(30,40,20,.35);padding:16px}
+  #big[hidden]{display:none}
+  #big .glass{padding:12px;max-width:min(96vw,900px);width:100%;max-height:94vh;display:flex;flex-direction:column;gap:8px}
+  #big header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800}
+  #big canvas{width:100%;height:auto;border-radius:12px;display:block;cursor:crosshair;touch-action:manipulation}
+  #big .hint{font-size:.82rem;color:var(--muted)}
+
+  #banner{position:fixed;left:50%;top:18%;transform:translate(-50%,10px);z-index:5;text-align:center;opacity:0;transition:opacity .9s,transform .9s;pointer-events:none;color:#fff;text-shadow:0 3px 18px rgba(20,30,10,.7)}
+  #banner.on{opacity:1;transform:translate(-50%,0)}
+  #banner small{display:block;font-weight:800;letter-spacing:.2em;font-size:.75rem;opacity:.9}
+  #banner b{font:700 clamp(1.8rem,5vw,3rem)/1.15 var(--serif)}
+
+  #card{position:fixed;left:14px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:7;width:min(360px,calc(100vw - 28px));padding:14px 16px 14px;transition:opacity .4s,transform .4s}
+  #card.off{opacity:0;transform:translateY(12px);pointer-events:none}
+  #card h2{font:700 1.2rem/1.25 var(--serif);margin:2px 30px 6px 0}
+  #card p{font-size:.92rem;line-height:1.5;color:#3b4634}
+  #card .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;font-size:1.3rem;color:var(--muted)}
+  #card .tag{font-size:.74rem;font-weight:800;color:var(--acc);letter-spacing:.06em}
+
+  #fork{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;transition:opacity .3s}
+  #fork.off{opacity:0;pointer-events:none}
+  #fork .lbl{font-size:.78rem;font-weight:800;color:var(--muted)}
+
+  #ctrl{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:0 14px calc(16px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
+  #ctrl>*{pointer-events:auto}
+  #ctrl .left{display:flex;gap:8px;align-items:flex-end}
+  .round{border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:center;font-weight:800;touch-action:none;transition:transform .12s,background .15s;box-shadow:0 8px 24px rgba(40,50,30,.18)}
+  #pedal{width:104px;height:104px;font-size:.95rem;background:linear-gradient(135deg,#6cc46c,#2f8f4e);color:#fff;border:0;line-height:1.1}
+  #pedal span{font-size:2rem;display:block}
+  #pedal.on{transform:scale(.93);background:linear-gradient(135deg,#55b055,#267a42)}
+  #brake{width:70px;height:70px;font-size:.8rem;line-height:1.1}#brake span{font-size:1.4rem;display:block}
+  #brake.on{transform:scale(.93);background:#ffd9c8}
+  .steer{width:76px;height:76px;font-size:1.7rem;color:#2b3726}
+  .steer.on{transform:scale(.93);background:#fff0cf}
+  #fork .opts{font-size:.95rem;font-weight:800}
+  #ctrl .small{display:flex;flex-direction:column;gap:8px}
+  .keys{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;font-size:.78rem;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);font-weight:700;text-align:center;white-space:nowrap}
+  .keys kbd{font:inherit;background:rgba(255,255,255,.25);border-radius:5px;padding:0 5px}
+
+  #fallback{position:fixed;inset:0;overflow:auto;padding:80px 20px 40px;background:linear-gradient(#cfe4ef,#eef3df)}
+  #fallback h1{font:700 2rem var(--serif);margin-bottom:6px}#fallback ul{list-style:none;display:grid;gap:12px;max-width:640px;margin-top:18px}
+  #fallback li{padding:12px 14px}
+
+  @media (max-width:760px),(pointer:coarse){
+    #mini{display:none}
+    .keys{display:none}
+    #card{left:12px;right:12px;width:auto;top:150px;bottom:auto}
+    #tools{top:16px;right:auto;left:50%;transform:translateX(-50%);gap:4px}
+    #tools .ib{width:38px;height:38px;font-size:1.05rem;border-radius:12px}
+    #ctrl{padding-left:10px;padding-right:10px}
+    #ctrl .small{gap:6px}
+    #ctrl .left{gap:6px}
+    #hud{top:66px;padding:6px 12px}
+    #fork{bottom:calc(132px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px)}
+    .steer{width:60px;height:60px}
+    #pedal{width:88px;height:88px}
+    #brake{width:56px;height:56px}
+    #banner{top:24%}
+  }
+  @media (pointer:fine) and (min-width:761px){#pedal{width:88px;height:88px}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Cánh đồng hoa 3D, kéo để nhìn quanh"></canvas>
+<div id="load"><div><b>🚲</b>Đang trồng hoa…</div></div>
+
+<section id="intro">
+  <h1>Đạp xe dạo đồng hoa bốn mùa 🚲</h1>
+  <p>Đạp qua đồng cải vàng, đồi tam giác mạch, hàng hướng dương, đồng oải hương… qua đủ bốn mùa, lúc nắng lúc mưa. Giữ nút để đạp, bấm trái phải để lái, rẽ vào những lối nhỏ vòng qua giữa ruộng hoa.</p>
+  <button class="btn pri" id="go" type="button">Lên xe thôi</button>
+  <div class="note">Kéo màn hình để nhìn quanh · bấm 🗺️ để xem bản đồ và tới nơi khác</div>
+</section>
+
+<div id="hud" class="glass" hidden>
+  <div id="hSpeed">0<small>km/h</small></div>
+  <div class="row"><span id="hOdo">0 m</span><span id="hClock"></span></div>
+  <div class="row"><button type="button" id="hSeen">Đã ghé 0/9</button></div>
+</div>
+<div id="tools" hidden>
+  <button class="ib" id="tMap" type="button" title="Bản đồ (M)" aria-label="Bản đồ">🗺️</button>
+  <button class="ib" id="tTime" type="button" title="Đổi giờ trong ngày (T)" aria-label="Đổi giờ trong ngày">🕐</button>
+  <button class="ib" id="tWeather" type="button" title="Thời tiết (G)" aria-label="Đổi thời tiết">🌦️</button>
+  <button class="ib" id="tSeason" type="button" title="Đổi mùa (N)" aria-label="Đổi mùa">🌸</button>
+  <button class="ib" id="tShot" type="button" title="Chụp ảnh (P)" aria-label="Chụp ảnh">📷</button>
+  <button class="ib" id="tView" type="button" title="Nhìn từ sau lưng (V)" aria-label="Nhìn từ sau lưng (V)">🧍</button>
+</div>
+<div id="mini" class="glass" hidden title="Mở bản đồ lớn"><canvas width="360" height="320"></canvas></div>
+
+<div id="big" hidden>
+  <div class="glass" role="dialog" aria-modal="true" aria-label="Bản đồ cánh đồng">
+    <header><span>🗺️ Bản đồ cánh đồng</span><button class="btn" id="bigX" type="button">Đóng</button></header>
+    <canvas width="1440" height="1270"></canvas>
+    <div class="hint">Chạm vào một nơi trên bản đồ để tới thẳng đó.</div>
+  </div>
+</div>
+
+<div id="banner"><small id="bnSmall">BẠN ĐANG Ở</small><b id="bnName"></b></div>
+<article id="card" class="glass off" aria-live="polite"><button class="x" type="button" aria-label="Đóng">×</button><div class="tag" id="cTag"></div><h2 id="cName"></h2><p id="cText"></p></article>
+
+<div id="fork" class="glass off"><div class="lbl" id="fLbl"></div><div class="opts" id="fOpts"></div></div>
+
+<div id="ctrl" hidden>
+  <div class="left">
+    <button class="round steer" id="sLeft" type="button" aria-label="Rẽ trái">◀</button>
+    <button class="round steer" id="sRight" type="button" aria-label="Rẽ phải">▶</button>
+    <div class="small">
+      <button class="ib" id="bBell" type="button" title="Chuông (B)" aria-label="Bấm chuông">🔔</button>
+      <button class="ib" id="bTurn" type="button" title="Quay đầu (S hoặc ↓)" aria-label="Quay đầu">↩️</button>
+      <button class="ib" id="bCruise" type="button" title="Tự đạp thong thả (C)" aria-label="Tự đạp thong thả" aria-pressed="false">🌿</button>
+    </div>
+  </div>
+  <div class="left">
+    <button class="round" id="brake" type="button" aria-label="Phanh"><div><span>✋</span>Phanh</div></button>
+    <button class="round" id="pedal" type="button" aria-label="Giữ để đạp"><div><span>🚲</span>Giữ để đạp</div></button>
+  </div>
+</div>
+<div class="keys" id="keys" hidden>Giữ <kbd>W</kbd>/<kbd>↑</kbd> đạp · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> lái · <kbd>S</kbd>/<kbd>↓</kbd> quay đầu · <kbd>Space</kbd> phanh · <kbd>B</kbd> chuông · <kbd>G</kbd> thời tiết · <kbd>N</kbd> mùa · <kbd>C</kbd> tự đạp</div>
+
+<div id="fallback" hidden>
+  <h1>Đạp xe dạo đồng hoa bốn mùa 🚲</h1>
+  <p>Máy này chưa vẽ được cảnh 3D, nên đây là những cánh đồng hoa để bạn đọc qua.</p>
+  <ul id="fbList"></ul>
+</div>
+
+<script src="../assets/site.js?v=7"></script>
+<script type="module" src="./app.js?v=62"></script>
+</body>
+</html>

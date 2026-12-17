@@ -169,8 +169,14 @@
   .sea .bshot{object-position:50% 4%}
   .sea:hover .bshot,.sea:focus-visible .bshot{transform:scale(1.05)}
   .sea .emo{z-index:2}
+  .bike{--c1:#f4b35e;--c2:#3c6a2e;--c3:#ffe3b4}
+  .wide.bike .card{flex-direction:row}
+  .bike .go{background:linear-gradient(135deg,#e99a45,#3f8f4a)}
+  .bike .bshot{object-position:50% 55%}
+  .bike:hover .bshot,.bike:focus-visible .bshot{transform:scale(1.05)}
+  .bike .emo{z-index:2}
   :root:not([data-theme="light"]) .wed{box-shadow:var(--shadow),0 0 40px rgba(240,163,177,.16)}
-  @media(max-width:680px){.wide .card,.wide.fam .card,.wide.flo .card,.wide.sea .card{flex-direction:column}.wide .art{flex:none;height:240px;min-height:0}.wide .body{padding:22px 22px 24px}.wide .card h2{font-size:var(--fs-h3)}}
+  @media(max-width:680px){.wide .card,.wide.fam .card,.wide.flo .card,.wide.sea .card,.wide.bike .card{flex-direction:column}.wide .art{flex:none;height:240px;min-height:0}.wide .body{padding:22px 22px 24px}.wide .card h2{font-size:var(--fs-h3)}}
   .tet{--c1:#f6b73c;--c2:#c8202c;--c3:#ff8fa3}
 
 
@@ -403,6 +409,21 @@
           <h2>Du lịch dưới biển</h2>
           <p>Lặn từ rạn san hô đầy nắng qua cá đuối, sứa phát sáng, cá cần câu, xác tàu Titanic xuống tận đáy rãnh Mariana sâu gần 11 km.</p>
           <div class="meta"><span class="go">Bắt đầu lặn <span aria-hidden="true">→</span></span></div>
+        </div>
+      </div>
+    </a>
+    <a class="tile bike wide rise" style="--rd:1.33s" href="flower-ride/" data-pop="🚲 🌸 🌻 🍁 ❄️">
+      <div class="card">
+        <div class="glare"></div>
+        <div class="art">
+          <span class="badge">Hoạt hình 3D</span>
+          <img class="bshot" src="flower-ride/the.webp?v=8" width="800" height="600" alt="" loading="lazy">
+          <span class="emo">🚲</span>
+        </div>
+        <div class="body">
+          <h2>Đạp xe dạo đồng hoa bốn mùa</h2>
+          <p>Hóa thân thành người đạp xe dạo giữa đồng hoa bao la. Đổi mùa xuân hạ thu đông, lúc nắng lúc mưa, gặp người đi dạo, đàn bò và cánh diều.</p>
+          <div class="meta"><span class="go">Lên xe <span aria-hidden="true">→</span></span></div>
         </div>
       </div>
     </a>
