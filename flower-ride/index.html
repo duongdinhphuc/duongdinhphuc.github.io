@@ -98,7 +98,8 @@
   .steer.on{transform:scale(.93);background:#fff0cf}
   #fork .opts{font-size:.95rem;font-weight:800}
   #ctrl .small{display:flex;flex-direction:column;gap:8px}
-  .keys{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;font-size:.78rem;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);font-weight:700;text-align:center;white-space:nowrap}
+  .keys{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;font-size:.78rem;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);font-weight:700;text-align:center;line-height:1.7;width:max-content;max-width:calc(100vw - 520px)}
+  @media (max-width:1040px){.keys{display:none}}   /* không đủ chỗ giữa hai cụm nút thì ẩn gợi ý phím */
   .keys kbd{font:inherit;background:rgba(255,255,255,.25);border-radius:5px;padding:0 5px}
 
   #fallback{position:fixed;inset:0;overflow:auto;padding:80px 20px 40px;background:linear-gradient(#cfe4ef,#eef3df)}
