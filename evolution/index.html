@@ -17,14 +17,14 @@
 <meta name="twitter:image" content="https://duongdinhphuc.github.io/evolution/og-image.jpg">
 <meta name="theme-color" content="#050403">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦴</text></svg>">
-<script src="../assets/theme-init.js?v=82"></script>
-<link rel="stylesheet" href="../assets/site.css?v=82">
+<script src="../assets/theme-init.js?v=96"></script>
+<link rel="stylesheet" href="../assets/site.css?v=96">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
-<script src="/assets/stats.js?v=82"></script>
+<script src="/assets/stats.js?v=96"></script>
 <!-- đổi số v= mỗi lần sửa code để trình duyệt tải lại mọi module cùng lúc -->
-<script type="importmap">{ "imports": { "three": "../assets/vendor/three/three.module.min.js", "./film.js": "./film.js?v=82", "./data.js": "./data.js?v=82", "./voice.js": "./voice.js?v=82", "./score.js": "./score.js?v=82", "./humanoid.js": "./humanoid.js?v=82", "./envs/savanna.js": "./envs/savanna.js?v=82", "./chapters/lucy.js": "./chapters/lucy.js?v=82", "./chapters/habilis.js": "./chapters/habilis.js?v=82", "./chapters/intro.js": "./chapters/intro.js?v=82", "./chapters/ancestor.js": "./chapters/ancestor.js?v=82", "./chapters/rig.js": "./chapters/rig.js?v=82", "./envs/earth.js": "./envs/earth.js?v=82", "./envs/forest.js": "./envs/forest.js?v=82", "./chapters/fire.js": "./chapters/fire.js?v=82", "./envs/campfire.js": "./envs/campfire.js?v=82", "./chapters/species.js": "./chapters/species.js?v=82", "./chapters/cave.js": "./chapters/cave.js?v=82", "./chapters/farm.js": "./chapters/farm.js?v=82", "./chapters/speed.js": "./chapters/speed.js?v=82", "./chapters/ai.js": "./chapters/ai.js?v=82" } }</script>
+<script type="importmap">{ "imports": { "three": "../assets/vendor/three/three.module.min.js", "./film.js": "./film.js?v=96", "./data.js": "./data.js?v=96", "./voice.js": "./voice.js?v=96", "./score.js": "./score.js?v=96", "./humanoid.js": "./humanoid.js?v=96", "./envs/savanna.js": "./envs/savanna.js?v=96", "./chapters/lucy.js": "./chapters/lucy.js?v=96", "./chapters/habilis.js": "./chapters/habilis.js?v=96", "./chapters/intro.js": "./chapters/intro.js?v=96", "./chapters/ancestor.js": "./chapters/ancestor.js?v=96", "./chapters/rig.js": "./chapters/rig.js?v=96", "./envs/earth.js": "./envs/earth.js?v=96", "./envs/forest.js": "./envs/forest.js?v=96", "./chapters/fire.js": "./chapters/fire.js?v=96", "./envs/campfire.js": "./envs/campfire.js?v=96", "./chapters/species.js": "./chapters/species.js?v=96", "./chapters/cave.js": "./chapters/cave.js?v=96", "./chapters/farm.js": "./chapters/farm.js?v=96", "./chapters/speed.js": "./chapters/speed.js?v=96", "./chapters/ai.js": "./chapters/ai.js?v=96" } }</script>
 <style>
   :root{--ink:#fbf3e4;--muted:#d6c7ab;--glass:rgba(20,14,8,.55);--line:rgba(255,230,190,.2);--acc:#f0b45a;--serif:"Noto Serif",Georgia,serif}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -79,7 +79,6 @@
   #endcard.on{opacity:1;pointer-events:auto}
   #start h1,#endcard h2{font:700 clamp(2rem,6vw,3.6rem)/1.1 var(--serif)}
   #start p,#endcard p{max-width:34rem;color:var(--muted);line-height:1.55}
-  #endcard .credit{font-size:.8rem;opacity:.75}
   .row{display:flex;gap:.7rem;flex-wrap:wrap;justify-content:center;margin-top:.4rem}
   .btn{border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:999px;padding:.7rem 1.3rem;font-weight:800;min-height:46px}
   .btn.pri{background:linear-gradient(135deg,#f6c46f,#e08a3c);color:#1d1206;border-color:transparent;box-shadow:0 10px 30px rgba(224,138,60,.35)}
@@ -93,6 +92,8 @@
   #list b{width:1.6rem;color:var(--acc)}
   #list span{flex:1}
   #list em{font-style:normal;font-size:.72rem;color:#9fe0a8}
+  body.immersive #hud,body.immersive .site-home,body.immersive .site-ctrls{opacity:0;pointer-events:none;transition:opacity .4s}
+  body.immersive.show-ui #hud,body.immersive.show-ui .site-home,body.immersive.show-ui .site-ctrls{opacity:1;pointer-events:auto}
   @media (max-width:600px){ #note{top:auto;right:auto;left:max(16px,env(safe-area-inset-left));bottom:calc(200px + env(safe-area-inset-bottom));max-width:calc(100vw - 32px)} #time{display:none} #sub{bottom:calc(132px + env(safe-area-inset-bottom))} .tick:nth-child(odd):not(:last-child){display:none} }
 </style>
 </head>
@@ -123,8 +124,7 @@
   <h1>Hành trình bảy triệu năm</h1>
   <p>Phim 3D ngắn về tiến hoá của loài người, từ tổ tiên chung với tinh tinh tới một viễn cảnh trí tuệ nhân tạo.</p>
   <div class="row">
-    <button id="sample" class="btn pri" type="button">Xem chương mẫu: Đứng thẳng</button>
-    <button id="fromStart" class="btn" type="button">Xem từ đầu</button>
+    <button id="fromStart" class="btn pri" type="button">Bắt đầu xem</button>
   </div>
   <p class="note">Có giọng đọc và nhạc nền · nút 🔊 để bật hoặc tắt tiếng.</p>
 </div>
@@ -132,8 +132,7 @@
 <div id="endcard">
   <h2>Hết</h2>
   <p>Đây là một viễn cảnh giả định. Tương lai vẫn còn do chúng ta lựa chọn.</p>
-  <p class="credit">Giọng đọc: Vbee AIVoice (giọng Anh Khôi) · Nhạc và tiếng động: tự tạo bằng Web Audio · Dựng hình: Three.js · Nguồn tư liệu: xem ghi chú từng chương</p>
-  <div class="row"><button id="replay" class="btn pri" type="button">Xem lại</button><a class="btn" href="../">Về trang chủ</a></div>
+  <div class="row"><button id="replay" class="btn pri" type="button">Xem lại</button><button id="toStart" class="btn" type="button">Về màn mở đầu</button></div>
 </div>
 
 <dialog id="chapters">
@@ -141,8 +140,8 @@
   <div id="list"></div>
 </dialog>
 
-<script src="../assets/site.js?v=82"></script>
-<script>Site.init({ homeHref: '../' });</script>
-<script type="module" src="./app.js?v=82"></script>
+<script src="../assets/site.js?v=96"></script>
+<script>Site.init({ homeHref: '../', noMusic: true });   // phim có tiếng riêng (nút 🔊), không phát nhạc chung</script>
+<script type="module" src="./app.js?v=96"></script>
 </body>
 </html>

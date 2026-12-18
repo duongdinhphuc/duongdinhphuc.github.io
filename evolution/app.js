@@ -190,17 +190,41 @@ requestAnimationFrame(loop);
 function go(t) { unlock(); warm(t); hold = false; clock.seek(t); clock.play(); ui.start.hidden = true; }
 const toggle = () => { unlock(); hold = false; clock.playing ? clock.pause() : clock.play(); ui.start.hidden = true; };
 ui.play.onclick = toggle;
-cv.onclick = () => { if (ui.start.hidden) toggle(); };
-$('#sample').onclick = () => go(CHAPTERS.find(c => c.built).t0);
+cv.onclick = () => { if (ui.start.hidden && !revealTap) toggle(); };
 $('#fromStart').onclick = () => go(0);
 $('#replay').onclick = () => go(0);
+$('#toStart').onclick = () => { hold = false; clock.pause(); clock.seek(0); ui.start.hidden = false; };   // về màn có nút "Bắt đầu xem"
 $('#menu').onclick = () => ui.chapters.showModal();
 $('#closeList').onclick = () => ui.chapters.close();
 const snd = $('#snd');
 const drawSnd = () => { snd.textContent = muted ? '🔇' : '🔊'; snd.setAttribute('aria-label', muted ? 'Bật tiếng' : 'Tắt tiếng'); };
 snd.onclick = () => { unlock(); muted = !muted; localStorage.setItem('evo-muted', muted ? '1' : '0'); drawSnd(); };
 drawSnd();
-$('#full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+/* toàn màn hình: dùng API của trình duyệt; nơi không cho (iPhone, khung nhúng) thì chuyển sang chế độ xem gọn:
+   ẩn nút và thanh điều khiển, chạm hoặc rê chuột để hiện lại vài giây */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const immersive = on => { document.body.classList.toggle('immersive', on); peekUI(); };
+let uiTimer = 0;
+function peekUI() {
+  document.body.classList.add('show-ui'); clearTimeout(uiTimer);
+  uiTimer = setTimeout(() => document.body.classList.remove('show-ui'), 2500);
+}
+addEventListener('pointermove', () => document.body.classList.contains('immersive') && peekUI());
+let revealTap = false;                                         // chạm đầu tiên khi đang ẩn: chỉ hiện nút, không dừng phim
+addEventListener('pointerdown', () => {
+  const b = document.body.classList; revealTap = b.contains('immersive') && !b.contains('show-ui');
+  if (b.contains('immersive')) peekUI();
+}, true);
+$('#full').onclick = async () => {
+  if (fsEl()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  if (document.body.classList.contains('immersive')) return immersive(false);
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  try { if (!req) throw 0; await Promise.race([req.call(el), new Promise(r => setTimeout(r, 700))]); } catch {}
+  if (!fsEl()) immersive(true);                                   // bị chặn, bị từ chối hoặc không trả lời
+};
+const drawFull = () => { const on = !!fsEl() || document.body.classList.contains('immersive'); $('#full').textContent = on ? '⤡' : '⛶'; $('#full').setAttribute('aria-label', on ? 'Thoát toàn màn hình' : 'Toàn màn hình'); };
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, drawFull);
+new MutationObserver(drawFull).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 const seekAt = e => { const r = ui.bar.getBoundingClientRect(); clock.seek(clamp01((e.clientX - r.left) / r.width) * DURATION); };
 ui.bar.onpointerdown = e => { seekAt(e); ui.bar.setPointerCapture(e.pointerId); ui.bar.onpointermove = seekAt; };
 ui.bar.onpointerup = () => { ui.bar.onpointermove = null; };

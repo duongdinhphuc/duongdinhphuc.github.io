@@ -138,6 +138,8 @@ Kim thời gian chạy vùn vụt, thang logarit giãn ra. Hình người mặc 
 **Máy quay:** chậm lại hẳn, cuối cùng bay lên cao nhìn cả thành phố như một mạch điện.
 **Đã dựng:** người và hình người ánh sáng cùng xem mô hình phân tử trên bàn ánh sáng → AI nhân thành 16 bản sao → phố đêm nhà cao tầng, xe tự chạy, không người → người ở quảng trường tan thành hạt → nhìn thẳng từ trên xuống. Ghi chú trên màn hình nhắc đây là viễn cảnh giả định, không phải dự báo.
 
+**Thành phố dựng theo kích thước thật:** ô phố 90 m, lòng đường 14 m (4 làn 3,5 m), vỉa hè 4 m, tầng nhà 3,6 m, xe con dài 4,6 m. Mặt nhà kính, bê tông hoặc cửa sổ dải; phòng sáng tắt khác nhau; tháp cao có khối đế, phần trên thu nhỏ, đèn báo máy bay. Đường có vạch kẻ, vạch qua đường, đèn đường, hàng cây. Xe chạy thành tốp, hai hướng qua ngã tư lệch nhịp nên không va nhau.
+
 > Rồi con người tạo ra một trí tuệ mới. Lúc đầu, AI làm việc cùng ta: viết, vẽ, chữa bệnh, lái xe. Rồi nó tự học, tự thiết kế những phiên bản giỏi hơn chính mình. Trong viễn cảnh này, thành phố vẫn sáng đèn, máy móc vẫn chạy, nhưng mỗi ngày, con người lại cần thiết ít hơn một chút.
 
 *(khoảng lặng, chỉ nhạc)*

@@ -4,6 +4,7 @@
        home: true,                       // trang chủ thì không có nút "Trang chủ"
        homeHref: '../',                  // đường dẫn về trang chủ (trang con)
        music: { start(), stop() },       // nhạc riêng của trang; bỏ trống = hộp nhạc nhẹ mặc định
+       noMusic: true,                    // trang có tiếng riêng (phim): không có nút nhạc, không tự phát nhạc chung
        onTheme(theme) {}                 // gọi sau khi đổi 'light' | 'dark'
      });
    Trang tự phát nhạc (ví dụ mở hộp quà) thì gọi Site.setMusic(true) để nút cập nhật. */
@@ -132,19 +133,19 @@ window.Site = (function () {
     document.body.appendChild(tint);
     const box = document.createElement('div'); box.className = 'site-ctrls';
     box.innerHTML =
-      '<button class="site-btn" type="button" data-site="music" aria-pressed="false"><span class="site-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>' +
+      (opt.noMusic ? '' : '<button class="site-btn" type="button" data-site="music" aria-pressed="false"><span class="site-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>') +
       '<button class="site-btn" type="button" data-site="mode"><span class="site-orb" aria-hidden="true"></span></button>';
     document.body.appendChild(box);
     musicBtn = box.querySelector('[data-site="music"]'); modeBtn = box.querySelector('[data-site="mode"]');
-    syncMode(); musicUI();
+    syncMode(); if (musicBtn) musicUI();
     modeBtn.addEventListener('click', () => switchTo(root.dataset.theme === 'light' ? 'dark' : 'light', true));
-    musicBtn.addEventListener('click', toggleMusic);
+    if (musicBtn) musicBtn.addEventListener('click', toggleMusic);
     setInterval(autoCheck, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(); });
     opt.onTheme && opt.onTheme(root.dataset.theme);
     // Lần trước để nhạc bật: phát tiếp ngay lần chạm/bấm phím đầu tiên (trình duyệt không cho tự phát)
     let want = false; try { want = localStorage.getItem('musicOn') === '1'; } catch (e) {}
-    if (want && !opt.noAutoResume) {
+    if (want && !opt.noAutoResume && !opt.noMusic) {
       // dùng click/touchend chứ không dùng pointerdown: trên màn cảm ứng, lúc ngón tay vừa đặt xuống trình duyệt chưa cho phát
       let moved = false;
       const onStart = () => { moved = false; }, onMove = () => { moved = true; };

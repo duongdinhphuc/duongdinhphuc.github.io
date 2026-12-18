@@ -1,6 +1,6 @@
 /* Xuất phim thành MP4 ngay trong trình duyệt (Chrome có sẵn bộ mã hoá H.264 và AAC qua WebCodecs).
    Dựng từng khung theo giờ phim (không phụ thuộc máy nhanh hay chậm), vẽ chữ trên màn hình vào khung,
-   trộn giọng đọc với nhạc nền, rồi tự đóng gói MP4. Dùng: const blob = await (await import('./export.js')).exportMP4(film, {...}) */
+   trộn giọng đọc với nhạc nền, rồi tự đóng gói MP4. Dùng: (await import('./export.js')).exportMP4(film, { W: 3840, H: 2160, bitrate: 40e6, sink: httpSink(url) }) */
 import { renderScore } from './score.js';
 
 const $ = s => document.querySelector(s);
@@ -91,23 +91,27 @@ function overlay() {
   };
 }
 
-/* ---------- đóng gói MP4 (một rãnh hình H.264, một rãnh tiếng AAC) ---------- */
+/* ---------- đóng gói MP4 (một rãnh hình H.264, một rãnh tiếng AAC), ghi dần ra nơi lưu ----------
+   Bố cục: ftyp · mdat (tiếng rồi hình, ghi dần trong lúc mã hoá) · moov (ghi cuối, biết đủ vị trí từng mẫu).
+   sink: { write(bytes) nối vào cuối, patch(vị trí, bytes) ghi đè } để file vài GB không phải nằm trong bộ nhớ. */
 const u32 = n => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255], u16 = n => [(n >> 8) & 255, n & 255];
+const u64 = n => [...u32(Math.floor(n / 2 ** 32)), ...u32(n >>> 0)];
 const str = s => [...s].map(c => c.charCodeAt(0));
 const box = (type, ...parts) => { const body = parts.flat(Infinity); return [...u32(body.length + 8), ...str(type), ...body]; };
 const full = (type, v, flags, ...parts) => box(type, v, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255, ...parts);
 const MATRIX = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].flatMap(u32);
 
-function track({ id, kind, scale, samples, delta, dur, desc, W, H, sr, offset }) {
+function track({ id, kind, scale, samples, delta, dur, desc, W, H, sr, bitrate }) {
   const vid = kind === 'video';
   const entry = vid
     ? box('avc1', [0, 0, 0, 0, 0, 0], u16(1), Array(16).fill(0), u16(W), u16(H), u32(0x480000), u32(0x480000), u32(0), u16(1), Array(32).fill(0), u16(0x18), u16(0xffff), box('avcC', [...desc]))
     : box('mp4a', [0, 0, 0, 0, 0, 0], u16(1), Array(8).fill(0), u16(2), u16(16), u32(0), u32(sr << 16),
-      full('esds', 0, 0, 3, 23 + desc.length, u16(id), 0, 4, 15 + desc.length, 0x40, 0x15, 0, 0, 0, u32(192000), u32(192000), 5, desc.length, [...desc], 6, 1, 2));
+      full('esds', 0, 0, 3, 23 + desc.length, u16(id), 0, 4, 15 + desc.length, 0x40, 0x15, 0, 0, 0, u32(bitrate), u32(bitrate), 5, desc.length, [...desc], 6, 1, 2));
   const stss = vid ? [full('stss', 0, 0, u32(samples.filter(s => s.key).length), samples.map((s, i) => (s.key ? u32(i + 1) : [])))] : [];
   const stbl = box('stbl', full('stsd', 0, 0, u32(1), entry), full('stts', 0, 0, u32(1), u32(samples.length), u32(delta)), ...stss,
-    full('stsc', 0, 0, u32(1), u32(1), u32(samples.length), u32(1)), full('stsz', 0, 0, u32(0), u32(samples.length), samples.map(s => u32(s.data.byteLength))),
-    full('stco', 0, 0, u32(1), u32(offset)));
+    full('stsc', 0, 0, u32(1), u32(1), u32(1), u32(1)),                          // mỗi mẫu là một khúc riêng
+    full('stsz', 0, 0, u32(0), u32(samples.length), samples.map(s => u32(s.size))),
+    full('co64', 0, 0, u32(samples.length), samples.map(s => u64(s.off))));
   const minf = box('minf', vid ? full('vmhd', 0, 1, Array(8).fill(0)) : full('smhd', 0, 0, Array(4).fill(0)),
     box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), stbl);
   const mdia = box('mdia', full('mdhd', 0, 0, u32(0), u32(0), u32(scale), u32(samples.length * delta), u16(0x55c4), u16(0)),
@@ -116,33 +120,71 @@ function track({ id, kind, scale, samples, delta, dur, desc, W, H, sr, offset })
     MATRIX, u32(vid ? W << 16 : 0), u32(vid ? H << 16 : 0)), mdia);
 }
 
-export function muxMP4({ video, audio, W, H, fps, sr }) {
-  const ftyp = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41'));
-  const vBytes = video.samples.reduce((a, s) => a + s.data.byteLength, 0);
-  const dur = Math.round((video.samples.length / fps) * 1000);
-  const moov = off => box('moov', full('mvhd', 0, 0, u32(0), u32(0), u32(1000), u32(dur), u32(0x10000), u16(0x100), Array(10).fill(0), MATRIX, Array(24).fill(0), u32(3)),
-    track({ id: 1, kind: 'video', scale: fps * 1000, delta: 1000, samples: video.samples, desc: video.desc, dur, W, H, offset: off }),
-    track({ id: 2, kind: 'audio', scale: sr, delta: 1024, samples: audio.samples, desc: audio.desc, dur, sr, offset: off + vBytes }));
-  const head = ftyp.length + moov(0).length + 8;                          // moov đặt trước dữ liệu để xem được ngay khi đang tải
-  const mdatSize = 8 + vBytes + audio.samples.reduce((a, s) => a + s.data.byteLength, 0);
-  return new Blob([new Uint8Array([...ftyp, ...moov(head)]), new Uint8Array([...u32(mdatSize), ...str('mdat')]),
-    ...video.samples.map(s => s.data), ...audio.samples.map(s => s.data)], { type: 'video/mp4' });
+class MP4Writer {
+  constructor(sink) { this.sink = sink; this.buf = []; this.bufBytes = 0; this.pos = 0; this.tracks = { video: [], audio: [] }; }
+  async start() {
+    const head = [...box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41')), ...u32(1), ...str('mdat'), ...u64(0)];
+    this.mdatAt = head.length - 16; this.pos = head.length;
+    await this.sink.write(new Uint8Array(head));
+  }
+  add(kind, data, key) { this.tracks[kind].push({ off: this.pos, size: data.byteLength, key }); this.buf.push(data); this.bufBytes += data.byteLength; this.pos += data.byteLength; }
+  async drain(force) {
+    if (!this.buf.length || (!force && this.bufBytes < 32e6)) return;
+    const parts = this.buf; this.buf = []; this.bufBytes = 0;
+    await this.sink.write(new Blob(parts));
+  }
+  async finish({ vdesc, adesc, W, H, fps, sr, abitrate }) {
+    await this.drain(true);
+    await this.sink.patch(this.mdatAt, new Uint8Array([...u32(1), ...str('mdat'), ...u64(this.pos - this.mdatAt)]));
+    const v = this.tracks.video, a = this.tracks.audio, dur = Math.round((v.length / fps) * 1000);
+    const moov = box('moov', full('mvhd', 0, 0, u32(0), u32(0), u32(1000), u32(dur), u32(0x10000), u16(0x100), Array(10).fill(0), MATRIX, Array(24).fill(0), u32(3)),
+      track({ id: 1, kind: 'video', scale: fps * 1000, delta: 1000, samples: v, desc: vdesc, dur, W, H }),
+      track({ id: 2, kind: 'audio', scale: sr, delta: 1024, samples: a, desc: adesc, dur, sr, bitrate: abitrate }));
+    await this.sink.write(new Uint8Array(moov));
+  }
+}
+
+/* nơi lưu: giữ trong bộ nhớ (đoạn ngắn) hoặc gửi dần tới máy chủ nhỏ trên máy (?mode=new|append, ?at=vị trí) */
+export function memorySink() {
+  const parts = []; let size = 0;
+  return {
+    write: b => { parts.push(b); size += b.size ?? b.byteLength; },
+    patch: async (at, b) => { const all = new Uint8Array(await new Blob(parts).arrayBuffer()); all.set(b, at); parts.length = 0; parts.push(all); },
+    blob: () => new Blob(parts, { type: 'video/mp4' }),
+  };
+}
+export function httpSink(url) {
+  let first = true;
+  const send = async (q, body) => { const r = await fetch(`${url}?${q}`, { method: 'POST', body }); if (!r.ok) throw new Error('lưu file lỗi ' + r.status); };
+  return {
+    write: b => { const q = first ? 'mode=new' : 'mode=append'; first = false; return send(q, b); },
+    patch: (at, b) => send(`at=${at}`, b),
+  };
 }
 
 /* ---------- xuất ---------- */
-export async function exportMP4(film, { from = 0, to = film.duration, fps = 30, W = 1920, H = 1080, bitrate = 8e6, onProgress = () => {} } = {}) {
-  await document.fonts.ready;
-  const sr = 48000, video = { samples: [], desc: null }, audio = { samples: [], desc: null };
-  const take = (o, key) => (chunk, meta) => {
-    if (meta?.decoderConfig?.description) o.desc = new Uint8Array(meta.decoderConfig.description);
-    const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); o.samples.push({ data, key: key && chunk.type === 'key', ts: chunk.timestamp });
-  };
-  let fail = null;
-  const ve = new VideoEncoder({ output: take(video, true), error: e => (fail = e) });
-  ve.configure({ codec: 'avc1.640028', width: W, height: H, bitrate, framerate: fps, avc: { format: 'avc' } });
-  const ae = new AudioEncoder({ output: take(audio, false), error: e => (fail = e) });
-  ae.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 2, bitrate: 192000 });
+const avcLevel = (W, H, fps) => (W * H > 2.3e6 ? (fps > 30 ? '34' : '33') : fps > 30 ? '2a' : '28');   // 5.2 / 5.1 / 4.2 / 4.0
 
+export async function exportMP4(film, { from = 0, to = film.duration, fps = 30, W = 1920, H = 1080, bitrate = 8e6, abitrate = 192000, sink = memorySink(), onProgress = () => {} } = {}) {
+  await document.fonts.ready;
+  const sr = 48000, mp4 = new MP4Writer(sink); let vdesc = null, adesc = null, fail = null, lastTs = -1;
+  const ve = new VideoEncoder({
+    output: (chunk, meta) => {
+      if (meta?.decoderConfig?.description) vdesc = new Uint8Array(meta.decoderConfig.description);
+      if (chunk.timestamp < lastTs) fail = new Error('khung hình không theo thứ tự'); lastTs = chunk.timestamp;
+      const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); mp4.add('video', d, chunk.type === 'key');
+    }, error: e => (fail = e),
+  });
+  ve.configure({ codec: 'avc1.6400' + avcLevel(W, H, fps), width: W, height: H, bitrate, framerate: fps, avc: { format: 'avc' } });
+  const ae = new AudioEncoder({
+    output: (chunk, meta) => {
+      if (meta?.decoderConfig?.description) adesc = new Uint8Array(meta.decoderConfig.description);
+      const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); mp4.add('audio', d, true);
+    }, error: e => (fail = e),
+  });
+  ae.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 2, bitrate: abitrate });
+
+  await mp4.start();
   onProgress({ step: 'tiếng', k: 0 });
   const mix = await mixAudio(film, from, to, sr);
   for (let i = 0; i < mix.length; i += sr) {
@@ -150,7 +192,7 @@ export async function exportMP4(film, { from = 0, to = film.duration, fps = 30, 
     d.set(mix.getChannelData(0).subarray(i, i + n), 0); d.set(mix.getChannelData(1).subarray(i, i + n), n);
     ae.encode(new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i / sr) * 1e6), data: d }));
   }
-  await ae.flush();
+  await ae.flush();                                                       // tiếng nằm đầu mdat, hình theo sau
 
   const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const g = c2.getContext('2d');
   const draw = overlay(), frames = Math.round((to - from) * fps);
@@ -162,13 +204,14 @@ export async function exportMP4(film, { from = 0, to = film.duration, fps = 30, 
       g.drawImage(film.canvas, 0, 0, W, H); draw(g, W, H, 1 / fps);
       const vf = new VideoFrame(c2, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
       ve.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
-      while (ve.encodeQueueSize > 6) await new Promise(r => ve.addEventListener('dequeue', r, { once: true }));
+      while (ve.encodeQueueSize > 4) await new Promise(r => ve.addEventListener('dequeue', r, { once: true }));
+      await mp4.drain();
       if (i % fps === 0) onProgress({ step: 'hình', k: i / frames });
     }
     await ve.flush();
   } finally { film.size(); }
   if (fail) throw fail;
-  if (video.samples.some((s, i) => i && s.ts < video.samples[i - 1].ts)) throw new Error('khung hình không theo thứ tự');
   onProgress({ step: 'đóng gói', k: 1 });
-  return muxMP4({ video, audio, W, H, fps, sr });
+  await mp4.finish({ vdesc, adesc, W, H, fps, sr, abitrate });
+  return sink;
 }

@@ -47,6 +47,9 @@ export const ll = (lon, lat, r = 1, out = new THREE.Vector3()) => {
   return out.set(r * Math.cos(b) * Math.sin(a), r * Math.sin(b), r * Math.cos(b) * Math.cos(a));
 };
 
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const win = (x, a, b, w = 4) => sstep(a - w, a + w, x) * (1 - sstep(b - w, b + w, x));
+
 function mapTexture(W) {
   const H = W / 2, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), X = lon => ((lon + 180) / 360) * W, Y = lat => ((90 - lat) / 180) * H;
@@ -57,31 +60,34 @@ function mapTexture(W) {
   g.fillStyle = '#fff'; g.fillRect(0, Y(-70), W, H - Y(-70));                       // châu Nam Cực
   const mask = g.getImageData(0, 0, W, H), d = mask.data, out = g.createImageData(W, H), o = out.data, R = rng(9);
   const noise = new Float32Array(64 * 32).map(() => R());
-  const nz = (u, v) => { const x = u * 63, y = v * 31, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, at = (a, b) => noise[(b % 32) * 64 + (a % 64)];
+  // nhiễu tuần hoàn (ô cuối nối liền ô đầu) để lớp nhiễu nhỏ lặp lại không tạo đường nối trên quả cầu
+  const nz = (u, v) => { const x = u * 64, y = v * 32, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, at = (a, b) => noise[(b % 32) * 64 + (a % 64)];
     return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy; };
   for (let y = 0; y < H; y++) {
     const lat = 90 - (y / H) * 180, al = Math.abs(lat);
     for (let x = 0; x < W; x++) {
-      const k = (y * W + x) * 4, lon = (x / W) * 360 - 180, n = nz(x / W, y / H) * 0.6 + nz((x * 4 % W) / W, (y * 4 % H) / H) * 0.4;
+      const k = (y * W + x) * 4, lon = (x / W) * 360 - 180, n = nz(x / W, y / H) * 0.6 + nz(((x * 4) % W) / W, ((y * 4) % H) / H) * 0.4;
       let r, gg, b;
       if (d[k] > 127) {
         const belt = Math.exp(-(((al - 23) / 9) ** 2)) * (0.75 + 0.5 * n);
-        const region = lat > 0 ? (lon > -18 && lon < 62 ? 1 : lon > 62 && lon < 75 ? 0.7 : lon < -100 && lon > -118 ? 0.55 : 0.15) : (lon > 112 && lon < 145 ? 0.9 : lon > 14 && lon < 26 ? 0.55 : lon > -72 && lon < -68 ? 0.6 : 0.1);
+        // vùng hoang mạc chuyển dần theo kinh độ, không cắt thẳng
+        const region = lat > 0 ? Math.max(0.15, win(lon, -18, 62) * 1, win(lon, 62, 75) * 0.7, win(lon, -118, -100) * 0.55) : Math.max(0.1, win(lon, 112, 145) * 0.9, win(lon, 14, 26) * 0.55, win(lon, -72, -68) * 0.6);
         const gobi = Math.exp(-(((lat - 43) / 5) ** 2) - (((lon - 102) / 14) ** 2));
         const dry = Math.min(1, belt * region * 1.3 + gobi * 0.8);
         const forest = Math.min(1, Math.max(0, (12 - al) / 6 + (n - 0.5)));
         r = 0.32 + 0.1 * n; gg = 0.42 + 0.1 * n; b = 0.22;                              // đồng cỏ, rừng ôn đới
         r += (0.12 + 0.05 * n - r) * forest; gg += (0.28 + 0.07 * n - gg) * forest; b += (0.12 - b) * forest; // rừng nhiệt đới
         r += (0.78 - r) * dry * (0.7 + 0.3 * n); gg += (0.64 - gg) * dry * (0.7 + 0.3 * n); b += (0.42 - b) * dry;
-        if (al > 55) { r = 0.22; gg = 0.3; b = 0.2; }                                    // rừng lá kim
-        if (al > 67 || (lon < -15 && lon > -75 && lat > 60)) { r = g2(0.85); gg = g2(0.88); b = g2(0.9); } // băng
+        const taiga = sstep(49, 61, al + (n - 0.5) * 6);                                    // rừng lá kim, chuyển dần
+        r += (0.22 - r) * taiga; gg += (0.3 - gg) * taiga; b += (0.2 - b) * taiga;
+        const ice = Math.max(sstep(64, 71, al + (n - 0.5) * 5), lon < -15 && lon > -75 && lat > 60 ? 1 : 0);   // băng (và Greenland)
+        r += (0.85 - r) * ice; gg += (0.88 - gg) * ice; b += (0.9 - b) * ice;
       } else {
         const deep = 0.6 + 0.4 * n; r = 0.03 * deep; gg = 0.12 * deep; b = 0.3 * deep;
       }
       o[k] = r * 255; o[k + 1] = gg * 255; o[k + 2] = b * 255; o[k + 3] = 255;
     }
   }
-  function g2(v) { return v; }
   g.putImageData(out, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
