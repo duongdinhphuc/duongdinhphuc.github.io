@@ -66,6 +66,14 @@
   .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* chỉ trình đọc màn hình đọc được */
   .hello{display:inline-flex;align-items:center;gap:.5rem;font-size:var(--fs-label);color:var(--muted);background:var(--surface2);
          border:1px solid var(--line);padding:.4rem .95rem;border-radius:999px;margin-bottom:18px}
+  .hellos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:18px}
+  .hellos .hello{margin-bottom:0}
+  /* thời tiết hôm nay: mặc định Hà Nội, bấm để dùng vị trí của người xem (dữ liệu Open-Meteo, không cần khoá) */
+  .wx{font:inherit;font-size:var(--fs-label);cursor:pointer;transition:border-color .2s,transform .2s}
+  .wx:hover{border-color:color-mix(in srgb,var(--text) 30%,transparent);transform:translateY(-1px)}
+  .wx[hidden]{display:none}
+  .wx b{font-family:var(--font-heading);font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+  .wx .lo{opacity:.75;font-weight:600}
   .hello .ico{display:inline-block;animation:wave 2.6s ease-in-out infinite;transform-origin:70% 70%}
   @keyframes wave{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-8deg)}30%{transform:rotate(12deg)}40%{transform:rotate(-4deg)}}
   h1{font-family:var(--font-display);font-weight:400;font-size:var(--fs-display);line-height:1.08;padding:0 .1em;
@@ -269,7 +277,10 @@
 
 <div class="wrap">
   <header>
-    <div class="hello rise"><span class="ico" id="hiIco">✨</span><span id="hi">Xin chào</span></div>
+    <div class="hellos rise">
+      <div class="hello"><span class="ico" id="hiIco">✨</span><span id="hi">Xin chào</span></div>
+      <button class="hello wx" id="wx" type="button" hidden title="Bấm để xem thời tiết nơi bạn đang ở"><span id="wxIco">🌤️</span><b id="wxT">–°</b><span id="wxP">Hà Nội</span></button>
+    </div>
     <h1 class="vh">duongdinhphuc.github.io</h1>
   </header>
 
@@ -529,6 +540,42 @@ document.querySelectorAll('.rise').forEach(el=>el.addEventListener('animationend
   for(let i=0;i<n;i++){const s=(2+Math.random()*3).toFixed(1);
     h+=`<i class="sp" style="left:${(Math.random()*100).toFixed(1)}%;top:${(60+Math.random()*45).toFixed(1)}%;width:${s}px;height:${s}px;--t:${(9+Math.random()*9).toFixed(1)}s;--d:-${(Math.random()*18).toFixed(1)}s"></i>`}
   bg.insertAdjacentHTML('beforeend',h);
+})();
+
+/* Thời tiết hôm nay (Open-Meteo, miễn phí, không cần khoá). Mặc định Hà Nội;
+   người xem bấm vào thì hỏi quyền vị trí và nhớ lại cho lần sau. Kết quả lưu 30 phút cho đỡ gọi lại. */
+(function(){
+  const btn=document.getElementById('wx'),ico=document.getElementById('wxIco'),tEl=document.getElementById('wxT'),pEl=document.getElementById('wxP');
+  const DEF={lat:21.03,lon:105.85,name:'Hà Nội'},KEY='home.wx',LOC='home.wxLoc';
+  const W=[[[0],'☀️','🌙','Trời quang'],[[1],'🌤️','🌙','Ít mây'],[[2],'⛅','☁️','Có mây'],[[3],'☁️','☁️','Nhiều mây'],[[45,48],'🌫️','🌫️','Sương mù'],
+    [[51,53,55,56,57],'🌦️','🌧️','Mưa phùn'],[[61,63,80,81],'🌧️','🌧️','Có mưa'],[[65,82,66,67],'🌧️','🌧️','Mưa to'],[[71,73,75,77,85,86],'🌨️','🌨️','Có tuyết'],[[95,96,99],'⛈️','⛈️','Có dông']];
+  const desc=c=>W.find(w=>w[0].includes(c))||W[2];
+  const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  function show(d,loc){
+    const w=desc(d.code);ico.textContent=d.day?w[1]:w[2];tEl.textContent=Math.round(d.t)+'°';pEl.textContent=loc.name;
+    btn.title=`${loc.name}: ${w[3]}, ${Math.round(d.t)}°C (thấp ${Math.round(d.lo)}° · cao ${Math.round(d.hi)}°)`+(loc.mine?'':'\nBấm để xem thời tiết nơi bạn đang ở');
+    btn.setAttribute('aria-label',btn.title.split('\n')[0]);btn.hidden=false;
+  }
+  async function load(loc,force){
+    const c=get(KEY);
+    if(!force&&c&&c.lat===loc.lat&&c.lon===loc.lon&&Date.now()-c.at<18e5){show(c,loc);return}
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
+    const j=await (await fetch(u)).json();
+    const d={lat:loc.lat,lon:loc.lon,at:Date.now(),t:j.current.temperature_2m,code:j.current.weather_code,day:j.current.is_day===1,hi:j.daily.temperature_2m_max[0],lo:j.daily.temperature_2m_min[0]};
+    put(KEY,d);show(d,loc);
+  }
+  const start=()=>load(get(LOC)||DEF).catch(()=>{});   // lỗi mạng thì cứ ẩn ô thời tiết
+  if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:2000});else setTimeout(start,800);
+  btn.addEventListener('click',()=>{
+    if(!navigator.geolocation){toast('Trình duyệt này không cho lấy vị trí');return}
+    pEl.textContent='Đang lấy vị trí…';
+    navigator.geolocation.getCurrentPosition(p=>{
+      // làm tròn toạ độ (~1 km) trước khi gửi đi và lưu lại
+      const loc={lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2),name:'Chỗ bạn',mine:true};
+      put(LOC,loc);load(loc,true).catch(()=>{toast('Chưa lấy được thời tiết, thử lại sau nhé');start()});
+    },()=>{toast('Chưa có quyền vị trí, đang xem thời tiết Hà Nội');start()},{timeout:10000,maximumAge:36e5});
+  });
 })();
 
 /* Chỉ cho chuyển động ở các ô đang nằm trong màn hình */
