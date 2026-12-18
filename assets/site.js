@@ -1,17 +1,18 @@
 /* Nút dùng chung cho mọi trang: về trang chủ, bật/tắt nhạc, đổi ngày/đêm.
    Cách dùng (cuối <body>, sau khi nạp theme-init.js trong <head> và site.css):
      Site.init({
-       home: true,                       // trang chủ thì không có nút "Trang chủ"
+       home: true,                       // trang chủ: không có nút "Trang chủ", nhạc không tự bật (bật tay thì không lưu lại)
        homeHref: '../',                  // đường dẫn về trang chủ (trang con)
        music: { start(), stop() },       // nhạc riêng của trang; bỏ trống = hộp nhạc nhẹ mặc định
        noMusic: true,                    // trang có tiếng riêng (phim): không có nút nhạc, không tự phát nhạc chung
        onTheme(theme) {}                 // gọi sau khi đổi 'light' | 'dark'
      });
+   Trang con tự bật nhạc khi mở (trừ khi người xem đã tắt nhạc ở một trang con); trang chủ luôn im lặng khi mở.
    Trang tự phát nhạc (ví dụ mở hộp quà) thì gọi Site.setMusic(true) để nút cập nhật. */
 window.Site = (function () {
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let opt = {}, modeBtn, musicBtn, musicOn = false;
+  let opt = {}, modeBtn, musicBtn, musicOn = false, leaving = false;
 
   /* ---------------- Ngày / đêm ---------------- */
   function syncMode() {
@@ -50,11 +51,12 @@ window.Site = (function () {
     musicBtn.title = musicOn ? 'Tắt nhạc' : 'Bật nhạc';
     musicBtn.setAttribute('aria-label', musicBtn.title);
   }
-  function remember(on) { try { localStorage.setItem('musicOn', on ? '1' : '0'); } catch (e) {} }
+  function remember(on) { if (opt.home) return; try { localStorage.setItem('musicOn', on ? '1' : '0'); } catch (e) {} }
   function setMusic(on) {
     musicOn = !!on;
     if (!musicBtn) return;                 // trang gọi trước khi Site.init chạy: chỉ ghi trạng thái, không ghi đè lựa chọn đã lưu
-    remember(musicOn); musicUI();
+    if (!leaving) remember(musicOn);      // đang rời trang (tự tắt nhạc) thì không ghi đè lựa chọn của người xem
+    musicUI();
   }
   function toggleMusic() {
     const m = opt.music || ambient;
@@ -143,22 +145,46 @@ window.Site = (function () {
     setInterval(autoCheck, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(); });
     opt.onTheme && opt.onTheme(root.dataset.theme);
-    // Lần trước để nhạc bật: phát tiếp ngay lần chạm/bấm phím đầu tiên (trình duyệt không cho tự phát)
-    let want = false; try { want = localStorage.getItem('musicOn') === '1'; } catch (e) {}
-    if (want && !opt.noAutoResume && !opt.noMusic) {
-      // dùng click/touchend chứ không dùng pointerdown: trên màn cảm ứng, lúc ngón tay vừa đặt xuống trình duyệt chưa cho phát
-      let moved = false;
-      const onStart = () => { moved = false; }, onMove = () => { moved = true; };
-      const resume = e => {
-        if (e.target && e.target.closest && e.target.closest('.site-ctrls')) return;   // bấm chính nút nhạc thì để nút xử lý
-        if (e.type === 'touchend' && moved) return;                                     // vuốt cuộn trang thì không tính
-        ['click', 'touchend', 'keydown'].forEach(k => removeEventListener(k, resume, true));
-        removeEventListener('touchstart', onStart, true); removeEventListener('touchmove', onMove, true);
-        if (!musicOn) { (opt.music || ambient).start(); setMusic(true); }
-      };
-      ['click', 'touchend', 'keydown'].forEach(k => addEventListener(k, resume, true));
-      addEventListener('touchstart', onStart, { capture: true, passive: true }); addEventListener('touchmove', onMove, { capture: true, passive: true });
-    }
+    if (opt.noMusic) return;
+    armResume();
+    /* Bấm Back/Forward, trình duyệt có thể khôi phục nguyên trang cũ từ bộ nhớ (bfcache) cùng trạng thái nhạc cũ.
+       Nên: rời trang thì tắt hẳn nhạc của trang này (không đổi lựa chọn đã lưu);
+       quay lại thì làm như lúc mới mở trang: theo lựa chọn mới nhất (có thể vừa đổi ở trang khác), phát tiếp ở lần chạm đầu tiên. */
+    addEventListener('pagehide', () => {
+      leaving = true;
+      if (musicOn) { try { (opt.music || ambient).stop(); } catch (e) {} musicOn = false; if (musicBtn) musicUI(); }
+    });
+    addEventListener('pageshow', e => { leaving = false; if (e.persisted) armResume(); });
+  }
+
+  /* Trang con tự bật nhạc khi mở (trừ khi người xem đã tắt ở một trang con: musicOn = '0').
+     Trình duyệt cho phát ngay thì phát ngay; không cho thì phát ở lần chạm/bấm phím đầu tiên. */
+  let disarm = null;
+  const wanted = () => { try { return localStorage.getItem('musicOn') !== '0'; } catch (e) { return true; } };
+  function canAutoplay() {   // thử một AudioContext tạm: 'running' nghĩa là trình duyệt đang cho phát không cần chạm
+    try { const C = window.AudioContext || window.webkitAudioContext, c = new C(), ok = c.state === 'running'; c.close(); return ok; } catch (e) { return false; }
+  }
+  function armResume() {
+    if (disarm) disarm();
+    if (opt.home || opt.noAutoResume || musicOn || !wanted()) return;
+    if (canAutoplay()) { (opt.music || ambient).start(); setMusic(true); return; }
+    // dùng click/touchend chứ không dùng pointerdown: trên màn cảm ứng, lúc ngón tay vừa đặt xuống trình duyệt chưa cho phát
+    let moved = false;
+    const onStart = () => { moved = false; }, onMove = () => { moved = true; };
+    const resume = e => {
+      const t = e.target && e.target.closest ? e.target : null;
+      if (t && t.closest('.site-ctrls')) return;                 // bấm chính nút nhạc thì để nút xử lý
+      if (t && t.closest('a[href]')) return;                     // bấm link sang trang khác: đừng phát rồi tắt ngay
+      if (e.type === 'touchend' && moved) return;                // vuốt cuộn trang thì không tính
+      disarm();
+      if (wanted() && !musicOn) { (opt.music || ambient).start(); setMusic(true); }
+    };
+    ['click', 'touchend', 'keydown'].forEach(k => addEventListener(k, resume, true));
+    addEventListener('touchstart', onStart, { capture: true, passive: true }); addEventListener('touchmove', onMove, { capture: true, passive: true });
+    disarm = () => {
+      ['click', 'touchend', 'keydown'].forEach(k => removeEventListener(k, resume, true));
+      removeEventListener('touchstart', onStart, true); removeEventListener('touchmove', onMove, true); disarm = null;
+    };
   }
   return { init, setMusic, ambient, isMusicOn: () => musicOn };
 })();
