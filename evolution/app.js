@@ -172,7 +172,20 @@ const syncAudio = t => { if (ac?.state === 'running') for (const k of tracks) sy
 // tải (hoặc dựng nhạc) trước cho đoạn đang xem và các đoạn sắp tới
 const warm = t => { if (ac) for (const k of tracks) for (const q of k.list) if (q.t1 > t && q.t0 < t + 45) load(q); };
 // trình duyệt (nhất là Safari trên iPhone) chỉ cho phát tiếng sau một cú chạm
-const unlock = () => { if (ac && ac.state !== 'running') ac.resume(); };
+const unlock = () => {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}   // iPhone: vẫn có tiếng khi gạt nút im lặng
+  if (ac && ac.state !== 'running') ac.resume();
+};
+/* Khi đã có tiếng, giờ phim bám theo đồng hồ âm thanh: máy khựng (lần đầu dựng cảnh, tải tiếng) thì hình bỏ vài khung
+   để theo kịp, còn tiếng chạy liền không bị cắt rồi phát lại. Chưa có tiếng thì đi theo thời gian giữa hai khung hình. */
+let anchor = null;                                       // { a: giờ âm thanh, t: giờ phim } lúc bắt đầu bám
+function tickClock(dt) {
+  if (!clock.playing || ac?.state !== 'running') { anchor = null; return clock.tick(dt); }
+  if (!anchor || Math.abs(clock.t - anchor.last) > 1e-6) anchor = { a: ac.currentTime, t: clock.t };   // vừa bấm chạy, tua, hoặc mới có tiếng
+  const t = Math.min(DURATION, anchor.t + (ac.currentTime - anchor.a));
+  clock.seek(t); if (t >= DURATION) clock.pause();
+  anchor.last = clock.t; return t;
+}
 
 /* ---------- vòng lặp ---------- */
 let prev = performance.now(), hold = false;             // hold: đang xem thử một góc máy, không vẽ đè
@@ -181,7 +194,7 @@ function loop(now) {
   if (clock.playing) {
     const r = gov.feed(dt * 1000); if (r !== ratio) { ratio = r; resize(); }
   }
-  if (!hold) { const t = clock.tick(dt); render(t); syncAudio(t); if (Math.floor(now / 2000) !== Math.floor((now - dt * 1000) / 2000)) warm(t); }
+  if (!hold) { const t = tickClock(dt); render(t); syncAudio(t); if (Math.floor(now / 2000) !== Math.floor((now - dt * 1000) / 2000)) warm(t); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
