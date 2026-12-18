@@ -22,17 +22,18 @@
       if (uX.w > 0. && b.x > -uX.w) discard;
       // cổ áo tròn quanh gốc cổ, khoét sâu hơn ở phía trước
       float rz = b.z - uX.z, cr = length(vec2(b.x, rz * (rz > 0. ? .8 : 1.2)));
-      float collar = smoothstep(.0, .004, cr - .072) + step(b.y, uY.w - .06 - .05 * smoothstep(.0, .08, rz));
-      float shirt = step(uY.z - .03, b.y) * step(b.y, uY.w + .1) * step(ax, uX.y) * clamp(collar, 0., 1.);
-      float shorts = step(uY.y + .13, b.y) * step(b.y, uY.z + .02) * step(ax, .3);
+      float collar = smoothstep(.0, .004, cr - .068) + step(b.y, uY.w - .045 - .02 * smoothstep(.0, .08, rz));
+      float wy = uY.z + .05;                                                     // cạp quần cao, che kín hông
+      float shirt = step(wy, b.y) * step(b.y, uY.w + .1) * step(ax, uX.y) * clamp(collar, 0., 1.);
+      float shorts = step(uY.y + .09, b.y) * step(b.y, wy) * step(ax, .3);
       float sock = step(b.y, uY.x + .075);
       vec3 c = diffuseColor.rgb;
       c = mix(c, vec3(.93), sock);
-      c = mix(c, uShorts, shorts * (1. - shirt));
       c = mix(c, uShirt, shirt);
+      c = mix(c, uShorts, shorts);
       // viền đậm ở gấu áo, gấu quần, cổ áo cho dễ nhận ra
-      float edge = shirt * (1. - smoothstep(.0, .012, b.y - uY.z + .03)) + shirt * (1. - smoothstep(.0, .012, cr - .072)) * step(uY.w - .06, b.y)
-                 + shirt * (1. - smoothstep(.0, .012, uX.y - ax)) + shorts * (1. - shirt) * (1. - smoothstep(.0, .012, b.y - uY.y - .13));
+      float edge = shorts * (1. - smoothstep(.0, .025, wy - b.y)) + shirt * (1. - smoothstep(.0, .012, cr - .068)) * step(uY.w - .045, b.y)
+                 + shirt * (1. - smoothstep(.0, .012, uX.y - ax)) + shorts * (1. - smoothstep(.0, .012, b.y - uY.y - .09));
       c *= 1. - .22 * clamp(edge, 0., 1.);
       diffuseColor.rgb = mix(c, uHl, vHl * .85);
     }`;
