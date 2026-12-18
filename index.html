@@ -473,7 +473,6 @@
     <form method="dialog" id="fbF" novalidate>
       <div class="fbh"><h2 id="fbT">💌 Góp ý cho mình</h2><button class="fbx" type="button" data-close aria-label="Đóng">✕</button></div>
       <p class="fbn">Bạn thấy trang nào chưa ổn, muốn thêm gì, hay chỉ muốn nhắn một lời? Mình đọc hết mọi góp ý.</p>
-      <label>Góp ý về<select id="fbA"><option>Cả trang</option><option>Sinh nhật</option><option>Giáng Sinh</option><option>Tết Nguyên Đán</option><option>Thiệp cưới online</option><option>Gia phả dòng họ</option><option>Khác</option></select></label>
       <label>Nội dung<textarea id="fbM" rows="5" maxlength="3000" placeholder="Viết góp ý của bạn ở đây…"></textarea></label>
       <label><span>Tên của bạn <small>(không bắt buộc)</small></span><input id="fbN" type="text" maxlength="80" autocomplete="name"></label>
       <div class="fba">
@@ -795,7 +794,7 @@ Site.init({home:true,music:homeMusic,onTheme:t=>{window.__skyTheme&&window.__sky
   dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });       // nút ✕ hoặc bấm ra ngoài để đóng
   const compose = () => {
     const m = $('fbM').value.trim(), n = $('fbN').value.trim();
-    const sub = 'Góp ý: ' + $('fbA').value + ' · duongdinhphuc.github.io';
+    const sub = 'Góp ý · duongdinhphuc.github.io';
     const body = m + '\n\n' + (n ? '— ' + n : '') + '\n(Gửi từ ' + location.href + ')';
     return { m, sub, body };
   };
