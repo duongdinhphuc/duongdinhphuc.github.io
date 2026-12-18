@@ -1,0 +1,8 @@
+# Cấu hình Claude Code trên máy
+.claude/
+
+# File rác macOS
+.DS_Store
+
+# Trang nháp dùng để chụp ảnh bìa/ảnh og và gỡ lỗi (tên bắt đầu bằng _)
+_*.html
