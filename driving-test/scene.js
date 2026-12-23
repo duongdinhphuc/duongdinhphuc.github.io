@@ -36,6 +36,7 @@ function buildGuide(ex) {
 }
 
 export const VIEWS = ['seat', 'chase', 'top'];
+const CAR_MID = (CAR.front - CAR.rear) / 2;
 export function createScene(canvas, { mobile, onLow, mirrorEls }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -59,6 +60,10 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false })); hud.add(quad);
     return { k, rt, c, quad, el: mirrorEls[k], p: new THREE.Vector3(x, y, z), d: new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)) };
   });
+  /* khung nhìn từ trên xuống: đầu xe luôn hướng lên. Máy quay đặt ngay trên nóc xe nên tán cây không che */
+  { const rt = new THREE.WebGLRenderTarget(mobile ? 256 : 384, mobile ? 256 : 384, { samples: mobile ? 2 : 4, type: THREE.HalfFloatType }), c = new THREE.OrthographicCamera(-4.6, 4.6, 4.6, -4.6, .05, 12); c.layers.enable(1);
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false })); hud.add(quad);
+    mirrors.push({ k: 'M', rt, c, quad, el: mirrorEls.M, top: true }); }
   let W = 1, H = 1, view = 'seat', tick = 0, shade = 0;
   const look = { yaw: 0, pitch: 0, toYaw: 0, orbit: .0, tilt: .42, dist: 8, top: 24 };
   function resize() {
@@ -66,7 +71,7 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
     hudCam.right = W; hudCam.top = H; hudCam.updateProjectionMatrix();
     for (const m of mirrors) {
       const r = m.el.getBoundingClientRect(); m.on = view === 'seat' && r.width > 4; m.quad.visible = m.on; if (!m.on) continue;
-      m.quad.scale.set(r.width, r.height, 1); m.quad.position.set(r.left + r.width / 2, H - r.top - r.height / 2, 0); m.c.aspect = r.width / r.height; m.c.updateProjectionMatrix();
+      m.quad.scale.set(r.width, r.height, 1); m.quad.position.set(r.left + r.width / 2, H - r.top - r.height / 2, 0); if (!m.top) { m.c.aspect = r.width / r.height; m.c.updateProjectionMatrix(); }
     }
   }
   const a = new THREE.Vector3(), b = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(0, 0, -1);
@@ -91,9 +96,14 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
     renderer.shadowMap.needsUpdate = !mobile || !(shade++ % 3);              // điện thoại: ba khung hình mới tính lại bóng một lần
     renderer.autoClear = true;
     if (view === 'seat') {
-      const live = mirrors.filter(m => m.on), fresh = !tick; tick++;
+      const live = mirrors.filter(m => m.on && !m.top), map = mirrors.find(m => m.on && m.top), fresh = !tick; tick++;
+      if (map && (tick % 2 || fresh)) {                                          // khung nhìn từ trên và các gương thay phiên nhau
+        a.set(0, 2.3, CAR_MID).applyMatrix4(M); map.c.position.copy(a); map.c.up.set(0, 0, 1).transformDirection(M); map.c.lookAt(b.set(0, 0, CAR_MID).applyMatrix4(M));
+        renderer.setRenderTarget(map.rt); renderer.render(scene, map.c);
+      }
+      const turn = map ? tick >> 1 : tick;
       live.forEach((m, i) => {
-        if (live.length > 1 && (tick + i) % live.length && !fresh) return;       // mỗi khung hình chỉ vẽ một gương cho nhẹ máy
+        if (!fresh && (live.length > 1 && (turn + i) % live.length || map && tick % 2)) return;       // mỗi khung hình chỉ vẽ một gương cho nhẹ máy
         m.c.position.copy(m.p).applyMatrix4(M); m.c.lookAt(b.copy(m.p).add(m.d).applyMatrix4(M)); renderer.setRenderTarget(m.rt); renderer.render(scene, m.c);
       });
       renderer.setRenderTarget(null);

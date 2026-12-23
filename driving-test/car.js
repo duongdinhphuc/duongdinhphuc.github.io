@@ -41,6 +41,19 @@ export function drive(c, gas, brake, dt, grade = 0) {
   c.v = clamp(v, -4, c.gear === 'R' ? 4 : 16.7) * dir;
 }
 
+/* đánh lái bằng phím: nhấp thì nhích ít, giữ lâu mới quay nhanh; đang trả về thẳng thì quay nhanh ngay */
+export function steerKey(steer, dir, held, dt) {
+  const back = steer * dir < 0, rate = back ? 380 : 110 + 310 * Math.min(1, held / .6);
+  return clamp(steer + dir * rate * dt, -CAR.lock, CAR.lock);
+}
+/* xe đang chạy tới mà không ai giữ vô lăng thì vô lăng tự trả dần về thẳng, càng nhanh càng mau; số lùi thì giữ nguyên */
+export function selfCenter(c, dt) {
+  if (c.gear !== 'D' || c.v < .4) return c.steer;
+  const d = Math.min(320, 40 + 55 * c.v) * dt; return c.steer - clamp(c.steer, -d, d);
+}
+/* chân ga, chân phanh: nhấp nhẹ thì ăn ít, giữ thì tăng dần */
+export const softGas = g => g ** 1.5, softBrake = b => b ** 1.4;
+
 const local = (c, fx, fy) => { const C = Math.cos(c.h), S = Math.sin(c.h); return [c.x + C * fx - S * fy, c.y + S * fx + C * fy]; };
 /* bốn bánh: trước trái, trước phải, sau trái, sau phải */
 export const WHEELS = ['trước bên trái', 'trước bên phải', 'sau bên trái', 'sau bên phải'];

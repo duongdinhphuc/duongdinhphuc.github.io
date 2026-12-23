@@ -84,3 +84,11 @@ test('thi thử: vào nhầm bài thì dừng thi, dưới 80 điểm thì khôn
   Object.assign(c, poseWorld(byId('duong-sat').P, { x: -13, y: -1.75, h: 0 })); j.update(c, .05); assert.match(j.st.failed, /không đúng trình tự/); assert.equal(j.st.phase, 'done');
   assert.ok(steerMarks(j.st.trail).length === 0);
 });
+
+test('đánh lái bằng phím: nhấp thì ít, giữ thì nhanh dần; vô lăng tự trả chỉ khi đang tiến', async () => {
+  const { steerKey, selfCenter } = await import('../../driving-test/car.js'), H = 1 / 120;
+  const hold = t => { let s = 0; for (let k = H; k <= t; k += H) s = steerKey(s, 1, k, H); return s; };
+  assert.ok(hold(.08) > 5 && hold(.08) < 15); assert.ok(hold(2) === 540);
+  const after = (gear, v) => { const c = { gear, v, steer: 200 }; for (let i = 0; i < 240; i++) c.steer = selfCenter(c, H); return c.steer; };
+  assert.ok(after('D', 1.45) < 5); assert.equal(after('D', 0), 200); assert.equal(after('R', -1.45), 200);
+});

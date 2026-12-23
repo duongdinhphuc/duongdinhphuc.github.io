@@ -1,5 +1,5 @@
 /* Trang tập lái sa hình: bàn phím, vô lăng cảm ứng, công tắc trên xe, giọng đọc, vòng chạy chính, thi thử, tập từng bài, lái mẫu và phần xem lại. */
-import { CAR, WHEELS, newCar, roll, drive, wheelBoxes, steerText, clamp } from './car.js';
+import { CAR, WHEELS, newCar, roll, drive, wheelBoxes, steerText, steerKey, selfCenter, softGas, softBrake, clamp } from './car.js';
 import { EXERCISES, DANGER, TOTAL, byId, startPose, poseLocal, onKerb, height, lampLeft } from './course.js';
 import { createJudge } from './judge.js';
 import { SAMPLES, samplePath, createDriver } from './samples.js';
@@ -49,14 +49,16 @@ let sc = null;
 try {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
   const { createScene } = await import('./scene.js');
-  sc = createScene($('cv'), { mobile, onLow: () => stat('may-yeu', true), mirrorEls: { L: $('mL'), R: $('mR'), C: $('mC') } });
+  sc = createScene($('cv'), { mobile, onLow: () => stat('may-yeu', true), mirrorEls: { L: $('mL'), R: $('mR'), C: $('mC'), M: $('mM') } });
 } catch (e) { console.error(e); $('fallback').hidden = false; stat('khong-3d', true); }
 $('load').remove();
 if (sc) run();
 
 function run() {
   let car = newCar(startPose(byId('doc'))), judge = createJudge(), mode = 'free', id = null, driver = null, paused = true, guideOn = store.get('guide', true), step = 0, stops = [], tip = '', speed = 1;
-  const held = new Set(), touch = { gas: false, brake: false }; let gas = 0, brake = 0, center = false, blink = 0, turned = false;
+  const held = new Set(), touch = { gas: false, brake: false }; let gas = 0, brake = 0, center = false, blink = 0, turned = false, keyT = 0, idle = 0;
+  /* trợ giúp lái, đổi được trong danh sách bài */
+  const help = { center: true, map: true, dist: true, ...store.get('help', {}) };
   const demo = () => !!driver, parkStep = () => { const e = judge.ex; return e && SAMPLES[e.id] ? e : null; };
 
   /* ---------- bắt đầu một lượt: mode là 'exam' (thi thử), 'one' (một bài) hoặc 'free' ---------- */
@@ -71,14 +73,14 @@ function run() {
     for (const k of ['menu', 'review']) $(k).hidden = true;
     for (const k of ['tools', 'hud', 'ctrl']) $(k).hidden = false;
     $('tFast').hidden = !show; $('tFast').setAttribute('aria-pressed', false); $('tGuide').hidden = m !== 'one' || show;
-    applyGuide(); setView('seat');
+    document.body.classList.toggle('map', help.map && m !== 'exam'); applyGuide(); setView('seat');
     if (show) return;
     if (first && first.kind === 'start') { speak('Thắt dây an toàn, chuẩn bị xuất phát.', true); toast('Thắt dây an toàn, giữ phanh, chuyển sang số D', '', 3600); }
     else toast('Giữ phanh, chuyển sang số D rồi nhả phanh', '', 3200);
   }
   const again = () => { if (!paused || rst) start(mode, id, demo()); };
   function menu() {
-    paused = true; driver = null; rst = null; hush(); awake(false); $('alarm').hidden = true; $('menu').hidden = false; $('review').hidden = true; for (const k of ['tools', 'hud', 'ctrl', 'step']) $(k).hidden = true;
+    paused = true; driver = null; rst = null; hush(); awake(false); $('alarm').hidden = true; $('menu').hidden = false; $('review').hidden = true; for (const k of ['tools', 'hud', 'ctrl', 'step', 'dist']) $(k).hidden = true; distShown = '';
     const rec = store.get('rec', {}), ex = store.get('exam', { n: 0, pass: 0, best: 0 });
     $('examNote').textContent = ex.n ? `Đã thi ${ex.n} lượt, đạt ${ex.pass}.${ex.best ? ` Điểm cao nhất ${ex.best}.` : ''}` : '18 phút, 100 điểm, từ 80 điểm là đạt. Có tình huống nguy hiểm bất ngờ.';
     $('voiceNote').hidden = !!vi || !synth;
@@ -157,6 +159,17 @@ function run() {
   $('tVoice').onclick = setVoice; voiceOn = !voiceOn; setVoice();
   $('tFast').onclick = () => { speed = speed === 1 ? 4 : 1; $('tFast').setAttribute('aria-pressed', speed > 1); };
 
+  /* ---------- trợ giúp lái ---------- */
+  const setHelp = (k, v) => { help[k] = v; store.set('help', help); $('h-' + k).checked = v; document.body.classList.toggle('map', help.map && mode !== 'exam'); sc.resize(); };
+  for (const k in help) { const el = $('h-' + k); if (el) { el.checked = help[k]; el.onchange = () => setHelp(k, el.checked); } }
+  /* còn bao xa tới vạch dừng, tính từ cản trước; thi thử thì không hiện */
+  function distText() {
+    const e = judge.ex; if (!help.dist || mode === 'exam' || !e || !(e.kind === 'stop' || e.kind === 'hill' || e.kind === 'cross' && judge.lamp() !== 'green')) return '';
+    const L = poseLocal(e.P, car), fx = L.x + Math.cos(L.h) * CAR.front;
+    if (fx < -9 || fx > 2.5 || Math.cos(L.h) < .6 || Math.abs(L.y) > 5) return '';
+    return fx > 0 ? 'Quá vạch rồi' : fx >= -.5 ? `Dừng ở đây, còn ${Math.round(-fx * 100)} cm` : `Còn ${(-fx).toFixed(1).replace('.', ',')} m tới vạch`;
+  }
+
   /* ---------- cần số ---------- */
   function gear(g, late) {
     if (driver || g === car.gear) return;
@@ -177,8 +190,11 @@ function run() {
   const wh = $('wheel'); let grab = null;
   const ang = e => { const r = wh.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
   wh.addEventListener('pointerdown', e => { if (driver) return; e.preventDefault(); try { wh.setPointerCapture(e.pointerId); } catch (x) {} grab = { id: e.pointerId, a: ang(e) }; center = false; });
-  wh.addEventListener('pointermove', e => { if (!grab || grab.id !== e.pointerId) return; const a = ang(e); let d = a - grab.a; d -= Math.round(d / 360) * 360; grab.a = a; car.steer = clamp(car.steer - d, -CAR.lock, CAR.lock); });
-  for (const t of ['pointerup', 'pointercancel']) wh.addEventListener(t, () => { grab = null; });
+  wh.addEventListener('pointermove', e => { if (!grab || grab.id !== e.pointerId) return; const a = ang(e); let d = a - grab.a; d -= Math.round(d / 360) * 360; grab.a = a;
+    const r = wh.getBoundingClientRect(); if (Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width * .14) return;      // ngón tay lướt qua tâm thì góc nhảy lung tung
+    d *= 1 + Math.min(.7, Math.abs(d) / 14);                                    // xoay chậm thì đúng góc tay, xoay nhanh thì ăn nhiều hơn
+    car.steer = clamp(car.steer - d, -CAR.lock, CAR.lock); });
+  for (const t of ['pointerup', 'pointercancel']) wh.addEventListener(t, () => { grab = null; if (Math.abs(car.steer) < 10) car.steer = 0; });
   $('wText').onclick = () => { if (!driver) center = true; };
 
   /* ---------- bàn phím ---------- */
@@ -188,7 +204,7 @@ function run() {
     if (paused) { if (e.code === 'Escape' && !$('review').hidden) menu(); return; }
     if (KEY[e.code]) { e.preventDefault(); held.add(e.code); if (KEY[e.code] === 'left' || KEY[e.code] === 'right') center = false; return; }
     if (e.repeat) return;
-    const act = { Digit1: () => gear('P'), Digit2: () => gear('R'), Digit3: () => gear('N'), Digit4: () => gear('D'), KeyT: () => { if (!driver) center = true; }, KeyC: nextView, KeyG: toggleGuide, KeyB: back, KeyQ: () => sw('L'), KeyE: () => sw('R'), KeyH: () => sw('haz'), KeyF: () => sw('belt'), Enter: again, Escape: menu }[e.code];
+    const act = { Digit1: () => gear('P'), Digit2: () => gear('R'), Digit3: () => gear('N'), Digit4: () => gear('D'), KeyT: () => { if (!driver) center = true; }, KeyC: nextView, KeyG: toggleGuide, KeyB: back, KeyQ: () => sw('L'), KeyE: () => sw('R'), KeyH: () => sw('haz'), KeyF: () => sw('belt'), KeyM: () => setHelp('map', !help.map), Enter: again, Escape: menu }[e.code];
     if (act) { e.preventDefault(); act(); }
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); held.clear(); touch.gas = touch.brake = false; document.querySelectorAll('.pedal').forEach(b => b.classList.remove('on')); } else if (!paused) awake(true); });
@@ -208,20 +224,22 @@ function run() {
   tap($('tBack'), back); tap($('tView'), nextView); $('tGuide').onclick = toggleGuide; $('tReset').onclick = again; $('tMenu').onclick = menu;
   $('rMenu').onclick = menu; $('rAgain').onclick = () => start(mode, id); $('free').onclick = () => start('free'); $('exam').onclick = () => start('exam'); $('examDemo').onclick = () => start('exam', null, true);
   $('list').onclick = e => { const b = e.target.closest('button'); if (b) start('one', b.dataset.go || b.dataset.demo, !!b.dataset.demo); };
-  $('howL').innerHTML = (mobile ? ['Kéo xoay vô lăng bằng ngón cái. Buông tay thì vô lăng giữ nguyên góc, bấm dòng chữ dưới vô lăng để trả thẳng lái.', 'Giữ nút Phanh rồi bấm P, R, N, D để đổi số. Nhả phanh là xe tự bò.', 'Hàng nút trên vô lăng: xi nhan trái, đèn khẩn cấp, xi nhan phải, dây an toàn.', 'Kéo trên màn hình để nhìn quanh, 👀 để ngoái ra sau, 🎥 để đổi góc nhìn.']
-    : ['<kbd>←</kbd> <kbd>→</kbd> đánh lái, buông phím thì vô lăng giữ nguyên góc; <kbd>T</kbd> trả thẳng lái.', '<kbd>↑</kbd> ga, <kbd>↓</kbd> hoặc <kbd>Space</kbd> phanh. Nhả phanh là xe tự bò.', 'Giữ phanh rồi bấm <kbd>1</kbd> P, <kbd>2</kbd> R, <kbd>3</kbd> N, <kbd>4</kbd> D.', '<kbd>Q</kbd> xi nhan trái, <kbd>E</kbd> xi nhan phải, <kbd>H</kbd> đèn khẩn cấp, <kbd>F</kbd> dây an toàn. Xi nhan tự tắt khi trả lái sau khi rẽ.', 'Kéo chuột để nhìn quanh, <kbd>B</kbd> ngoái ra sau, <kbd>C</kbd> đổi góc nhìn, <kbd>G</kbd> đường gợi ý, <kbd>Enter</kbd> làm lại.']).map(t => `<li>${t}</li>`).join('');
+  $('howL').innerHTML = (mobile ? ['Kéo xoay vô lăng bằng ngón cái, xoay nhanh thì ăn nhiều hơn. Xe đang tiến mà buông tay thì vô lăng tự trả dần; lúc lùi hoặc đứng yên thì giữ nguyên góc. Bấm dòng chữ dưới vô lăng để trả thẳng lái.', 'Giữ nút Phanh rồi bấm P, R, N, D để đổi số. Nhả phanh là xe tự bò.', 'Hàng nút trên vô lăng: xi nhan trái, đèn khẩn cấp, xi nhan phải, dây an toàn.', 'Kéo trên màn hình để nhìn quanh, 👀 để ngoái ra sau, 🎥 để đổi góc nhìn.']
+    : ['<kbd>←</kbd> <kbd>→</kbd> đánh lái: nhấp để nhích, giữ để quay nhanh. Xe đang tiến mà buông phím thì vô lăng tự trả dần; lúc lùi hoặc đứng yên thì giữ nguyên góc. <kbd>T</kbd> trả thẳng lái.', '<kbd>↑</kbd> ga, <kbd>↓</kbd> hoặc <kbd>Space</kbd> phanh. Nhả phanh là xe tự bò.', 'Giữ phanh rồi bấm <kbd>1</kbd> P, <kbd>2</kbd> R, <kbd>3</kbd> N, <kbd>4</kbd> D.', '<kbd>Q</kbd> xi nhan trái, <kbd>E</kbd> xi nhan phải, <kbd>H</kbd> đèn khẩn cấp, <kbd>F</kbd> dây an toàn, <kbd>M</kbd> khung nhìn từ trên. Xi nhan tự tắt khi trả lái sau khi rẽ.', 'Kéo chuột để nhìn quanh, <kbd>B</kbd> ngoái ra sau, <kbd>C</kbd> đổi góc nhìn, <kbd>G</kbd> đường gợi ý, <kbd>Enter</kbd> làm lại.']).map(t => `<li>${t}</li>`).join('');
   addEventListener('resize', () => { sc.resize(); paint(); });
 
   /* ---------- vòng chạy ---------- */
   const H = 1 / 120; let last = performance.now(), acc = 0;
   function sim(dt) {
-    gas = clamp(gas + (on('gas') || touch.gas ? 2 : -5) * dt, 0, 1); brake = clamp(brake + (on('brake') || touch.brake ? 4 : -7) * dt, 0, 1);
+    gas = clamp(gas + (on('gas') || touch.gas ? 1.4 : -5) * dt, 0, 1); brake = clamp(brake + (on('brake') || touch.brake ? 2.6 : -7) * dt, 0, 1);
     const s = (on('left') ? 1 : 0) - (on('right') ? 1 : 0);
-    if (s) car.steer = clamp(car.steer + s * 400 * dt, -CAR.lock, CAR.lock);
+    keyT = s ? keyT + dt : 0; idle = s || grab ? 0 : idle + dt;
+    if (s) car.steer = steerKey(car.steer, s, keyT, dt);
     else if (center) { car.steer -= clamp(car.steer, -450 * dt, 450 * dt); if (!car.steer) center = false; }
+    else if (help.center && idle > .35) car.steer = selfCenter(car, dt);
     if (car.sig) { const d = car.steer * (car.sig === 'L' ? 1 : -1); if (d > 170) turned = true; else if (turned && d < 70) { car.sig = null; turned = false; } }   // cần xi nhan tự trả về
     const hx = Math.cos(car.h), hy = Math.sin(car.h), grade = (height(car.x + hx * CAR.wb, car.y + hy * CAR.wb) - height(car.x, car.y)) / CAR.wb;
-    drive(car, gas, brake, dt, grade);
+    drive(car, softGas(gas), softBrake(brake), dt, grade);
     if (car.v) {
       const p = { x: car.x, y: car.y, h: car.h }; roll(car, car.v * dt);
       const hit = wheelBoxes(car).findIndex(onKerb);
@@ -239,9 +257,10 @@ function run() {
     const g = parkStep() && guideOn && stops[step];
     if (g && step < stops.length - 1 && Math.hypot(car.x - g.x, car.y - g.y) < .45 && Math.abs(Math.sin(car.h - g.h)) < .16 && Math.abs(car.v) < .1) step++;
   }
-  let shown = '', lit = false;
+  let shown = '', lit = false, distShown = '';
   function ui(dt) {
     const st = judge.st, e = judge.ex; showStep();
+    const ds = distText(); if (ds !== distShown) { distShown = ds; $('dist').textContent = ds; $('dist').hidden = !ds; $('dist').className = 'glass' + (ds[0] === 'D' ? ' ok' : ds[0] === 'Q' ? ' bad' : ''); }
     blink = car.sig || car.haz ? (blink + dt) % .72 : 0; const on = (car.sig || car.haz) && blink < .38; if (!!on !== lit && !paused) tick(on); lit = !!on; car.blink = lit;
     $('wheelG').setAttribute('transform', `rotate(${-car.steer})`);
     const t = mode === 'exam' ? st.total : st.t, near = e && e.kind === 'cross' && !demo() ? `${{ green: 'Đèn xanh', yellow: 'Đèn vàng', red: 'Đèn đỏ' }[judge.lamp()]} ${lampLeft(st.total + st.lamp0)}` : '';
