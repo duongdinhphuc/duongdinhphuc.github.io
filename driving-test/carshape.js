@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { CAR, wheelAngle } from './car.js';
 import { height } from './course.js';
 
-const Z = z => (z + 2.34) * .9486 - CAR.rear, W = .92, PI = Math.PI;       // đưa số đo mẫu gốc về đúng cỡ xe của trang
+const REAR = .98, Z = z => (z + 2.34) * .9486 - REAR, W = .92, PI = Math.PI;       // hình vẽ theo một chiếc sedan dài 4,43 m, rộng 1,73 m
+/* co giãn hình đó cho đúng dài, rộng của xe đang chọn; bốn bánh đặt riêng theo số đo thật */
+const FX = CAR.b / 1.73, FZ = CAR.a / 4.43;
+export const fit = (x, y, z) => new THREE.Vector3(x * FX, y, (z + REAR) * FZ - CAR.rear);
 const sEl = (t, e) => { const a = t * PI * 2, c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** (2 / e), Math.sign(s) * Math.abs(s) ** (2 / e)]; };
 /* nối các mặt cắt ngang thành vỏ xe */
 function loft(st, M, section, close = true) {
@@ -23,7 +26,7 @@ const HOUSE = [[.98, .965], [.72, 1.1], [.45, 1.25], [.18, 1.37], [-.1, 1.43], [
 const house = (grow, a, b) => loft(HOUSE.slice(a, b), 16, (s, t) => { const [x, y] = sEl(a === undefined ? t / 2 : .08 + t * .34, 6), Y = Math.max(0, y); return [x * (.87 - .19 * Y) * W * (1 + grow), s.yb + Y * (s.yt - s.yb) * (1 + grow)]; }, false);
 
 export function buildCar() {
-  const root = new THREE.Group(), out = new THREE.Group(), cab = new THREE.Group(); root.add(out, cab);
+  const root = new THREE.Group(), out = new THREE.Group(), cab = new THREE.Group(); root.add(out, cab); for (const g of [out, cab]) { g.scale.set(FX, 1, FZ); g.position.z = REAR * FZ - CAR.rear; }
   const paint = new THREE.MeshPhysicalMaterial({ color: '#e9edf0', roughness: .32, metalness: .25, clearcoat: 1, clearcoatRoughness: .1 });
   const glass = new THREE.MeshStandardMaterial({ color: '#18202a', roughness: .05, metalness: .9, side: THREE.DoubleSide });
   const black = new THREE.MeshStandardMaterial({ color: '#0d0e10', roughness: .75, side: THREE.DoubleSide });
@@ -50,11 +53,11 @@ export function buildCar() {
   beacon.castShadow = true;
   const tire = new THREE.MeshStandardMaterial({ color: '#17181a', roughness: .9 }), rim = new THREE.MeshStandardMaterial({ color: '#b9bec5', roughness: .3, metalness: .8 });
   const tg = new THREE.CylinderGeometry(.31, .31, CAR.tireW, 28).rotateZ(PI / 2), rg = new THREE.CylinderGeometry(.2, .2, .02, 20).rotateZ(PI / 2), sg = box(.022, .36, .05);
-  const wheels = [[CAR.half, CAR.wb], [-CAR.half, CAR.wb], [CAR.half, 0], [-CAR.half, 0]].map(([x, z]) => {
-    const pivot = new THREE.Group(), spin = new THREE.Group(), s = Math.sign(x); pivot.position.set(x, .31, z); pivot.add(spin); out.add(pivot);
+  const hubs = [], wheels = [[CAR.half, CAR.wb], [-CAR.half, CAR.wb], [CAR.half, 0], [-CAR.half, 0]].map(([x, z]) => {
+    const pivot = new THREE.Group(), spin = new THREE.Group(), s = Math.sign(x); pivot.position.set(x, .31, z); pivot.add(spin); root.add(pivot); hubs.push(pivot);
     add(spin, tg, tire).castShadow = true; add(spin, rg, rim, s * .09);
     for (let k = 0; k < 3; k++) add(spin, sg, black, s * .097, 0, 0, k * PI / 3);
-    add(out, new THREE.CircleGeometry(.39, 24, 0, PI), black, s * .848, .31, z, 0, s * PI / 2);
+    add(out, new THREE.CircleGeometry(.39, 24, 0, PI), black, s * .848, .31, (z + CAR.rear) / FZ - REAR, 0, s * PI / 2);
     return { pivot, spin };
   });
   /* ---- khoang lái ---- */
@@ -79,12 +82,12 @@ export function buildCar() {
   add(wheel, new THREE.TorusGeometry(.18, .015, 12, 48), leather); add(wheel, new THREE.CylinderGeometry(.055, .06, .035, 20).rotateX(PI / 2), leather);
   for (const a of [0, PI, -PI / 2]) add(wheel, box(.13, .03, .014), leather, Math.cos(a) * .115, Math.sin(a) * .115, 0, 0, 0, a);
   add(wheel, box(.03, .034, .034), new THREE.MeshStandardMaterial({ color: '#e8b23a' }), 0, .18, 0);    // dấu vàng ở đỉnh vô lăng để biết đang lệch bao nhiêu
-  out.traverse(o => o.layers.set(1)); cab.traverse(o => o.layers.set(2));
+  for (const g of [out, ...hubs]) g.traverse(o => o.layers.set(1)); cab.traverse(o => o.layers.set(2));
 
   root.rotation.order = 'YXZ';
   let spun = 0;
   return {
-    root, eye: new THREE.Vector3(.36, 1.2, .98),
+    root, cab, eye: fit(.36, 1.2, .98),
     sync(c, dt) {
       const hr = height(c.x, c.y), hf = height(c.x + Math.cos(c.h) * CAR.wb, c.y + Math.sin(c.h) * CAR.wb), lit = c.blink;
       root.position.set(c.x, hr, -c.y); root.rotation.y = c.h + PI / 2; root.rotation.x = -Math.atan2(hf - hr, CAR.wb);

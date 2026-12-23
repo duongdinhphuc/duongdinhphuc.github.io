@@ -22,7 +22,7 @@ function roads(scene, tex) {
     const v = p.map(q => new THREE.Vector2(...q)); add(p, THREE.ShapeUtils.triangulateShape(v, []));
   }
   const g = geo(pos, idx, { uv: [pos.flatMap((_, i) => i % 3 ? [] : [pos[i] / 4, pos[i + 2] / 4]), 2] }); g.computeVertexNormals();
-  const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: .95 })); o.receiveShadow = true; scene.add(o);
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: .95 }), o = new THREE.Mesh(g, m); o.receiveShadow = true; scene.add(o); return m;
 }
 function kerbMesh(scene) {
   const pos = [], idx = [], col = [], red = [.55, .1, .07], white = [.8, .79, .74], grey = [.5, .5, .47]; let run = 0, last = null;
@@ -102,7 +102,7 @@ export function buildYard(scene, mobile) {
   const noise = (base, amp, n) => canvasTex(256, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() > .5 ? '255,255,255' : '0,0,0'},${Math.random() * amp})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } });
   const tile = (t, x, y) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); return t; };
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: tile(noise('#79a656', .13, 5000), 270, 270), roughness: 1 })); grass.position.set(60, -.04, -50); grass.receiveShadow = true; scene.add(grass);
-  roads(scene, tile(noise('#6d7075', .16, 9000), 1, 1)); kerbMesh(scene);
+  const road = roads(scene, tile(noise('#6d7075', .16, 9000), 1, 1)); kerbMesh(scene);
   const decal = (color, n) => new THREE.MeshStandardMaterial({ color, roughness: .8, polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
   const marks = new THREE.Mesh(flat([...LINE_POLYS, ...paint()], .008), decal('#f6f6f2', 2)); marks.receiveShadow = true; scene.add(marks);
   /* chữ trên mặt đường */
@@ -135,5 +135,5 @@ export function buildYard(scene, mobile) {
   const wall = new THREE.Mesh(new THREE.BoxGeometry(24, 5.4, 8), new THREE.MeshStandardMaterial({ color: '#efe6cf', roughness: 1 })); wall.position.y = 2.7;
   const top = new THREE.Mesh(new THREE.BoxGeometry(25.4, .35, 9.4), new THREE.MeshStandardMaterial({ color: '#a94f3a', roughness: .9 })); top.position.y = 5.55; house.add(wall, top);
   const win = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1.3, .06), new THREE.MeshStandardMaterial({ color: '#33506a', roughness: .15, metalness: .4 }), 14); for (let i = 0; i < 14; i++) win.setMatrixAt(i, M.makeTranslation(-9.9 + (i % 7) * 3.3, i < 7 ? 1.5 : 4, 4.02)); house.add(win);
-  return { setLamp };
+  return { setLamp, road };
 }

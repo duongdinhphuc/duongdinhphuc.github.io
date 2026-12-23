@@ -1,8 +1,10 @@
 /* Trang tập lái sa hình: bàn phím, vô lăng cảm ứng, công tắc trên xe, giọng đọc, vòng chạy chính, thi thử, tập từng bài, lái mẫu và phần xem lại. */
-import { CAR, WHEELS, newCar, roll, drive, wheelBoxes, steerText, steerKey, selfCenter, softGas, softBrake, clamp } from './car.js';
-import { EXERCISES, DANGER, TOTAL, byId, startPose, poseLocal, onKerb, height, lampLeft } from './course.js';
+import { CAR, CARS, CAR_ID, SPEC, RANGE, customCar, WHEELS, newCar, roll, drive, wheelBoxes, steerText, steerKey, selfCenter, softGas, softBrake, clamp } from './car.js';
+import { EXERCISES, DANGER, PARTS, TOTAL, byId, startPose, poseLocal, onKerb, height, lampLeft } from './course.js';
 import { createJudge } from './judge.js';
-import { SAMPLES, samplePath, createDriver } from './samples.js';
+import { SAMPLES, samplePath, partPose, createDriver } from './samples.js';
+import { remember, advice } from './coach.js';
+import { createSound } from './sound.js';
 import { drawReview, summary, clock } from './review.js';
 
 const $ = id => document.getElementById(id);
@@ -12,10 +14,11 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('drivin
 Site.init({ homeHref: '../', noMusic: true });      // không nhạc nền để nghe rõ tiếng báo lỗi
 
 /* ---------- âm báo ---------- */
-let ac = null;
+let ac = null; const engine = createSound();
+const openAudio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch (e) {} };
 function tone(list) {
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    openAudio();
     list.forEach(([f, at, len, type = 'sine']) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02); });
   } catch (e) {}
 }
@@ -55,21 +58,23 @@ $('load').remove();
 if (sc) run();
 
 function run() {
-  let car = newCar(startPose(byId('doc'))), judge = createJudge(), mode = 'free', id = null, driver = null, paused = true, guideOn = store.get('guide', true), step = 0, stops = [], tip = '', speed = 1;
+  let car = newCar(startPose(byId('doc'))), judge = createJudge(), mode = 'free', id = null, part = null, logged = true, driver = null, paused = true, guideOn = store.get('guide', true), step = 0, stops = [], tip = '', speed = 1;
   const held = new Set(), touch = { gas: false, brake: false }; let gas = 0, brake = 0, center = false, blink = 0, turned = false, keyT = 0, idle = 0;
   /* trợ giúp lái, đổi được trong danh sách bài */
-  const help = { center: true, map: true, dist: true, ...store.get('help', {}) };
+  const help = { center: true, map: true, dist: true, sound: true, ...store.get('help', {}) };
+  const sky = { night: false, rain: false, ...store.get('sky', {}) };
   const demo = () => !!driver, parkStep = () => { const e = judge.ex; return e && SAMPLES[e.id] ? e : null; };
 
   /* ---------- bắt đầu một lượt: mode là 'exam' (thi thử), 'one' (một bài) hoặc 'free' ---------- */
-  function start(m, which = null, show = false) {
-    mode = m; id = which; const list = m === 'exam' ? EXERCISES : m === 'one' ? [byId(id)] : [], first = list[0];
-    car = newCar({ ...(first ? startPose(first) : { x: 8, y: -1.75, h: 0 }), belt: !(first && first.kind === 'start') });
-    gas = brake = 0; center = false; held.clear(); step = 0; tip = ''; speed = 1; hush(); unlock(); awake(true); $('toast').classList.remove('on'); $('alarm').hidden = true;
-    judge = createJudge(list, onEvent, { exam: m === 'exam', lamp0: m === 'exam' ? Math.random() * 50 : 30 }); paused = false;
+  /* p là số thứ tự của đoạn khó cần tập riêng, null là tập cả bài */
+  function start(m, which = null, show = false, p = null) {
+    keepLog(); openAudio(); mode = m; id = which; part = p; const piece = p == null ? null : PARTS[which][p]; const list = m === 'exam' ? EXERCISES : m === 'one' ? [byId(id)] : [], first = list[0];
+    car = newCar({ ...(piece ? partPose(id, piece) : first ? startPose(first) : { x: 8, y: -1.75, h: 0 }), belt: !(first && first.kind === 'start'), wet: sky.rain });
+    gas = brake = 0; center = false; held.clear(); step = piece && typeof piece.at === 'number' ? piece.at + 1 : 0; tip = ''; speed = 1; hush(); unlock(); awake(true); $('toast').classList.remove('on'); $('alarm').hidden = true;
+    judge = createJudge(list, onEvent, { exam: m === 'exam', lamp0: m === 'exam' ? Math.random() * 50 : 30, part: piece }); paused = false; logged = show || m === 'free';
     stops = m === 'one' && SAMPLES[id] ? samplePath(id).filter(p => p.end) : [];
     driver = show ? createDriver(m === 'exam' ? null : id, car, judge, (_, k) => { step = k; }) : null;
-    stat((show ? 'xem-mau-' : 'tap-') + (m === 'exam' ? 'thi-thu' : id || 'tu-do'));
+    stat((show ? 'xem-mau-' : 'tap-') + (m === 'exam' ? 'thi-thu' : id || 'tu-do') + (piece ? '-doan-' + (p + 1) : ''));
     for (const k of ['menu', 'review']) $(k).hidden = true;
     for (const k of ['tools', 'hud', 'ctrl']) $(k).hidden = false;
     $('tFast').hidden = !show; $('tFast').setAttribute('aria-pressed', false); $('tGuide').hidden = m !== 'one' || show;
@@ -78,13 +83,19 @@ function run() {
     if (first && first.kind === 'start') { speak('Thắt dây an toàn, chuẩn bị xuất phát.', true); toast('Thắt dây an toàn, giữ phanh, chuyển sang số D', '', 3600); }
     else toast('Giữ phanh, chuyển sang số D rồi nhả phanh', '', 3200);
   }
-  const again = () => { if (!paused || rst) start(mode, id, demo()); };
+  const again = () => { if (!paused || rst) start(mode, id, demo(), part); };
+  /* ghi lỗi của lượt vừa lái vào máy để gợi ý bài nên tập; lượt bỏ dở mà có lỗi cũng tính */
+  const getLog = () => { const l = store.get('log', []); return Array.isArray(l) ? l.filter(r => r && Array.isArray(r.f)) : []; };
+  function keepLog() { if (logged) return; logged = true; store.set('log', remember(getLog(), judge.st, part)); }
   function menu() {
+    keepLog();
     paused = true; driver = null; rst = null; hush(); awake(false); $('alarm').hidden = true; $('menu').hidden = false; $('review').hidden = true; for (const k of ['tools', 'hud', 'ctrl', 'step', 'dist']) $(k).hidden = true; distShown = '';
     const rec = store.get('rec', {}), ex = store.get('exam', { n: 0, pass: 0, best: 0 });
     $('examNote').textContent = ex.n ? `Đã thi ${ex.n} lượt, đạt ${ex.pass}.${ex.best ? ` Điểm cao nhất ${ex.best}.` : ''}` : '18 phút, 100 điểm, từ 80 điểm là đạt. Có tình huống nguy hiểm bất ngờ.';
     $('voiceNote').hidden = !!vi || !synth;
-    $('list').innerHTML = [...EXERCISES, DANGER].map(e => { const r = rec[e.id]; return `<div class="ex"><div><h2>${e.no ? `<i>${e.no}</i>` : '<i>!</i>'}${e.name}</h2><span>${r ? `Đã tập ${r.n} lượt · ` + (r.best == null ? 'chưa lượt nào đạt' : r.best ? 'tốt nhất: mất ' + r.best + ' điểm' : 'tốt nhất: không lỗi') : e.short}</span></div><button class="btn" type="button" data-demo="${e.id}" aria-label="Xem mẫu ${e.name}">Mẫu</button><button class="btn pri" type="button" data-go="${e.id}" aria-label="Tập ${e.name}">Tập</button></div>`; }).join('');
+    $('list').innerHTML = [...EXERCISES, DANGER].map(e => { const r = rec[e.id]; return `<div class="ex"><div><h2>${e.no ? `<i>${e.no}</i>` : '<i>!</i>'}${e.name}</h2><span>${r ? `Đã tập ${r.n} lượt · ` + (r.best == null ? 'chưa lượt nào đạt' : r.best ? 'tốt nhất: mất ' + r.best + ' điểm' : 'tốt nhất: không lỗi') : e.short}</span></div><button class="btn" type="button" data-demo="${e.id}" aria-label="Xem mẫu ${e.name}">Mẫu</button><button class="btn pri" type="button" data-go="${e.id}" aria-label="Tập ${e.name}">Tập</button>${PARTS[e.id] ? `<div class="parts"><span>Tập riêng:</span>${PARTS[e.id].map((p, i) => `<button type="button" data-go="${e.id}" data-part="${i}">${p.name}</button>`).join('')}</div>` : ''}</div>`; }).join('');
+    const weak = advice(getLog()), low = t => t[0].toLowerCase() + t.slice(1); $('coach').hidden = !weak.length;
+    $('weak').innerHTML = weak.map(w => { const e = byId(w.e), p = w.part == null ? null : PARTS[w.e][w.part]; return `<div class="ex"><div><h2>${e.name}${p ? ': ' + low(p.name) : ''}</h2><span>${w.runs} lượt gần đây${w.outs ? `, ${w.outs} lượt bị loại` : ''}. Hay gặp nhất: ${low(w.text)}${w.times > 1 ? ` (${w.times} lần)` : ''}.</span></div><button class="btn pri" type="button" data-go="${w.e}" ${p ? `data-part="${w.part}"` : ''} aria-label="Tập ${e.name}">Tập</button></div>`; }).join('');
   }
   function onEvent(type, d) {
     if (type === 'alarm') { $('alarm').hidden = false; $('alarmT').textContent = 'Phanh dừng xe, bật đèn khẩn cấp' + (mobile ? '' : ' (H)'); alarm(); buzzHand([200, 100, 200]); speak('Nguy hiểm!', true); return; }
@@ -104,11 +115,11 @@ function run() {
   /* ---------- kết quả ---------- */
   let rst = null, sel = null;
   function finish(st) {
-    paused = true; rst = st; awake(false); $('alarm').hidden = true; if (!st.failed) ding(); const exam = mode === 'exam', score = Math.max(0, 100 - st.lost);
+    paused = true; rst = st; keepLog(); awake(false); $('alarm').hidden = true; if (!st.failed) ding(); const exam = mode === 'exam', score = Math.max(0, 100 - st.lost);
     stat((st.failed ? 'hong-' : 'xong-') + (exam ? 'thi-thu' : id));
     if (exam) { const r = store.get('exam', { n: 0, pass: 0, best: 0 }); r.n++; if (!st.failed) { r.pass++; r.best = Math.max(r.best, score); } store.set('exam', r); speak(st.failed ? `Không đạt. ${st.failed}.` : `Đạt. ${score} điểm.`, true); }
-    else { const rec = store.get('rec', {}), r = rec[id] || { n: 0, best: null }; r.n++; if (!st.failed) r.best = r.best == null ? st.lost : Math.min(r.best, st.lost); rec[id] = r; store.set('rec', rec); }
-    $('rTitle').textContent = exam ? (st.failed ? 'Chưa đạt' : `Đạt: ${score} điểm`) : `${byId(id).name}: ` + (st.failed ? 'chưa đạt' : st.lost ? `mất ${st.lost} điểm` : 'không lỗi'); $('rTitle').className = st.failed || (!exam && st.lost) ? 'badt' : 'okt';
+    else if (part == null) { const rec = store.get('rec', {}), r = rec[id] || { n: 0, best: null }; r.n++; if (!st.failed) r.best = r.best == null ? st.lost : Math.min(r.best, st.lost); rec[id] = r; store.set('rec', rec); }
+    $('rTitle').textContent = exam ? (st.failed ? 'Chưa đạt' : `Đạt: ${score} điểm`) : `${byId(id).name}${part == null ? '' : ', ' + PARTS[id][part].name.toLowerCase()}: ` + (st.failed ? 'chưa đạt' : st.lost ? `mất ${st.lost} điểm` : 'không lỗi'); $('rTitle').className = st.failed || (!exam && st.lost) ? 'badt' : 'okt';
     $('rEx').hidden = !exam;
     if (exam) $('rEx').innerHTML = '<button type="button" data-i="-1">Cả sân</button>' + EXERCISES.map((e, i) => { const m = st.marks[i], lost = st.faults.filter(f => f.i === i).reduce((s, f) => s + f.points, 0), out = st.failAt === i; return `<button type="button" data-i="${i}" ${m ? '' : 'disabled'} class="${out || lost ? 'no' : m ? 'yes' : ''}">${e.no}. ${e.name}<b>${out ? 'loại' : !m ? '–' : lost ? '−' + lost : '✓'}</b></button>`; }).join('');
     $('review').hidden = false; for (const k of ['tools', 'ctrl', 'step', 'hud']) $(k).hidden = true;
@@ -207,7 +218,8 @@ function run() {
     const act = { Digit1: () => gear('P'), Digit2: () => gear('R'), Digit3: () => gear('N'), Digit4: () => gear('D'), KeyT: () => { if (!driver) center = true; }, KeyC: nextView, KeyG: toggleGuide, KeyB: back, KeyQ: () => sw('L'), KeyE: () => sw('R'), KeyH: () => sw('haz'), KeyF: () => sw('belt'), KeyM: () => setHelp('map', !help.map), Enter: again, Escape: menu }[e.code];
     if (act) { e.preventDefault(); act(); }
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); held.clear(); touch.gas = touch.brake = false; document.querySelectorAll('.pedal').forEach(b => b.classList.remove('on')); } else if (!paused) awake(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { engine.update(ac, { on: false, v: 0 }); hush(); held.clear(); touch.gas = touch.brake = false; document.querySelectorAll('.pedal').forEach(b => b.classList.remove('on')); } else if (!paused) awake(true); });
+  addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') openAudio(); }, true);     // iPhone tắt tiếng khi có cuộc gọi hoặc chuyển ứng dụng: chạm lại là có tiếng
   addEventListener('gesturestart', e => e.preventDefault());                     // iPhone: hai ngón cùng lúc trên vô lăng và chân ga không được phóng to trang
   addEventListener('keyup', e => held.delete(e.code));
   addEventListener('blur', () => { held.clear(); touch.gas = touch.brake = false; });
@@ -222,8 +234,25 @@ function run() {
   cv.addEventListener('wheel', e => { e.preventDefault(); sc.zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
 
   tap($('tBack'), back); tap($('tView'), nextView); $('tGuide').onclick = toggleGuide; $('tReset').onclick = again; $('tMenu').onclick = menu;
-  $('rMenu').onclick = menu; $('rAgain').onclick = () => start(mode, id); $('free').onclick = () => start('free'); $('exam').onclick = () => start('exam'); $('examDemo').onclick = () => start('exam', null, true);
-  $('list').onclick = e => { const b = e.target.closest('button'); if (b) start('one', b.dataset.go || b.dataset.demo, !!b.dataset.demo); };
+  $('rMenu').onclick = menu; $('rAgain').onclick = () => start(mode, id, false, part); $('free').onclick = () => start('free'); $('exam').onclick = () => start('exam'); $('examDemo').onclick = () => start('exam', null, true);
+  $('list').onclick = $('weak').onclick = e => { const b = e.target.closest('button'); if (b) start('one', b.dataset.go || b.dataset.demo, !!b.dataset.demo, b.dataset.part ? +b.dataset.part : null); };
+
+  /* ---------- xe tập và trời ---------- */
+  const vn = (x, n = 3) => String(+x.toFixed(n)).replace('.', ','), num = k => parseFloat($('c-' + k).value.replace(',', '.'));
+  $('car').innerHTML = Object.entries(CARS).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join('') + '<option value="custom">Xe khác, tự nhập số đo</option>'; $('car').value = CAR_ID;
+  $('carNote').textContent = `Đang tập với ${SPEC.name}: dài ${vn(SPEC.a)} m, rộng ${vn(SPEC.b)} m, bán kính quay vòng ${vn(SPEC.turnR)} m${SPEC.guess ? ' (ước chừng, chưa tìm được số công bố)' : ''}.`;
+  const useCar = k => { store.set('car', k); stat('xe-' + k); location.reload(); };
+  const own = { ...SPEC, ...customCar(store.get('custom', null)) }; for (const k in RANGE) { $('c-' + k).value = vn(own[k]); $('c-' + k).placeholder = RANGE[k].map(v => vn(v)).join(' – '); }
+  $('own').hidden = CAR_ID !== 'custom';
+  $('car').onchange = () => { const k = $('car').value; $('own').hidden = k !== 'custom'; if (k !== 'custom') useCar(k); };
+  $('own').onsubmit = e => {
+    e.preventDefault(); const o = Object.fromEntries(Object.keys(RANGE).map(k => [k, num(k)])), bad = Object.keys(RANGE).find(k => !(o[k] >= RANGE[k][0] && o[k] <= RANGE[k][1]));
+    if (customCar(o)) { store.set('custom', o); return useCar('custom'); }
+    $('ownErr').hidden = false; $('ownErr').textContent = bad ? `${$('c-' + bad).dataset.n} phải từ ${vn(RANGE[bad][0])} đến ${vn(RANGE[bad][1])} m.` : 'Chiều dài và chiều dài cơ sở chưa khớp nhau. Bạn xem lại hai số này.'; $('c-' + (bad || 'wb')).focus();
+  };
+  const setSky = () => { sc.sky(sky); document.body.classList.toggle('rain', sky.rain); document.body.classList.toggle('night', sky.night); $('s-night').checked = sky.night; $('s-rain').checked = sky.rain; };
+  for (const k of ['night', 'rain']) $('s-' + k).onchange = e => { sky[k] = e.target.checked; store.set('sky', sky); stat('troi-' + (k === 'night' ? 'toi' : 'mua') + (sky[k] ? '' : '-tat')); setSky(); };
+  setSky();
   $('howL').innerHTML = (mobile ? ['Kéo xoay vô lăng bằng ngón cái, xoay nhanh thì ăn nhiều hơn. Xe đang tiến mà buông tay thì vô lăng tự trả dần; lúc lùi hoặc đứng yên thì giữ nguyên góc. Bấm dòng chữ dưới vô lăng để trả thẳng lái.', 'Giữ nút Phanh rồi bấm P, R, N, D để đổi số. Nhả phanh là xe tự bò.', 'Hàng nút trên vô lăng: xi nhan trái, đèn khẩn cấp, xi nhan phải, dây an toàn.', 'Kéo trên màn hình để nhìn quanh, 👀 để ngoái ra sau, 🎥 để đổi góc nhìn.']
     : ['<kbd>←</kbd> <kbd>→</kbd> đánh lái: nhấp để nhích, giữ để quay nhanh. Xe đang tiến mà buông phím thì vô lăng tự trả dần; lúc lùi hoặc đứng yên thì giữ nguyên góc. <kbd>T</kbd> trả thẳng lái.', '<kbd>↑</kbd> ga, <kbd>↓</kbd> hoặc <kbd>Space</kbd> phanh. Nhả phanh là xe tự bò.', 'Giữ phanh rồi bấm <kbd>1</kbd> P, <kbd>2</kbd> R, <kbd>3</kbd> N, <kbd>4</kbd> D.', '<kbd>Q</kbd> xi nhan trái, <kbd>E</kbd> xi nhan phải, <kbd>H</kbd> đèn khẩn cấp, <kbd>F</kbd> dây an toàn, <kbd>M</kbd> khung nhìn từ trên. Xi nhan tự tắt khi trả lái sau khi rẽ.', 'Kéo chuột để nhìn quanh, <kbd>B</kbd> ngoái ra sau, <kbd>C</kbd> đổi góc nhìn, <kbd>G</kbd> đường gợi ý, <kbd>Enter</kbd> làm lại.']).map(t => `<li>${t}</li>`).join('');
   addEventListener('resize', () => { sc.resize(); paint(); });
@@ -243,7 +272,7 @@ function run() {
     if (car.v) {
       const p = { x: car.x, y: car.y, h: car.h }; roll(car, car.v * dt);
       const hit = wheelBoxes(car).findIndex(onKerb);
-      if (hit >= 0) { Object.assign(car, p); car.v = 0; judge.bump(car, hit); }
+      if (hit >= 0) { Object.assign(car, p); car.v = 0; engine.hit(); judge.bump(car, hit); }
     }
     judge.update(car, dt);
   }
@@ -255,7 +284,7 @@ function run() {
     }
     acc = Math.min(acc + dt, .1); while (acc >= H && !paused) { acc -= H; sim(H); }
     const g = parkStep() && guideOn && stops[step];
-    if (g && step < stops.length - 1 && Math.hypot(car.x - g.x, car.y - g.y) < .45 && Math.abs(Math.sin(car.h - g.h)) < .16 && Math.abs(car.v) < .1) step++;
+    if (g && step < stops.length - 1 && !(g.park && !judge.st.parked) && Math.hypot(car.x - g.x, car.y - g.y) < .45 && Math.abs(Math.sin(car.h - g.h)) < .16 && Math.abs(car.v) < .1) step++;
   }
   let shown = '', lit = false, distShown = '';
   function ui(dt) {
@@ -274,7 +303,7 @@ function run() {
     document.querySelectorAll('#sig button').forEach(b => { const k = b.dataset.s, act = k === 'belt' ? car.belt : k === 'haz' ? car.haz : car.sig === k; b.setAttribute('aria-pressed', act); b.classList.toggle('lit', lit && (k === 'haz' ? car.haz : k !== 'belt' && (car.haz || car.sig === k))); });
     $('sig').classList.toggle('nobelt', !car.belt);
   }
-  function frame(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; advance(dt); if ($('review').hidden) { ui(dt); sc.render(car, dt, judge.lamp(), judge.lamp(true)); } requestAnimationFrame(frame); }
+  function frame(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; if (!sc.busy) advance(dt); engine.update(ac, { on: help.sound && !paused && !document.hidden, v: car.v, gas: driver ? Math.min(1, Math.abs(car.v) / 12) : gas, gear: car.gear, line: judge.touching().some(Boolean), rain: sky.rain, wet: sky.rain }); if ($('review').hidden) { ui(dt); sc.render(car, dt, judge.lamp(), judge.lamp(true)); } requestAnimationFrame(frame); }
   menu(); sc.setView('chase'); document.body.classList.remove('seat'); sc.look.orbit = 2.5; sc.look.dist = 9;
   requestAnimationFrame(frame);
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__dt = { sc, start, menu, get car() { return car; }, get judge() { return judge; }, step(t) { for (let i = 0; i < t * 60; i++) advance(1 / 60); ui(1 / 60); sc.render(car, 1 / 60, judge.lamp(), judge.lamp(true)); }, sw, pick, touch, WHEELS };

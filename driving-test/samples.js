@@ -1,31 +1,67 @@
 /* Bài lái mẫu. Hai bài ghép xe: các chặng [vô lăng −1…1 (dương là trái), quãng đường mét (âm là lùi), lời nhắc].
-   Các quãng này tìm bằng máy cho đúng cỡ xe và sân của trang, không phải điểm căn cho xe ngoài đời. */
-import { CAR, R_MIN, MAX_ANGLE, newCar, roll, clamp } from './car.js';
-import { byId, startPose, toWorld, round, SQ, VUONG } from './course.js';
+   Quãng của từng chặng do trang tự tính cho đúng cỡ xe đang chọn và sân ở đây, không phải điểm căn cho xe ngoài đời. */
+import { CAR, R_MIN, MAX_ANGLE, newCar, roll, clamp, wheelPatches, bodyCorners, polyHit } from './car.js';
+import { byId, startPose, toWorld, poseLocal, round, SQ, VUONG, NGANG } from './course.js';
 
-const Q = Math.PI / 2 * R_MIN;     // quãng để xe quay đúng 90° khi hết lái
-export const SAMPLES = {
-  doc: [
-    [0, 12.4, 'Đi thẳng, chậm, cách lề phải chưa tới một mét. Dừng khi bánh sau vừa qua mép gần của chuồng.'],
-    [1, 2.58, 'Đánh hết lái trái, bò lên cho đầu xe chéo khỏi chuồng rồi dừng.'],
-    [-1, -(Q - 2.58), 'Về số R, đánh hết lái phải, lùi. Nhìn gương phải canh bánh sau với góc chuồng.'],
-    [0, -3.45, 'Xe đã song song với chuồng: trả thẳng lái, lùi thẳng tới khi cả xe nằm trong chuồng.', true],
-    [0, 3.45, 'Về số D, đi thẳng ra tới khi bánh sau gần hết chuồng.'],
+const Q = Math.PI / 2 * R_MIN, mid = (CAR.front - CAR.rear) / 2;     // Q: quãng để xe quay đúng 90° khi hết lái
+/* lái thử theo các chặng rồi tính khe hở nhỏ nhất (gần đúng) từ lốp tới vạch; đỗ mà thân xe chưa lọt chuồng thì trả về −1 */
+function slack(id, segs) {
+  const ex = byId(id), c = newCar(startPose(ex)), free = [.3, .24, .18, .12, .07, .03, 0]; let k = 0;
+  for (const [s, d, , park] of segs) {
+    c.steer = s * CAR.lock; const n = Math.max(1, Math.ceil(Math.abs(d) / .2));
+    for (let i = 0; i < n; i++) { roll(c, d / n); while (k < free.length && wheelPatches(c, free[k]).some(p => ex.lines.some(l => polyHit(p, l)))) k++; if (k === free.length) return -1; }
+    const b = ex.bay; if (park && !bodyCorners(poseLocal(ex.P, c)).every(([x, y]) => x > b.x0 + .02 && x < b.x1 - .02 && y > b.y0 + .02 && y < b.y1 - .02)) return -1;
+  }
+  return free[k];
+}
+/* thử nhiều góc, lấy góc cho khe hở lớn nhất; bằng nhau thì lấy góc gần từ lúc đầu */
+function best(id, make, from, to) {
+  let top = null, gap = -2;
+  for (let i = 0; i <= 24; i++) { const s = make(from + (to - from) * i / 24); if (!s) continue; const g = slack(id, s); if (g > gap) { gap = g; top = s; } }
+  return top;
+}
+/* ghép dọc: tiến tới, hết lái trái một góc t, lùi hết lái phải cho đủ 90°, lùi thẳng vào chuồng */
+function planDoc(t) {
+  const { start: S, bay: b } = byId('doc'), R = R_MIN, x = (b.x0 + b.x1) / 2, turn = 2 * R * Math.sin(t) - R;    // xe dịch theo trục x trong lúc quay
+  const go = x - S.x - turn, y0 = S.y + R * (1 - Math.cos(t)) - R * Math.cos(t), y1 = (b.y0 + b.y1) / 2 - mid, back = y0 - y1;
+  if (go < 1 || back < .3) return null;
+  return [
+    [0, go, 'Đi thẳng, chậm, cách lề phải chưa tới một mét. Dừng khi bánh sau vừa qua mép gần của chuồng.'],
+    [1, t * R, 'Đánh hết lái trái, bò lên cho đầu xe chéo khỏi chuồng rồi dừng.'],
+    [-1, t * R - Q, 'Về số R, đánh hết lái phải, lùi. Nhìn gương phải canh bánh sau với góc chuồng.'],
+    [0, -back, 'Xe đã song song với chuồng: trả thẳng lái, lùi thẳng tới khi cả xe nằm trong chuồng.', true],
+    [0, back, 'Về số D, đi thẳng ra tới khi bánh sau gần hết chuồng.'],
     [1, Q, 'Đánh hết lái trái để quay ra cửa.'],
     [0, 9.6, 'Trả thẳng lái, đi ra khỏi khu ghép xe.'],
-  ],
-  ngang: [
-    [0, 25.83, 'Đi thẳng, chậm, cách lề phải chưa tới một mét. Vượt qua chỗ đỗ rồi dừng.'],
-    [-1, -2.16, 'Về số R, đánh hết lái phải, lùi cho đuôi xe chéo vào chỗ đỗ.'],
-    [0, -2.57, 'Trả thẳng lái, lùi chéo vào. Nhìn gương phải canh góc chuồng.'],
-    [1, -2.16, 'Đánh hết lái trái, lùi tới khi xe song song với lề.'],
-    [0, .19, 'Trả thẳng lái, nhích lên cho cả xe nằm gọn trong vạch rồi dừng.', true],
-    [1, 3.22, 'Về số D, đánh hết lái trái để ra.'],
-    [0, 1.2, 'Trả thẳng lái, tiến chéo ra làn.'],
-    [-1, 3.22, 'Đánh hết lái phải cho xe thẳng lại theo làn.'],
-    [0, 16, 'Trả thẳng lái, đi tiếp ra khỏi khu ghép xe.'],
-  ],
+  ];
+}
+/* ghép ngang: vượt qua chỗ đỗ, lùi hết lái phải một góc t, lùi chéo, hết lái trái cho song song với lề, rồi nhích lên */
+function planNgang(t) {
+  const { start: S, bay: b } = byId('ngang'), R = R_MIN, fix = .19, drop = S.y - (b.y0 + b.y1) / 2, d = (drop - 2 * R * (1 - Math.cos(t))) / Math.sin(t);
+  if (d < 0) return null;
+  const x = (b.x0 + b.x1) / 2 - mid - fix, go = x - S.x + 2 * R * Math.sin(t) + d * Math.cos(t);
+  return [
+    [0, go, 'Đi thẳng, chậm, cách lề phải chưa tới một mét. Vượt qua chỗ đỗ rồi dừng.'],
+    [-1, -t * R, 'Về số R, đánh hết lái phải, lùi cho đuôi xe chéo vào chỗ đỗ.'],
+    [0, -d, 'Trả thẳng lái, lùi chéo vào. Nhìn gương phải canh góc chuồng.'],
+    [1, -t * R, 'Đánh hết lái trái, lùi tới khi xe song song với lề.'],
+    [0, fix, 'Trả thẳng lái, nhích lên cho cả xe nằm gọn trong vạch rồi dừng.', true],
+  ];
+}
+/* ra khỏi chỗ đỗ: lùi thẳng về phía sau lấy khoảng trống, hết lái trái một góc u, tiến chéo, hết lái phải cho thẳng lại giữa làn */
+const outNgang = (enter, rise) => u => {
+  const { start: S, bay: b } = byId('ngang'), R = R_MIN, out = (S.y - (b.y0 + b.y1) / 2 + rise - 2 * R * (1 - Math.cos(u))) / Math.sin(u);
+  const room = (b.x1 - b.x0 - CAR.a) / 2 - .35, x = (b.x0 + b.x1) / 2 - mid - room + 2 * R * Math.sin(u) + out * Math.cos(u), end = 24 + NGANG.L + CAR.rear + .4 - x;
+  if (out < 0 || end < 1) return null;
+  return [...enter,
+    [0, -room, 'Về số R, lùi thẳng cho đuôi gần vạch sau để đầu xe có khoảng trống mà ra.'],
+    [1, u * R, 'Về số D, đánh hết lái trái để ra.'],
+    [0, out, 'Trả thẳng lái, tiến chéo ra làn.'],
+    [-1, u * R, 'Đánh hết lái phải cho xe thẳng lại theo làn.'],
+    [0, end, 'Trả thẳng lái, đi tiếp ra khỏi khu ghép xe.'],
+  ];
 };
+export const SAMPLES = { doc: best('doc', planDoc, .45, 1.1), ngang: best('ngang', outNgang(best('ngang', planNgang, .4, .85), .3), .6, 1.1) };
 /* toàn bộ vị trí xe dọc đường mẫu của bài ghép xe, cách nhau khoảng 0,1 m */
 export function samplePath(id) {
   const c = newCar(startPose(byId(id))), out = [];
@@ -34,6 +70,11 @@ export function samplePath(id) {
     for (let i = 0; i <= n; i++) { if (i) roll(c, d / n); out.push({ x: c.x, y: c.y, h: c.h, steer: c.steer, back: d < 0, seg: k, end: i === n, park: !!park && i === n }); }
   });
   return out;
+}
+/* chỗ bắt đầu khi tập riêng một đoạn */
+export function partPose(id, part) {
+  if (typeof part.at !== 'number') return startPose({ P: byId(id).P, start: part.at });
+  const { x, y, h } = samplePath(id).find(p => p.seg === part.at && p.end); return { x, y, h };
 }
 
 /* ---------- đường mẫu nối cả vòng thi: vị trí giữa cầu sau ---------- */

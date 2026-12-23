@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { createGovernor } from '../universe/quality.js';
 import { CAR, clamp, wheelCenters } from './car.js';
-import { buildCar } from './carshape.js';
+import { buildCar, fit } from './carshape.js';
+import { createSky, RAIN_LAYER } from './sky.js';
 import { EXERCISES, DANGER, height } from './course.js';
 import { SAMPLES, PATHS, samplePath, pathOf } from './samples.js';
 import { buildYard, canvasTex, flat, ribbon } from './yard.js';
@@ -43,13 +44,14 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
   const gov = createGovernor({ min: .7, max: Math.min(devicePixelRatio || 1, mobile ? 1.75 : 2), onLow }); let ratio = gov.feed(16); renderer.setPixelRatio(ratio);
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#dbe8ee', 90, 420);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;void main(){float y=clamp(normalize(d).y,0.,1.);gl_FragColor=vec4(mix(vec3(.72,.82,.87),vec3(.16,.38,.68),pow(y,.55)),1.);}' })); sky.renderOrder = -1; scene.add(sky);
-  scene.add(new THREE.HemisphereLight('#dcebff', '#8a9468', 1.5));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { low: { value: new THREE.Vector3(.72, .82, .87) }, top: { value: new THREE.Vector3(.16, .38, .68) } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;uniform vec3 low;uniform vec3 top;void main(){float y=clamp(normalize(d).y,0.,1.);gl_FragColor=vec4(mix(low,top,pow(y,.55)),1.);}' })); sky.renderOrder = -1; scene.add(sky);
+  const hemi = new THREE.HemisphereLight('#dcebff', '#8a9468', 1.5); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff3dd', 2.4), S = 26; sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 5, far: 120 }); sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
   const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(sky.clone()); const eg = new THREE.Mesh(new THREE.CircleGeometry(400, 24).rotateX(-PI / 2).translate(0, -2, 0), new THREE.MeshBasicMaterial({ color: '#7d8276' })); es.add(eg); scene.environment = pm.fromScene(es, 0, .1, 1000).texture; scene.environmentIntensity = .5;
   const yard = buildYard(scene, mobile);
   const guides = {}, makeGuide = id => { if (!guides[id]) scene.add(guides[id] = id === 'all' ? roadGuide(Object.values(PATHS)) : buildGuide([...EXERCISES, DANGER].find(e => e.id === id))); };
   const car = buildCar(); scene.add(car.root);
+  const air = createSky({ scene, sky, hemi, sun, car, road: yard.road, mobile });
 
   const cam = new THREE.PerspectiveCamera(62, 1, .05, 900);
   /* ba gương: vẽ cảnh nhìn ra sau vào ảnh rồi lật ngang */
@@ -58,7 +60,7 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
     const rt = new THREE.WebGLRenderTarget(mobile ? 256 : 384, mobile ? 192 : 288, { samples: mobile ? 2 : 4, type: THREE.HalfFloatType }), c = new THREE.PerspectiveCamera(fov, 4 / 3, .05, 900); c.layers.enable(1);
     rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.repeat.x = -1; rt.texture.offset.x = 1;
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false })); hud.add(quad);
-    return { k, rt, c, quad, el: mirrorEls[k], p: new THREE.Vector3(x, y, z), d: new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)) };
+    return { k, rt, c, quad, el: mirrorEls[k], p: fit(x, y, z), d: new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)) };
   });
   /* khung nhìn từ trên xuống: đầu xe luôn hướng lên. Máy quay đặt ngay trên nóc xe nên tán cây không che */
   { const rt = new THREE.WebGLRenderTarget(mobile ? 256 : 384, mobile ? 256 : 384, { samples: mobile ? 2 : 4, type: THREE.HalfFloatType }), c = new THREE.OrthographicCamera(-4.6, 4.6, 4.6, -4.6, .05, 12); c.layers.enable(1);
@@ -74,14 +76,24 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
       m.quad.scale.set(r.width, r.height, 1); m.quad.position.set(r.left + r.width / 2, H - r.top - r.height / 2, 0); if (!m.top) { m.c.aspect = r.width / r.height; m.c.updateProjectionMatrix(); }
     }
   }
+  /* đổi trời thì máy phải dịch lại cách vẽ mọi vật liệu: dịch ngầm, trong lúc đó giữ nguyên hình cũ để trang không đứng */
+  let busy = 0;
+  async function setSky(o) {
+    air.set(o); const me = ++turnNo; busy = me; cam.layers.enableAll();
+    const jobs = [null, mirrors[0].rt].map(rt => { renderer.setRenderTarget(rt); return renderer.compileAsync(scene, cam); }); renderer.setRenderTarget(null);
+    try { await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+    if (busy === me) { busy = 0; tick = 0; }
+  }
+  let turnNo = 0;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(0, 0, -1);
   function render(c, dt, lampA, lampB) {
+    if (busy) return;
     yard.setLamp(lampA, lampB);
-    car.sync(c, dt); car.root.updateMatrixWorld();
+    car.sync(c, dt); air.frame(c, dt); car.root.updateMatrixWorld();
     const M = car.root.matrixWorld;
     sun.target.position.copy(car.root.position); sun.position.copy(car.root.position).add(a.set(18, 38, 16));
     look.yaw += (look.toYaw - look.yaw) * Math.min(1, dt * 9);
-    cam.layers.set(0); cam.up.copy(Y);
+    cam.layers.set(0); cam.layers.enable(RAIN_LAYER); cam.up.copy(Y);
     if (view === 'seat') {
       cam.layers.enable(2); cam.fov = W < H ? 74 : 60;
       a.copy(car.eye); a.x += clamp(look.yaw, -1.2, 1.2) * .08; cam.position.copy(a).applyMatrix4(M);
@@ -114,7 +126,7 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
   }
   resize();
   return {
-    render, resize, look, renderer,
+    render, resize, look, renderer, sky: setSky, get busy() { return !!busy; },
     get view() { return view; }, setView(v) { view = v; tick = 0; look.toYaw = look.yaw = 0; look.pitch = 0; look.orbit = 0; resize(); },
     drag(dx, dy) { if (view === 'seat') { look.toYaw = clamp(look.toYaw + dx * .005, -2.75, 2.75); look.yaw = look.toYaw; look.pitch = clamp(look.pitch + dy * .004, -.75, .5); } else if (view === 'chase') { look.orbit -= dx * .006; look.tilt = clamp(look.tilt + dy * .004, .08, 1.4); } },
     zoom(k) { look.dist = clamp(look.dist * k, 4, 22); look.top = clamp(look.top * k, 9, 70); },

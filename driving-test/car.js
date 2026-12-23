@@ -2,15 +2,40 @@
    Gốc của xe là giữa cầu sau: ở tốc độ thấp bánh không trượt nên cầu sau luôn đi đúng theo hướng xe. */
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
-export const CAR = {
-  a: 4.43, b: 1.73,                    // dài, rộng toàn bộ (cỡ một chiếc sedan hạng B thông thường)
-  wb: 2.55,                            // chiều dài cơ sở
-  rear: .98, front: 3.45,              // từ cầu sau tới cản sau, tới cản trước
-  half: .77,                           // nửa khoảng cách hai bánh trên một cầu
-  tireW: .185, tireL: .2,              // vệt lốp chạm đất
-  turnR: 5.1,                          // bán kính quay vòng nhỏ nhất, đo ở bánh trước phía ngoài
-  lock: 540,                           // đánh hết lái: 1 vòng rưỡi mỗi bên
+/* Các xe chọn được: dài, rộng, chiều dài cơ sở, bán kính quay vòng nhỏ nhất (mét), theo bảng thông số đăng ở Việt Nam.
+   guess: không tìm được bán kính quay vòng công bố, số ở đây là ước chừng. */
+export const CARS = {
+  vios: { name: 'Toyota Vios', a: 4.425, b: 1.73, wb: 2.55, turnR: 5.1 },
+  accent: { name: 'Hyundai Accent đời 2018–2023', a: 4.44, b: 1.729, wb: 2.6, turnR: 5.2 },
+  accent6: { name: 'Hyundai Accent đời mới (từ giữa 2024)', a: 4.535, b: 1.765, wb: 2.67, turnR: 5.2, guess: true },
+  city: { name: 'Honda City', a: 4.58, b: 1.748, wb: 2.6, turnR: 5 },
+  morning: { name: 'Kia Morning', a: 3.595, b: 1.595, wb: 2.385, turnR: 4.9 },
+  vf5: { name: 'VinFast VF 5', a: 3.967, b: 1.723, wb: 2.514, turnR: 5.1, guess: true },
 };
+/* giới hạn khi tự nhập số đo: ngoài khoảng này thì sân ở đây không còn hợp với xe */
+export const RANGE = { a: [3.4, 4.8], b: [1.45, 1.85], wb: [2.2, 2.8], turnR: [4.5, 5.4] };
+/* xe tự nhập: thiếu số hoặc số ngoài khoảng thì trả về null */
+export function customCar(o) {
+  if (!o) return null; const c = { name: 'Xe tự nhập' };
+  for (const k in RANGE) { const v = +o[k]; if (!(v >= RANGE[k][0] && v <= RANGE[k][1])) return null; c[k] = v; }
+  return c.a - c.wb >= 1 && c.a - c.wb <= 2.3 ? c : null;
+}
+/* số đo đầy đủ. Phần nhô trước, nhô sau và khoảng cách hai bánh ít hãng công bố nên chia theo tỉ lệ thường gặp của xe con */
+export function makeCar({ a, b, wb, turnR }) {
+  const rear = (a - wb) * .52, tireW = b < 1.65 ? .165 : .185;
+  return {
+    a, b, wb, turnR, tireW,
+    rear, front: a - rear,             // từ cầu sau tới cản sau, tới cản trước
+    half: (b - .19) / 2,               // nửa khoảng cách hai bánh trên một cầu
+    tireL: .2,                         // vệt lốp chạm đất
+    lock: 540,                         // đánh hết lái: 1 vòng rưỡi mỗi bên
+  };
+}
+const saved = k => { try { return JSON.parse(globalThis.localStorage.getItem('driving-test.' + k)); } catch (e) { return null; } };
+/* xe đang chọn, đọc một lần lúc mở trang; đổi xe thì trang tải lại */
+export const CAR_ID = (id => id === 'custom' && customCar(saved('custom')) ? id : id in CARS ? id : 'vios')(saved('car'));
+export const SPEC = CARS[CAR_ID] || customCar(saved('custom'));
+export const CAR = makeCar(SPEC);
 const rearOuter = Math.sqrt(CAR.turnR ** 2 - CAR.wb ** 2);
 export const R_MIN = rearOuter - CAR.half;                 // bán kính nhỏ nhất của giữa cầu sau
 export const MAX_ANGLE = Math.atan(CAR.wb / R_MIN);        // góc bánh trước khi hết lái
@@ -27,7 +52,7 @@ export function roll(c, ds) {
   c.h = h2;
 }
 /* tốc độ mới sau dt giây; gas và brake từ 0 tới 1 */
-/* grade là độ dốc theo hướng đầu xe: 0,1 là đang chĩa lên dốc 10 % */
+/* c.wet: đường ướt, phanh ăn kém hơn. grade là độ dốc theo hướng đầu xe: 0,1 là đang chĩa lên dốc 10 % */
 export function drive(c, gas, brake, dt, grade = 0) {
   if (c.gear === 'P') { c.v = 0; return; }
   const dir = c.gear === 'R' ? -1 : 1, on = c.gear !== 'N';
@@ -37,7 +62,7 @@ export function drive(c, gas, brake, dt, grade = 0) {
   if (v > CREEP && gas < .05) v = Math.max(CREEP, v - (.5 + v * .06) * dt);
   if (!on) v -= Math.sign(v) * Math.min(Math.abs(v), .15 * dt);
   if (grade) v -= 9.81 * grade * dir * dt;                 // trọng lực kéo xuống dốc; lực bò của số D chỉ đủ giữ xe gần như đứng yên
-  v -= Math.sign(v) * Math.min(Math.abs(v), brake * 6.5 * dt);
+  v -= Math.sign(v) * Math.min(Math.abs(v), brake * (c.wet ? 5 : 6.5) * dt);
   c.v = clamp(v, -4, c.gear === 'R' ? 4 : 16.7) * dir;
 }
 

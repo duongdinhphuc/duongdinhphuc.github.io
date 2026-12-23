@@ -3,14 +3,15 @@
    Cách nối các bài thành một vòng là do trang tự bố trí: mỗi trung tâm có mặt bằng riêng.
    Mỗi bài có hệ trục riêng: gốc ở vạch hoặc cửa vào, trục x theo hướng xe chạy, trục y về bên trái. */
 import { CAR } from './car.js';
-const { a, b } = CAR, PI = Math.PI;
+/* Sân xây cố định cho cỡ xe này; đổi xe tập thì sân vẫn giữ nguyên, như ở trung tâm. */
+const a = 4.43, b = 1.73, TURN = 5.1, TIRE = .185, PI = Math.PI;
 
 export const LINE_W = .1, KERB_GAP = .2, KERB_H = .15, HALF = 3.5;          // mỗi làn 3,5 m
 export const DOC = { L: a + 1, R: b + .6, E: 1.2 * a };                      // Hình 12
 export const NGANG = { L: 1.5 * a, R: 1.25 * b, road: 7 };                   // Hình 13
-export const TRACK = { B: CAR.tireW + .2, L: a, x: 3, y: 1 };                // Hình 9: vệt bánh xe, tâm vệt cách mép phải 1 m
+export const TRACK = { B: TIRE + .2, L: a, x: 3, y: 1 };                // Hình 9: vệt bánh xe, tâm vệt cách mép phải 1 m
 export const VUONG = { S: 1.5 * a, L: 2 * a, B: 2.2 * b, X: 13.5 };          // Hình 9: đường vuông góc, X là chỗ rẽ đầu
-const Rn = CAR.turnR + 1.2, Bq = 2.2 * b;
+const Rn = TURN + 1.2, Bq = 2.2 * b;
 export const QUANH = { B: Bq, Rn, Rtr: Rn - Bq, S: 2 * Rn - Bq, Rm: Rn - Bq / 2 };   // Hình 11
 export const DOCLEN = { up: 15, top: 10, foot: 52, slope: .1, line: 7 };     // Hình 8: dốc lên 15 m, 10 %, vạch dừng cách chân dốc 7 m
 export const LIMIT_KMH = 24, TOTAL = 18 * 60, PASS = 80;
@@ -100,6 +101,16 @@ export const EXERCISES = [
 /* tập riêng tình huống nguy hiểm trên đoạn đường thẳng */
 export const DANGER = mk('nguy-hiem', 0, 'danger', 'Tình huống nguy hiểm', 'Dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây', place(60, 100), { x: -26, y: R1 }, { view: rect(-28, -6, 60, 6), way: '',
   tips: [[-99, 'Lái bình thường. Nghe báo nguy hiểm: phanh dừng hẳn, bật đèn khẩn cấp. Hết báo: tắt đèn khẩn cấp rồi mới đi.']] });
+/* Những đoạn khó tập riêng được. at: chỗ bắt đầu (vị trí theo trục của bài, hoặc chặng của đường mẫu bài ghép xe vừa lái xong);
+   until(L, parked): xong đoạn, bỏ trống là lái tới hết bài; has(L, parked): lỗi ở đây thuộc đoạn này */
+const corner2 = L => L.y > 5, cua2 = L => L.y > SQ.end[1] / 2;
+export const PARTS = {
+  'ngang-doc': [{ name: 'Khởi hành giữa dốc', at: { x: -.3 - CAR.front, y: R1, h: 0 }, has: L => L.x + CAR.front > -1 }],
+  'vuong-goc': [{ name: 'Góc thứ nhất', at: { x: 7, y: VUONG.B / 2, h: 0 }, until: corner2, has: L => L.x > 6 && !corner2(L) }, { name: 'Góc thứ hai', at: { x: VUONG.X + VUONG.B / 2 + .1, y: 4.2, h: PI / 2 }, has: corner2 }],
+  'quanh-co': [{ name: 'Cua trái', at: { x: -5, y: 0, h: 0 }, until: L => L.y > SQ.end[1] / 2 + 1.5, has: L => !cua2(L) }, { name: 'Cua phải', at: { x: SQ.end[0] / 2, y: SQ.end[1] / 2, h: 3 * PI / 4 }, has: cua2 }],
+  doc: [{ name: 'Lùi vào chuồng', at: 1, until: (L, parked) => parked, has: (L, parked) => !parked }, { name: 'Ra khỏi chuồng', at: 3, has: (L, parked) => parked }],
+  ngang: [{ name: 'Lùi vào chỗ đỗ', at: 0, until: (L, parked) => parked, has: (L, parked) => !parked }, { name: 'Ra khỏi chỗ đỗ', at: 4, has: (L, parked) => parked }],
+};
 export const byId = id => id === 'nguy-hiem' ? DANGER : EXERCISES.find(e => e.id === id);
 export const startPose = ex => poseWorld(ex.P, { h: 0, ...ex.start });
 

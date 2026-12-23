@@ -24,7 +24,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <script src="/assets/stats.js?v=1"></script>
 <!-- đổi số v= mỗi lần sửa code để trình duyệt tải lại mọi module cùng lúc -->
-<script type="importmap">{ "imports": { "three": "../universe/vendor/three.module.min.js", "../universe/quality.js": "../universe/quality.js?v=16", "./scene.js": "./scene.js?v=11", "./carshape.js": "./carshape.js?v=11", "./car.js": "./car.js?v=11", "./course.js": "./course.js?v=11", "./yard.js": "./yard.js?v=11", "./judge.js": "./judge.js?v=11", "./samples.js": "./samples.js?v=11", "./review.js": "./review.js?v=11" } }</script>
+<script type="importmap">{ "imports": { "three": "../universe/vendor/three.module.min.js", "../universe/quality.js": "../universe/quality.js?v=16", "./scene.js": "./scene.js?v=12", "./carshape.js": "./carshape.js?v=12", "./car.js": "./car.js?v=12", "./course.js": "./course.js?v=12", "./yard.js": "./yard.js?v=12", "./judge.js": "./judge.js?v=12", "./samples.js": "./samples.js?v=12", "./review.js": "./review.js?v=12", "./coach.js": "./coach.js?v=12", "./sound.js": "./sound.js?v=12", "./sky.js": "./sky.js?v=12" } }</script>
 <style>
   :root{--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--ink:#1c2a35;--muted:#56646f;--glass:rgba(250,252,253,.9);--line:rgba(30,50,70,.16);--acc:#1560b8;--ok:#23833a;--bad:#c4311f}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -48,7 +48,19 @@
   #mM{--w:min(200px,calc(100dvh - 300px - clamp(150px,21vw,300px)*.75));width:var(--w);height:var(--w);right:calc(14px + var(--sr));top:calc(82px + var(--st) + clamp(150px,21vw,300px)*.75)}
   body:not(.seat) .mir,body:not(.map) #mM{display:none}
   #dist{position:fixed;z-index:5;left:50%;top:35%;transform:translateX(-50%);padding:6px 14px;font-weight:800;font-size:1.05rem;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}#dist.ok{background:var(--ok);color:#fff}#dist.bad{background:var(--bad);color:#fff}
-  #help{border:1px solid var(--line);border-radius:12px;padding:6px 14px 8px;margin-top:14px}#help legend{font-weight:800;padding:0 6px}#help label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}#help input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+  fieldset{min-width:0}#help,#yard{border:1px solid var(--line);border-radius:12px;padding:6px 14px 8px;margin-top:14px}#help legend,#yard legend{font-weight:800;padding:0 6px}#help label,#yard label.ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}#help input,#yard .ck input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+
+  #car,#own input{font:inherit;color:inherit;font-size:1rem;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 10px;width:100%;-webkit-user-select:text;user-select:text}#car{max-width:420px;display:block;margin-top:4px}
+  #car:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+  #own{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:8px;align-items:end;margin:10px 0}#own label{font-size:.9rem}#ownErr{grid-column:1/-1;color:var(--bad);margin:0}
+  .cks{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:4px}
+  .parts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.parts button{border:1px solid var(--line);background:#fff;border-radius:999px;min-height:44px;padding:0 14px;font-weight:700;font-size:.92rem}.parts button:hover{background:#eef4fa}
+  #coach{margin-top:14px;background:#fff6dd;border-radius:12px;padding:14px 16px 2px}#coach .ex{grid-template-columns:1fr auto;border-color:rgba(120,90,0,.2)}#coach .ex:first-child{border:0}#coach .ex h2{font-size:1rem}#coach .ex span{color:#5d5433}
+  /* trời tối: vô lăng màu sẫm chìm vào nền nên thêm nền sáng */
+  .night #wheelG circle:first-child{fill:rgba(255,255,255,.3)}.night #wheel{filter:drop-shadow(0 0 1.5px #fff)}.night .pedal{border-color:#7d8791}
+  /* trời mưa: gương hai bên đọng nước */
+  .rain #mL,.rain #mR{background:radial-gradient(circle at 30% 30%,rgba(235,242,246,.6) 0 2px,transparent 3px) 0 0/23px 29px,radial-gradient(circle at 60% 60%,rgba(225,234,240,.5) 0 3px,transparent 4px) 7px 11px/41px 37px,radial-gradient(circle at 50% 50%,rgba(240,246,250,.55) 0 1.5px,transparent 2.5px) 3px 5px/17px 19px}
+  .night.rain #mL,.night.rain #mR{filter:brightness(.45)}
 
   #tools{position:fixed;right:calc(14px + var(--sr));top:calc(14px + var(--st));z-index:6;display:flex;gap:6px}
   #hud .badt{color:var(--bad)}#hud .okt{color:var(--ok)}
@@ -102,15 +114,16 @@
   .key{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:.86rem;color:var(--muted)}.key i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
   .badt{color:var(--bad)}.okt{color:var(--ok)}
 
+  @media (max-width:1060px){#menu h1{padding-left:46px}}
   @media (max-width:920px){#step{bottom:calc(306px + env(safe-area-inset-bottom));width:min(480px,calc(100vw - 24px))}#step p{font-size:.92rem}}
   @media (max-width:760px) and (orientation:portrait){
     #step{bottom:calc(284px + env(safe-area-inset-bottom))}
     #mC{display:none}#mL,#mR{top:calc(66px + var(--st));width:calc(50vw - 14px)}#mL{left:10px}#mR{right:10px}
     #hud{top:calc(74px + var(--st) + (50vw - 14px)*.75)!important;gap:10px;font-size:.9rem}body:not(.seat) #hud{top:calc(66px + var(--st))!important}
     #ctrl{padding-left:10px;padding-right:10px}#wheelBox{width:150px}#wheel{width:148px;height:148px}#brake{width:78px;height:84px}#gas{width:56px;height:112px}#feet{gap:6px}
-    #menu h1{padding-left:46px}#hud{flex-wrap:wrap;justify-content:center;gap:0 10px!important;width:max-content;max-width:calc(100vw - 12px)}.exam{grid-template-columns:1fr 1fr}.exam div{grid-column:1/-1}#list{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.panel{padding:18px}
+    #menu h1{padding-left:46px}#hud{flex-wrap:wrap;justify-content:center;gap:0 10px!important;width:max-content;max-width:calc(100vw - 12px)}.exam{grid-template-columns:1fr 1fr}.exam div{grid-column:1/-1}#list{grid-template-columns:1fr}#own{grid-template-columns:1fr 1fr}#own .btn{grid-column:1/-1}.cols{grid-template-columns:1fr}.panel{padding:18px}
   }
-  @media (max-width:760px) and (max-height:620px) and (orientation:portrait){#step{padding:4px 8px}#step p{font-size:.78rem;line-height:1.25}#dist{left:auto;right:10px;top:auto;bottom:calc(236px + env(safe-area-inset-bottom));transform:none;font-size:.82rem;padding:6px 8px}}
+  @media (max-width:760px) and (max-height:620px) and (orientation:portrait){#step{padding:1px 8px;bottom:calc(280px + env(safe-area-inset-bottom))}#step p{font-size:.75rem;line-height:1.18}#dist{left:auto;right:10px;top:auto;bottom:calc(236px + env(safe-area-inset-bottom));transform:none;font-size:.82rem;padding:6px 8px}}
   /* điện thoại dọc: khung nhìn từ trên đứng giữa hai gương */
   @media (max-width:760px) and (orientation:portrait){.map #mL,.map #mR{width:calc(33.4vw - 12px)}.map #mM{--w:calc(33.4vw - 12px);top:calc(66px + var(--st));right:calc(33.3vw + 2px);height:calc(var(--w)*.95)}.map.seat #hud{top:calc(72px + var(--st) + (33.4vw - 12px)*.95)!important}}
   @media (max-height:480px) and (orientation:landscape){
@@ -135,7 +148,9 @@
     #gears{right:calc(182px + var(--sr));bottom:calc(8px + env(safe-area-inset-bottom))}
     #step{bottom:calc(66px + env(safe-area-inset-bottom))}
   }
-  @media (max-height:360px) and (max-width:800px) and (orientation:landscape){#sig button,#gears button{width:37px}#sig,#gears{gap:0}#sig{left:158px}#gears{right:170px}}
+  @media (max-width:350px) and (orientation:portrait){#wheelBox{width:122px}#wheel{width:120px;height:120px}#sig{margin-left:0;gap:0}#sig button{width:36px}#gears button{height:40px}#dist{bottom:calc(246px + env(safe-area-inset-bottom))}#brake{width:64px}#gas{width:46px}}
+  @media (min-width:761px) and (max-width:920px) and (min-height:481px){#mC{left:calc(50% - 34px)}#step{width:430px}}
+  @media (max-height:360px) and (max-width:800px) and (orientation:landscape){#step{padding:1px 6px}#step p{font-size:.76rem;line-height:1.18}#sig button,#gears button{width:37px}#sig,#gears{gap:0}#sig{left:158px}#gears{right:170px}}
 </style>
 </head>
 <body class="seat">
@@ -177,22 +192,38 @@
   <h1>Tập lái sa hình</h1>
   <p>Sân thi hạng B, xe số tự động: đủ 11 bài, chấm điểm theo Thông tư 12/2025/TT-BCA.</p>
   <div class="exam"><div><h2>Thi thử</h2><p id="examNote"></p></div><button class="btn" id="examDemo" type="button">Xem xe mẫu</button><button class="btn pri" id="exam" type="button">Vào thi</button></div>
+  <div id="coach" hidden><h2>Nên tập tiếp</h2><div id="weak"></div></div>
+  <fieldset id="yard"><legend>Xe và trời</legend>
+    <label for="car">Xe bạn tập</label><select id="car"></select>
+    <form id="own" hidden novalidate>
+      <label>Dài (m)<input id="c-a" data-n="Chiều dài" inputmode="decimal" autocomplete="off"></label>
+      <label>Rộng (m)<input id="c-b" data-n="Chiều rộng" inputmode="decimal" autocomplete="off"></label>
+      <label>Dài cơ sở (m)<input id="c-wb" data-n="Chiều dài cơ sở" inputmode="decimal" autocomplete="off"></label>
+      <label>Bán kính quay (m)<input id="c-turnR" data-n="Bán kính quay vòng" inputmode="decimal" autocomplete="off"></label>
+      <button class="btn" type="submit">Dùng số đo này</button><p id="ownErr" role="alert" hidden></p>
+    </form>
+    <p id="carNote" style="font-size:.92rem"></p>
+    <div class="cks"><label class="ck"><input type="checkbox" id="s-night"> Buổi tối</label><label class="ck"><input type="checkbox" id="s-rain"> Trời mưa</label></div>
+  </fieldset>
   <div class="foot" style="margin:14px 0 4px"><h2>Tập từng bài</h2><button class="btn" id="free" type="button">Lái tự do</button></div>
   <div id="list"></div>
   <fieldset id="help"><legend>Trợ giúp lái</legend>
     <label><input type="checkbox" id="h-center"> Vô lăng tự trả thẳng khi xe đang tiến</label>
     <label><input type="checkbox" id="h-map"> Khung nhìn từ trên xuống (không có khi thi thử)</label>
     <label><input type="checkbox" id="h-dist"> Hiện khoảng cách tới vạch dừng (không có khi thi thử)</label>
+    <label><input type="checkbox" id="h-sound"> Tiếng động cơ và tiếng lốp cán vạch</label>
   </fieldset>
   <p id="voiceNote" hidden>Máy này chưa có giọng đọc tiếng Việt nên trang chỉ hiện chữ và tiếng chuông.</p>
   <details id="how"><summary>Cách điều khiển</summary><ul id="howL"></ul></details>
   <details><summary>Luật chấm và chỗ khác với sân thật</summary><ul>
     <li>Mức trừ điểm lấy từ Phụ lục IV Thông tư 12/2025/TT-BCA. Theo các trang luật, phần này còn áp dụng tới hết 28/02/2027, sau đó theo Thông tư 108/2026/TT-BCA.</li>
-    <li>Kích thước từng bài theo QCVN 40:2024/BGTVT cho xe dài 4,43 m, rộng 1,73 m. Cách nối các bài thành một vòng, chu kỳ đèn và chỗ báo nguy hiểm là do trang tự đặt; mỗi trung tâm bố trí một kiểu.</li>
+    <li>Kích thước từng bài theo QCVN 40:2024/BGTVT cho xe dài 4,43 m, rộng 1,73 m; đổi xe tập thì sân không đổi. Cách nối các bài thành một vòng, chu kỳ đèn và chỗ báo nguy hiểm là do trang tự đặt; mỗi trung tâm bố trí một kiểu.</li>
     <li>Bài thay đổi số trong thông tư viết theo số 1, số 2 của xe số sàn, không nói riêng cho số tự động. Ở đây chỉ chấm phần tốc độ.</li>
     <li>Thông tư yêu cầu tắt xi nhan ở mốc 5 m sau vạch xuất phát; trang cho thêm 3 m để kịp gạt.</li>
     <li>Chưa mô phỏng chết máy và vòng tua quá 4000 vòng/phút (mỗi lần trừ 5 điểm).</li>
     <li>Trên dốc, xe ở đây gần như đứng yên khi nhả phanh ở số D. Xe thật có thể tụt, bạn thử với xe tập của mình.</li>
+    <li>Số đo xe lấy từ các bảng thông số đăng ở Việt Nam. Phần nhô trước, nhô sau và khoảng cách hai bánh là ước chừng theo tỉ lệ xe con thường gặp. Hình xe chỉ co giãn theo dài, rộng, không vẽ đúng kiểu dáng từng hãng.</li>
+    <li>Tiếng lốp cán vạch được làm to hơn ngoài đời để bạn dễ nhận ra. Trời mưa thì phanh ở đây ăn kém hơn khoảng một phần tư; mức này là ước chừng.</li>
     <li>Đường gợi ý chỉ đúng với xe và sân ở đây. Ra sân thật hãy căn theo xe bạn thi và lời thầy dạy.</li>
   </ul></details>
 </section></div>
@@ -210,6 +241,6 @@
 <div class="sheet" id="fallback" hidden><section class="panel glass"><h1>Tập lái sa hình</h1><p>Máy hoặc trình duyệt này chưa vẽ được cảnh 3D. Bạn thử mở bằng Chrome hoặc Safari bản mới nhé.</p></section></div>
 
 <script src="../assets/site.js?v=9"></script>
-<script type="module" src="./app.js?v=11"></script>
+<script type="module" src="./app.js?v=12"></script>
 </body>
 </html>

@@ -69,7 +69,7 @@ const RULES = {
   },
   park(m, L, fx, car, dt, api, ex) {
     if (L.x > 0) m.deep = true;                                 // cầu sau đã vào khu thì mới xét chuyện đi ra
-    if (!m.parked && inside(bodyCorners(L), ex.bay) && Math.abs(car.v) < .08) { m.parked = true; api.st.marks[api.st.i].parked = api.st.parked = { ...clearance(L, ex.bay), ex: ex.id }; api.event('parked', api.st.parked); }
+    if (!m.parked && inside(bodyCorners(L), ex.bay) && Math.abs(car.v) < .08) { m.parked = true; api.st.marks[api.st.i].parked = api.st.parked = { ...clearance(L, ex.bay), ex: ex.id, at: api.st.total }; api.event('parked', api.st.parked); }
     if (!m.deep || !ex.exit(L)) return false;
     if (!m.parked) api.fail('Ra khỏi khu ghép khi xe chưa vào hết chuồng');
     return true;
@@ -103,21 +103,22 @@ function atLine(m, fx, car, api, overPts) {
   else if (fx >= 2.5) bad('Không dừng ở vạch dừng');
 }
 
-/* list: các bài theo thứ tự; rỗng là lái tự do. exam: lỗi bị loại thì dừng thi ngay */
-export function createJudge(list = [], onEvent = () => {}, { exam = false, dangers = 2, lamp0 = 0 } = {}) {
+/* part: chỉ tập một đoạn của bài, xe đã đứng sẵn trong bài. list: các bài theo thứ tự; rỗng là lái tự do. exam: lỗi bị loại thì dừng thi ngay */
+export function createJudge(list = [], onEvent = () => {}, { exam = false, dangers = 2, lamp0 = 0, part = null } = {}) {
   const st = { list, exam, phase: list.length ? 'approach' : 'free', i: 0, t: 0, total: 0, lost: 0, faults: [], trail: [], parked: null, failed: null, moves: 0, lamp0, danger: null, marks: [] };
   const touch = [0, 0, 0, 0].map(() => ({ on: false, held: 0, off: 9 }));
   let lastRec = -1, overs = 0, lastDir = 0, kerb = false, m = {}, now = null, fast = 0, late = 0, since = 0;
   // chỗ có thể gặp tình huống nguy hiểm: ngay sau các bài này, trên đoạn đường nối
   const spots = exam ? ['ngang-doc', 'vuong-goc', 'ngang', 'doi-so'].map(k => [Math.random(), k]).sort((p, q) => p[0] - q[0]).slice(0, dangers).map(p => p[1]) : [];
   const cur = () => list[st.i];
+  if (part) { st.phase = 'in'; st.marks[0] = { t0: 0, r0: 0 }; }
   const api = {
     st, event: onEvent, lamp: () => lamp(st.total + lamp0),
     fault(kind, text, points, wheel) {
       const e = cur(), f = { kind, text, points, t: st.t, at: st.total, x: now.x, y: now.y, h: now.h, wheel, ex: st.phase === 'in' ? e.id : null, i: st.i };
       st.faults.push(f); st.lost += points; onEvent('fault', f);
     },
-    fail(text) { if (st.failed) return; st.failed = text; st.failAt = st.i; onEvent('fail', text); if (exam) finish(); },
+    fail(text) { if (st.failed) return; st.failed = text; st.failAt = st.i; st.failPose = { x: now.x, y: now.y, h: now.h, at: st.total }; onEvent('fail', text); if (exam) finish(); },
     alarm() { st.danger = { t: 0, on: true }; onEvent('alarm'); },
   };
   /* bánh đã chạm bó vỉa (xe bị chặn lại) */
@@ -178,7 +179,7 @@ export function createJudge(list = [], onEvent = () => {}, { exam = false, dange
     st.t += dt;
     if (ex.limit) { const n = Math.floor(st.t / ex.limit); if (n > overs) { overs = n; api.fault('over', `Quá ${n * 2} phút trong bài`, 5); } }
     const L = poseLocal(ex.P, car), fx = L.x + Math.cos(L.h) * CAR.front;
-    const done = RULES[ex.kind](m, L, fx, car, dt, api, ex);
+    const done = RULES[ex.kind](m, L, fx, car, dt, api, ex) || !!(part && part.until && part.until(L, m.parked));
     if (st.phase === 'done') return;
     if (ex.limit && ex.kind !== 'park' && ex.kind !== 'gear' && fx > 6) m.deepIn = true;
     if (m.deepIn && !done && fx < 0 && ex.kind !== 'curve') api.fail('Lùi ra khỏi bài khi chưa đi hết hình');
