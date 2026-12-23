@@ -81,7 +81,7 @@ function run() {
     document.body.classList.toggle('map', help.map && m !== 'exam'); applyGuide(); setView('seat');
     if (show) return;
     if (first && first.kind === 'start') { speak('Thắt dây an toàn, chuẩn bị xuất phát.', true); toast('Thắt dây an toàn, giữ phanh, chuyển sang số D', '', 3600); }
-    else toast('Giữ phanh, chuyển sang số D rồi nhả phanh', '', 3200);
+    else toast(`Giữ phanh, chuyển sang số ${piece && typeof piece.at === 'number' && SAMPLES[which][piece.at + 1][1] < 0 ? 'R' : 'D'} rồi nhả phanh`, '', 3200);
   }
   const again = () => { if (!paused || rst) start(mode, id, demo(), part); };
   /* ghi lỗi của lượt vừa lái vào máy để gợi ý bài nên tập; lượt bỏ dở mà có lỗi cũng tính */
