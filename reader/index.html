@@ -15,6 +15,7 @@
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://duongdinhphuc.github.io/reader/og-image.jpg">
+<meta name="theme-color" content="#dbe4e2">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
 <script src="../assets/theme-init.js?v=6"></script>
 <link rel="stylesheet" href="../assets/site.css?v=6">
@@ -22,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="/assets/stats.js?v=1"></script>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -50,18 +51,20 @@
   <header id="bar">
     <button class="ib" id="back" type="button" aria-label="Về tủ truyện" title="Về tủ truyện">←</button>
     <button id="where" type="button" title="Mở mục lục"><b id="bT"></b><span id="bC"></span></button>
-    <button class="ib" id="say" type="button" aria-label="Đọc thành tiếng" title="Đọc thành tiếng" aria-pressed="false">🔊</button>
+    <button class="ib" id="say" type="button" aria-label="Đọc thành tiếng" title="Đọc thành tiếng" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
     <button class="ib" id="set" type="button" aria-label="Chỉnh chữ và nền" title="Chỉnh chữ và nền">Aa</button>
-    <i id="prog"></i>
   </header>
-  <article id="page" tabindex="-1"><h2 id="cT"></h2><div id="cP"></div>
-    <nav class="turn"><button id="prev" type="button">← Chương trước</button><button id="toc2" type="button">Mục lục</button><button id="next" type="button">Chương sau →</button></nav>
-  </article>
+  <article id="page"><div id="flow"></div><p id="end" hidden>Hết truyện</p></article>
+  <footer id="foot">
+    <div id="stat"><span id="left"></span><span id="pct"></span></div><i id="prog"></i>
+    <nav aria-label="Chuyển chương"><button id="prev" type="button">← Trước</button><button id="toc2" type="button">Mục lục</button><button id="next" type="button">Sau →</button></nav>
+  </footer>
 </div>
 
 <dialog id="toc" aria-labelledby="tocH">
   <div class="dh"><h3 id="tocH">Mục lục</h3><button class="ib" type="button" data-x aria-label="Đóng">✕</button></div>
   <input id="q" type="search" placeholder="Tìm số chương hoặc tên chương" aria-label="Tìm chương">
+  <button id="undo" type="button" hidden></button>
   <ol id="list"></ol>
 </dialog>
 
@@ -75,6 +78,6 @@
 </dialog>
 
 <script src="../assets/site.js?v=9"></script>
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

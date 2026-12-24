@@ -33,14 +33,19 @@ async function shelf() {
     i.style.width = at(b) / b.n * 100 + '%'; rb.append(i); cv.append(esc('span', b.title, 'lb'), rb);
     inf.append(esc('b', b.pos ? 'Đọc tiếp' : 'Bắt đầu đọc'), b.pos ? b.titles[b.pos.c] : b.hint || b.n + ' chương');
     bt.append(cv, inf); li.append(bt);
-    if (b.id !== SAMPLE) { const d = esc('button', '✕', 'del'); d.type = 'button'; d.dataset.del = b.id; d.title = 'Bỏ khỏi tủ'; d.setAttribute('aria-label', 'Bỏ khỏi tủ: ' + b.title); li.append(d); }
+    if (b.id !== SAMPLE) { const d = esc('button', '✕', 'del'); d.type = 'button'; d.dataset.del = b.id; d.title = 'Bỏ khỏi tủ'; d.setAttribute('aria-label', 'Bỏ khỏi tủ: ' + b.title); li.append(d); const r = esc('button', '✎', 'ren'); r.type = 'button'; r.dataset.ren = b.id; r.title = 'Đổi tên'; r.setAttribute('aria-label', 'Đổi tên: ' + b.title); li.append(r); }
     return li;
   }));
+  $('shelf').classList.toggle('has', books.length > 0);
   $('keep').hidden = !books.some(b => b.id !== SAMPLE);
 }
 $('books').addEventListener('click', async e => {
   const d = e.target.closest('[data-del]'), b = e.target.closest('[data-id]');
-  if (d) {
+  const rn = e.target.closest('[data-ren]');
+  if (rn) {
+    const x = books.find(k => k.id === rn.dataset.ren), t = (prompt('Tên truyện', x.title) || '').trim();
+    if (t && t !== x.title) { x.title = t; await saveBook(x); shelf(); }
+  } else if (d) {
     const x = books.find(k => k.id === d.dataset.del);
     if (!confirm(`Bỏ "${x.title}" khỏi tủ?\nChỗ đang đọc cũng bị xoá. File gốc của bạn không bị ảnh hưởng.`)) return;
     await tx(['books', 'chaps'], 'readwrite', (s, c) => { s.delete(x.id); c.delete(range(x.id)); }); shelf();
@@ -73,12 +78,12 @@ async function take(file) {
   $('err').hidden = true;
   const same = books.find(b => b.name === file.name && b.size === file.size);
   if (same) return go(same.id);
-  busy = true; $('open').disabled = true; $('work').hidden = false; $('wT').textContent = file.name; $('wS').textContent = 'Đang mở file…'; $('wP').value = 0;
+  busy = true; awake(); $('open').disabled = true; $('work').hidden = false; $('wT').textContent = file.name; $('wS').textContent = 'Đang mở file…'; $('wP').value = 0;
   try {
     navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {});
     const b = await store(file, 'b' + Date.now(), (p, s) => { $('wP').value = p; $('wS').textContent = s; });
     count('mo-file'); await go(b.id);
-  } catch (e) { fail(e); } finally { busy = false; $('open').disabled = false; $('work').hidden = true; }
+  } catch (e) { fail(e); } finally { busy = false; if (!cur) sleepOk(); $('open').disabled = false; $('work').hidden = true; }
 }
 $('open').onclick = () => $('file').click();
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; take(f); };
@@ -86,42 +91,79 @@ addEventListener('dragover', e => { e.preventDefault(); $('shelf').classList.add
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('shelf').classList.remove('drop'); });
 addEventListener('drop', e => { e.preventDefault(); $('shelf').classList.remove('drop'); if (!cur) take(e.dataTransfer.files[0]); });
 
-/* ---------- Trang đọc ---------- */
-let cur = null, ci = 0, ticket = 0;
-const paras = () => $('cP').children;
+/* Giữ màn hình sáng khi đọc hoặc khi đang mở file; 10 phút không chạm, không cuộn thì thôi giữ */
+let lock = null, lockT = 0, wantLock = false;
+async function awake() {
+  wantLock = true; clearTimeout(lockT); lockT = setTimeout(() => busy ? awake() : sleepOk(), 600000);
+  if (lock || !navigator.wakeLock || document.hidden) return;
+  try { lock = true; const l = await navigator.wakeLock.request('screen'); l.addEventListener('release', () => { if (lock === l) lock = null; }); lock = l; if (!wantLock) sleepOk(); } catch (e) { lock = null; }
+}
+function sleepOk() { wantLock = false; clearTimeout(lockT); if (lock && lock.release) { lock.release(); lock = null; } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (cur || busy)) awake(); });
+addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
+
+/* ---------- Trang đọc: các chương nối tiếp nhau, cuộn gần hết thì chương sau tự nối vào ---------- */
+let cur = null, ci = 0, ticket = 0, adding = null;
+const TOP = 84, secs = () => [...$('flow').children], secOf = i => $('flow').querySelector(`section[data-i="${i}"]`), paras = s => s.lastChild.children;
+history.scrollRestoration = 'manual';
 async function openBook(id) {
   const b = await tx(['books'], 'readonly', s => s.get(id)); if (!b) return false;
-  cur = b; b.used = Date.now(); buildToc();
-  $('shelf').hidden = true; $('read').hidden = false; document.body.classList.add('reading'); document.title = b.title; $('bT').textContent = b.title;
+  cur = b; b.used = Date.now(); buildToc(); from = null; awake();
+  $('shelf').hidden = true; $('read').hidden = false; document.body.classList.add('reading'); document.title = b.title; $('bT').textContent = b.title; tint();
+  // chờ phông chữ (tối đa 0,8 giây) để chỗ đang đọc không bị xê dịch sau khi đã cuộn tới
+  if (o.font === 'serif') await Promise.race([Promise.all([400, 700].map(w => document.fonts.load(w + ' 19px Literata', 'aạ'))).catch(() => {}), new Promise(k => setTimeout(k, 800))]);
+  if (cur !== b) return true;
   await show(b.pos ? b.pos.c : 0, b.pos ? b.pos.p : 0); return true;
 }
+function section(i, ps) {
+  const s = document.createElement('section'), tx = esc('div', '', 'tx');
+  s.dataset.i = i; tx.append(...ps.map(t => esc('p', t))); s.append(esc('h2', cur.titles[i]), tx); return s;
+}
 async function show(i, p = 0) {
-  const my = ++ticket, b = cur, ps = await chapter(b.id, i); if (my !== ticket || !ps) return;
-  ci = i; $('cT').textContent = b.titles[i]; $('cP').replaceChildren(...ps.map(t => esc('p', t)));
-  $('bC').textContent = `${b.titles[i]} (${i + 1}/${b.n})`; $('prev').disabled = !i; $('next').disabled = i === b.n - 1;
-  $('bar').classList.remove('off');
-  if (p && paras()[p]) paras()[p].scrollIntoView(); else scrollTo(0, 0);
-  lastY = scrollY; mark();
+  const my = ++ticket, ps = await chapter(cur.id, i); if (my !== ticket || !ps) return;
+  adding = null; $('flow').replaceChildren(section(i, ps)); $('bar').classList.remove('off');
+  const el = p && paras(secOf(i))[p]; if (el) el.scrollIntoView(); else scrollTo(0, 0);
+  settle(); mark(); grow();
+}
+/* nối thêm đúng một chương; gọi nhiều lần cùng lúc vẫn chỉ nối một */
+function add() {
+  if (adding) return adding;
+  const my = ticket, i = +$('flow').lastChild.dataset.i + 1; if (i >= cur.n) return Promise.resolve(false);
+  return adding = chapter(cur.id, i).then(ps => { if (my !== ticket || !ps) return false; $('flow').append(section(i, ps)); adding = null; return true; });
+}
+async function grow() {
+  while (cur && $('flow').lastChild && document.documentElement.scrollHeight - scrollY - innerHeight < 2000) if (!await add()) break;
+  if (cur && $('flow').lastChild) $('end').hidden = +$('flow').lastChild.dataset.i < cur.n - 1;
 }
 /* vị trí = đoạn đầu tiên còn thấy dưới thanh trên, nên đổi cỡ chữ hay xoay máy vẫn đúng chỗ */
-function firstSeen() { const k = [...paras()].findIndex(p => p.getBoundingClientRect().bottom > 84); return k < 0 ? Math.max(0, paras().length - 1) : scrollY < 40 ? 0 : k; }
-function mark() {
-  if (!cur) return;
-  cur.pos = { c: ci, p: firstSeen() }; saveBook(cur).catch(() => {});
-  $('prog').style.width = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) * 100 + '%';
+function here() {
+  const all = secs(), s = all.findLast(x => x.getBoundingClientRect().top <= TOP + 40) || all[0], ps = [...paras(s)];
+  let p = ps.findIndex(x => x.getBoundingClientRect().bottom > TOP); if (p < 0) p = Math.max(0, ps.length - 1);
+  return { s, c: +s.dataset.i, p: s === all[0] && scrollY < 40 ? 0 : p };
 }
-let lastY = 0, mT = 0;
+function mark() {
+  if (!cur || !$('flow').lastChild) return;
+  const h = here(), r = h.s.getBoundingClientRect(), done = Math.min(1, Math.max(0, (innerHeight - r.top) / r.height)); ci = h.c;
+  cur.pos = { c: h.c, p: h.p }; saveBook(cur).catch(() => {});
+  const rest = [...paras(h.s)].slice(h.p).reduce((n, x) => n + x.textContent.length, 0), all = (h.c + done) / cur.n * 100;
+  $('bC').textContent = cur.titles[ci]; $('prev').disabled = !ci; $('next').disabled = ci === cur.n - 1;
+  $('left').textContent = `Còn khoảng ${Math.max(1, Math.round(rest / 1100))} phút hết chương`;   // chừng 250 tiếng mỗi phút
+  $('pct').textContent = (cur.n > 200 ? all.toFixed(1).replace('.', ',') : Math.round(all)) + '%'; $('prog').style.width = done * 100 + '%';
+}
+let lastY = 0, mT = 0, quiet = 0;
+const settle = () => { lastY = scrollY; quiet = Date.now() + 500; };   // trang tự cuộn thì không tính là người đọc cuộn
 addEventListener('scroll', () => {
   if (!cur) return;
-  const y = scrollY; if (Math.abs(y - lastY) > 12) { $('bar').classList.toggle('off', y > lastY && y > 120); lastY = y; }
-  clearTimeout(mT); mT = setTimeout(mark, 200);
+  const y = scrollY; if (Date.now() < quiet) lastY = y; else if (Math.abs(y - lastY) > 12) { $('bar').classList.toggle('off', y > lastY && y > 120); lastY = y; }
+  if (!$('end').hidden && document.documentElement.scrollHeight - y - innerHeight < 60) $('bar').classList.remove('off');
+  clearTimeout(mT); mT = setTimeout(() => { mark(); awake(); }, 200); grow();
 }, { passive: true });
 addEventListener('pagehide', () => { mark(); hush(); });
-$('page').addEventListener('click', e => { if (!e.target.closest('button') && !String(getSelection())) $('bar').classList.toggle('off'); });
-const turn = d => { const i = ci + d; if (cur && i >= 0 && i < cur.n) { const on = saying; hush(); return show(i).then(() => { if (on) speak(0); }); } };
+$('page').addEventListener('click', () => { if (!String(getSelection())) $('bar').classList.toggle('off'); awake(); });
+const turn = d => { const i = ci + d; if (cur && i >= 0 && i < cur.n) { const on = saying; hush(); return show(i).then(() => { if (on) speak(i, 0); }); } };
 $('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1);
 addEventListener('keydown', e => { if (!cur || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1); });
-function closeBook() { mark(); hush(); cur = null; ticket++; document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('read').hidden = true; $('shelf').hidden = false; document.body.classList.remove('reading'); document.title = 'Tủ truyện 📖'; scrollTo(0, 0); return shelf(); }
+function closeBook() { mark(); hush(); sleepOk(); cur = null; ticket++; $('flow').replaceChildren(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('read').hidden = true; $('shelf').hidden = false; document.body.classList.remove('reading'); document.title = 'Tủ truyện 📖'; tint(); scrollTo(0, 0); return shelf(); }
 $('back').onclick = () => history.back();
 addEventListener('popstate', e => { const id = e.state && e.state.b; if (id) openBook(id).then(ok => ok || closeBook()); else if (cur) closeBook(); });
 
@@ -131,24 +173,30 @@ function buildToc() {
   $('q').value = '';
   $('list').replaceChildren(...cur.titles.map((t, i) => { const li = document.createElement('li'), b = esc('button', t); b.type = 'button'; b.dataset.i = i; li.dataset.f = fold(t); li.append(b); return li; }));
 }
+let from = null;   // chỗ đang đọc trước khi nhảy chương từ mục lục
 function openToc() {
+  mark(); $('undo').hidden = !from || from.c === ci; if (from) $('undo').textContent = '↩ Về chỗ vừa đọc: ' + cur.titles[from.c];
   $('list').querySelector('[aria-current]')?.removeAttribute('aria-current');
   $('q').value = ''; filter(); const b = $('list').children[ci].firstChild; b.setAttribute('aria-current', 'true'); $('toc').showModal(); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' });
 }
 function filter() { const q = fold($('q').value.trim()), num = /^\d+$/.test(q) && new RegExp('(^|\\D)' + q + '(\\D|$)'); for (const li of $('list').children) li.hidden = q ? !(num ? num.test(li.dataset.f) : li.dataset.f.includes(q)) : false; }
 $('q').oninput = filter; $('where').onclick = $('toc2').onclick = openToc;
-$('list').onclick = e => { const b = e.target.closest('button'); if (b) { $('toc').close(); hush(); show(+b.dataset.i); } };
+$('list').onclick = e => { const b = e.target.closest('button'); if (b) { $('toc').close(); hush(); from = cur.pos; show(+b.dataset.i); } };
+$('undo').onclick = () => { const f = from; $('toc').close(); hush(); from = null; show(f.c, f.p); };
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }));
 
 /* ---------- Chữ và nền ---------- */
-const root = document.documentElement, o = { fs: 19, lh: 1.75, bg: 'paper', font: 'serif' };
+const root = document.documentElement, o = { fs: 19, lh: 1.75, bg: root.dataset.theme === 'dark' ? 'night' : 'paper', font: 'serif' };
 try { Object.assign(o, JSON.parse(localStorage.getItem('reader.opts') || '{}')); } catch (e) {}
+const tint = () => { document.querySelector('meta[name="theme-color"]').content = cur ? { paper: '#f2e9d0', white: '#f4f6f6', night: '#1f2628' }[o.bg] : root.dataset.theme === 'dark' ? '#0d181c' : '#dbe4e2'; };
+/* chỉ lưu khi người đọc tự chỉnh; chưa chỉnh thì ban đêm tự dùng nền đêm */
 function apply(keep) {
-  const k = keep && cur ? firstSeen() : 0;
+  const k = keep && cur && here();
   root.style.setProperty('--fs', o.fs); root.style.setProperty('--lh', o.lh); root.dataset.bg = o.bg; root.dataset.font = o.font;
   $('fsV').textContent = o.fs; $('lhV').textContent = o.lh.toFixed(2).replace('.', ',');
   document.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', o[s.dataset.k] === b.dataset.v)));
-  if (k) paras()[k].scrollIntoView();
+  tint(); if (!keep) return;
+  if (k) { if (k.p) paras(k.s)[k.p].scrollIntoView(); settle(); mark(); grow(); }
   try { localStorage.setItem('reader.opts', JSON.stringify(o)); } catch (e) {}
 }
 $('opts').addEventListener('click', e => {
@@ -167,23 +215,27 @@ $('set').onclick = () => { musUI(); $('opts').showModal(); };
 const syn = window.speechSynthesis; let saying = false, run = 0;
 const viVoice = () => syn.getVoices().find(v => /^vi/i.test(v.lang));
 if (syn) syn.getVoices(); else $('say').hidden = true;
-function hush() { if (!saying) return; saying = false; run++; syn.cancel(); $('say').setAttribute('aria-pressed', 'false'); $('cP').querySelector('.on')?.classList.remove('on'); if (Site.isMusicOn()) Site.ambient.start(); }
-function speak(i) {
+function hush() { if (!saying) return; saying = false; run++; syn.cancel(); $('say').setAttribute('aria-pressed', 'false'); $('flow').querySelector('.on')?.classList.remove('on'); if (Site.isMusicOn()) Site.ambient.start(); }
+function speak(c, i) {
   if (!saying) { saying = true; Site.ambient.stop(); $('say').setAttribute('aria-pressed', 'true'); }
-  const my = ++run, p = paras()[i];
-  $('cP').querySelector('.on')?.classList.remove('on');
-  if (!p) { if (ci < cur.n - 1) show(ci + 1).then(() => my === run && speak(0)); else hush(); return; }
+  const my = ++run, s = secOf(c), p = s && paras(s)[i]; awake();
+  $('flow').querySelector('.on')?.classList.remove('on');
+  if (!p) { if (c >= cur.n - 1) return hush(); (secOf(c + 1) ? Promise.resolve() : add()).then(() => { if (my === run) secOf(c + 1) ? speak(c + 1, 0) : hush(); }); return; }
   p.classList.add('on'); const r = p.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 20) p.scrollIntoView({ block: r.height > innerHeight * .7 ? 'start' : 'center', behavior: 'smooth' });
   const u = new SpeechSynthesisUtterance(p.textContent); u.lang = 'vi-VN'; u.voice = viVoice() || null;
-  u.onend = () => { if (my === run) speak(i + 1); };
+  u.onend = () => { if (my === run) speak(c, i + 1); };
   u.onerror = e => { if (my === run && e.error !== 'interrupted' && e.error !== 'canceled') hush(); };
   syn.speak(u);
 }
 $('say').onclick = () => {
   if (saying) return hush();
   if (!viVoice()) return alert('Máy này chưa có giọng đọc tiếng Việt. Bạn tải thêm giọng tiếng Việt trong phần cài đặt giọng nói của máy rồi mở lại trang.');
-  count('doc-tieng'); syn.cancel(); speak(firstSeen());
+  count('doc-tieng'); syn.cancel(); const h = here(); speak(h.c, h.p);
 };
 
-Site.init({ homeHref: '../' }); apply(); await shelf();
+Site.init({ homeHref: '../', onTheme: () => tint() }); apply(); await shelf();
 const id = history.state && history.state.b; if (id && !(await openBook(id))) history.replaceState(null, '');
+
+/* Lưu mã trang và phông chữ để lần sau mất mạng vẫn mở được; lần đầu vào thì trang chưa đi qua sw.js nên tự lưu ở đây */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => document.fonts.ready).then(() => caches.open('reader-1')).then(c =>
+  [location.href, 'mau.txt', ...performance.getEntriesByType('resource').map(r => r.name)].filter(u => !/goatcounter|sw\.js/.test(u)).forEach(async u => { if (!await c.match(u)) c.add(u).catch(() => {}); })).catch(() => {});
