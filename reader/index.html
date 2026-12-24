@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="/assets/stats.js?v=1"></script>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -41,6 +41,7 @@
     <p class="hint">PDF, EPUB hoặc TXT. File chỉ nằm trên máy bạn, không gửi đi đâu.</p>
     <input id="file" type="file" accept=".pdf,.epub,.txt,application/pdf,application/epub+zip,text/plain" hidden>
     <div id="work" hidden role="status"><b id="wT"></b><progress id="wP" max="1" value="0"></progress><span id="wS"></span></div>
+    <p class="hint" id="draft" hidden></p>
     <p id="err" role="alert" hidden></p>
     <ul id="books" aria-label="Các truyện đã mở"></ul>
     <p class="hint" id="keep" hidden>Truyện được lưu trong trình duyệt này. Bạn nhớ giữ file gốc, vì xoá dữ liệu trình duyệt hoặc lâu không vào trang thì truyện có thể mất.</p>
@@ -78,6 +79,6 @@
 </dialog>
 
 <script src="../assets/site.js?v=9"></script>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

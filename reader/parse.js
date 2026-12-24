@@ -101,12 +101,14 @@ function dropRunning(pages) {
   }
 }
 
-export function pdfParas(pages) {
+/* Ghép dòng của một chặng thành đoạn văn. prev: dòng cuối của chặng trước.
+   cont = true: đoạn đầu tiên nối tiếp đoạn cuối của chặng trước. */
+function pdfParas(pages, prev) {
   dropRunning(pages);
-  const all = pages.flat(), body = median(all.map(l => l.h)), gaps = [];
+  const body = median(pages.flatMap(p => p.map(l => l.h))), gaps = [];
   for (const p of pages) for (let i = 1; i < p.length; i++) { const g = p[i - 1].y - p[i].y; if (g > 0) gaps.push(g); }
   const gap = median(gaps), out = [];
-  let prev = null, wasHead = false;
+  let cont = false;
   for (const p of pages) {
     if (!p.length) continue;
     const left = median(p.map(l => l.x0)), L = Math.min(left, ...p.map(l => l.x0).filter(x => x > left - body * 3)), R = Math.max(...p.map(l => l.x1)), W = R - L || 1;
@@ -115,39 +117,60 @@ export function pdfParas(pages) {
       let brk = !prev || head;
       if (prev && !head) {
         const samePage = i > 0, dy = samePage ? prev.y - l.y : 0, short = (prev.R - prev.x1) / prev.W;
-        if (wasHead) brk = !(big && samePage && dy < prev.h * 2);                      // tên chương dài xuống dòng
+        if (prev.head) brk = !(big && samePage && dy < prev.h * 2);                     // tên chương dài xuống dòng
         else brk = dy > gap * 1.45 || l.x0 - L > body * .8 || short > .4 || (short > .08 && /[.!?…:”"»*]$/.test(prev.t));
+        if (brk && !prev.head && /^\p{Ll}/u.test(l.t) && /[\p{L},]$/u.test(prev.t)) brk = false;   // câu còn dở
       }
-      if (brk && !head && !wasHead && /^\p{Ll}/u.test(l.t) && /[\p{L},]$/u.test(prev.t)) brk = false;   // câu còn dở
-      if (brk) { out.push(l.t); wasHead = head; } else out[out.length - 1] += ' ' + l.t;
-      prev = { ...l, R, W };
+      if (!brk && !out.length) cont = true;
+      if (brk || !out.length) out.push(l.t); else out[out.length - 1] += ' ' + l.t;
+      prev = { ...l, R, W, head: brk ? head : prev.head };
     });
   }
-  return out;
+  return { paras: out, cont, prev };
 }
 
-async function readPdf(file, onProgress) {
+/* PDF dài hàng chục nghìn trang làm điện thoại hết bộ nhớ, vì pdf.js giữ lại dữ liệu của mọi trang đã đọc.
+   Nên đọc từng chặng STEP trang: hết chặng thì đóng pdf.js, mở lại cho chặng sau, và chỉ lấy đúng phần file đang cần.
+   saved.put(chặng) sau mỗi chặng, để lỡ trang bị tắt giữa chừng thì lần sau đọc tiếp từ saved.parts. */
+const STEP = 800;
+async function readPdf(file, onProgress, saved) {
   let lib;
   try { lib = await import(PDFJS + 'legacy/build/pdf.min.mjs'); } catch (e) { throw new UserError('Chưa tải được bộ đọc PDF. Bạn kiểm tra mạng rồi thử lại.'); }
   lib.GlobalWorkerOptions.workerSrc = PDFJS + 'legacy/build/pdf.worker.min.mjs';
-  const task = lib.getDocument({ data: await file.arrayBuffer(), cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, isEvalSupported: false, disableFontFace: true });
-  try {
-    let doc;
-    try { doc = await task.promise; } catch (e) {
-      throw new UserError(e.name === 'PasswordException' ? 'File PDF này có mật khẩu. Bạn gỡ mật khẩu rồi mở lại.' : 'File PDF này bị hỏng hoặc không đúng định dạng.');
-    }
-    const pages = [], N = doc.numPages;
-    for (let i = 1; i <= N; i += 8) {
-      const part = await Promise.all(Array.from({ length: Math.min(8, N - i + 1) }, async (_, k) => {
-        const pg = await doc.getPage(i + k), tc = await pg.getTextContent(); pg.cleanup(); return pageLines(tc.items);
-      }));
-      pages.push(...part); onProgress(pages.length / N, `Đang đọc trang ${pages.length} / ${N}`);
-    }
-    const text = pages.map(p => p.map(l => l.t).join('')).join('');
-    if (text.length < N * 20) throw new UserError('PDF này là ảnh chụp từng trang nên không lấy được chữ. Bạn cần bản PDF có chữ (bôi đen được).');
-    if ((text.match(/[\ufffd\ue000-\uf8ff]/g) || []).length > text.length * .05) throw new UserError('PDF này dùng phông chữ mã hoá riêng nên chữ lấy ra bị lỗi. Bạn thử bản PDF khác, hoặc bản EPUB, TXT.');
-    return pdfParas(pages);
-  } finally { task.destroy(); }
+  class FileRange extends lib.PDFDataRangeTransport {
+    requestDataRange(a, b) { file.slice(a, b).arrayBuffer().then(x => this.onDataRange(a, new Uint8Array(x)), () => this.lost?.()); }
+  }
+  const parts = [...saved.parts];
+  let at = parts.length ? parts.at(-1).end : 0, N = Infinity;
+  while (at < N) {
+    const range = new FileRange(file.size, null), lost = new Promise((_, no) => { range.lost = () => no(new UserError('Không đọc tiếp được file này. Bạn chọn lại file để đọc tiếp.')); });
+    lost.catch(() => {});
+    const task = lib.getDocument({ range, rangeChunkSize: 1 << 19, disableAutoFetch: true, disableStream: true, cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, isEvalSupported: false, disableFontFace: true });
+    try {
+      let doc;
+      try { doc = await Promise.race([task.promise, lost]); } catch (e) {
+        if (e instanceof UserError) throw e;
+        throw new UserError(e.name === 'PasswordException' ? 'File PDF này có mật khẩu. Bạn gỡ mật khẩu rồi mở lại.' : 'File PDF này bị hỏng hoặc không đúng định dạng.');
+      }
+      N = doc.numPages;
+      const end = N - at < STEP * 1.25 ? N : at + STEP, pages = [];   // chặng cuối quá ngắn thì gộp vào chặng trước
+      for (let i = at + 1; i <= end; i += 8) {
+        const part = await Promise.race([lost, Promise.all(Array.from({ length: Math.min(8, end - i + 1) }, async (_, k) => {
+          const pg = await doc.getPage(i + k), tc = await pg.getTextContent(); pg.cleanup(); return pageLines(tc.items);
+        }))]);
+        pages.push(...part); onProgress((at + pages.length) / N, `Đang đọc trang ${at + pages.length} / ${N}`);
+      }
+      const x = { ...pdfParas(pages, parts.at(-1)?.prev), end, N };
+      parts.push(x); at = end;
+      if (at < N) await saved.put(x);
+    } finally { await task.destroy(); }
+  }
+  const paras = [];
+  for (const x of parts) { if (x.cont && paras.length) paras[paras.length - 1] += ' ' + x.paras.shift(); for (const t of x.paras) paras.push(t); }
+  let len = 0, bad = 0; for (const t of paras) { len += t.length; bad += (t.match(/[\ufffd\ue000-\uf8ff]/g) || []).length; }
+  if (len < N * 20) throw new UserError('PDF này là ảnh chụp từng trang nên không lấy được chữ. Bạn cần bản PDF có chữ (bôi đen được).');
+  if (bad > len * .05) throw new UserError('PDF này dùng phông chữ mã hoá riêng nên chữ lấy ra bị lỗi. Bạn thử bản PDF khác, hoặc bản EPUB, TXT.');
+  return paras;
 }
 
 /* ---------- EPUB (file zip chứa các trang HTML) ---------- */
@@ -196,10 +219,11 @@ function decodeTxt(buf) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1258').decode(buf); }
 }
 
-export async function parseFile(file, onProgress = () => {}) {
+/* saved: { parts: các chặng PDF đã đọc lần trước, put(chặng) } */
+export async function parseFile(file, onProgress = () => {}, saved = { parts: [], put() {} }) {
   const ext = (/\.(\w+)$/.exec(file.name) || [])[1]?.toLowerCase();
   let title = clean(file.name.replace(/\.\w+$/, '').replace(/_+/g, ' ')), paras, parts;
-  if (ext === 'pdf') paras = await readPdf(file, onProgress);
+  if (ext === 'pdf') paras = await readPdf(file, onProgress, saved);
   else if (ext === 'epub') { const r = await readEpub(file, onProgress); paras = r.paras; parts = r.parts; title = r.title || title; }
   else if (ext === 'txt') paras = decodeTxt(await file.arrayBuffer()).split(/\r?\n/).map(clean).filter(Boolean);
   else throw new UserError('Trang này mở được file PDF, EPUB và TXT.');

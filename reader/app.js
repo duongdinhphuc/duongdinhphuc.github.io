@@ -1,4 +1,4 @@
-import { parseFile, UserError } from './parse.js?v=1';
+import { parseFile, UserError } from './parse.js?v=2';
 const $ = id => document.getElementById(id), esc = (tag, t, c) => { const e = document.createElement(tag); if (c) e.className = c; e.textContent = t; return e; };
 const count = n => window.stat && stat('reader/' + n, true);
 
@@ -15,13 +15,37 @@ async function tx(stores, mode, fn) {
 }
 const range = id => IDBKeyRange.bound([id, 0], [id, Infinity]);
 const saveBook = b => tx(['books'], 'readwrite', s => s.put(b));
-const addBook = (b, chapters) => tx(['books', 'chaps'], 'readwrite', (s, c) => { s.put(b); chapters.forEach((x, i) => c.put(x.p, [b.id, i])); });
+/* ghi từng nhóm chương cho nhẹ bộ nhớ; sách ghi sau cùng nên đang ghi dở thì sách chưa hiện trong tủ */
+async function addBook(b, chapters) {
+  await tx(['chaps'], 'readwrite', c => c.delete(range(b.id)));
+  for (let i = 0; i < chapters.length; i += 100) await tx(['chaps'], 'readwrite', c => { chapters.slice(i, i + 100).forEach((x, k) => c.put(x.p, [b.id, i + k])); });
+  await saveBook(b);
+}
 const chapter = (id, i) => tx(['chaps'], 'readonly', c => c.get([id, i]));
+
+/* File PDF đang đọc dở: cất tạm từng chặng ở kho riêng, lỡ trang bị tắt thì mở lại file sẽ đọc tiếp */
+const draftDb = () => new Promise((ok, no) => { const r = indexedDB.open('tu-truyen-tam', 1); r.onupgradeneeded = () => r.result.createObjectStore('parts', { autoIncrement: true }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function draftTx(mode, fn) {
+  const db = await draftDb();
+  try { const t = db.transaction('parts', mode), q = fn(t.objectStore('parts')); return await new Promise((ok, no) => { t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); } finally { db.close(); }
+}
+const draftInfo = () => { try { return JSON.parse(localStorage.getItem('reader.draft') || 'null'); } catch (e) { return null; } };
+async function dropDraft() { try { localStorage.removeItem('reader.draft'); await draftTx('readwrite', s => s.clear()); } catch (e) {} }
+async function draftFor(file) {
+  const d = draftInfo(); let parts = [];
+  try {
+    if (d && d.v === 1 && d.name === file.name && d.size === file.size) parts = await draftTx('readonly', s => s.getAll());
+    else await dropDraft();
+  } catch (e) {}
+  return { parts, async put(x) {
+    try { await draftTx('readwrite', s => s.add(x)); localStorage.setItem('reader.draft', JSON.stringify({ v: 1, name: file.name, size: file.size, end: x.end, N: x.N })); } catch (e) {}   // không cất được thì vẫn đọc tiếp bình thường
+  } };
+}
 
 /* ---------- Tủ truyện ---------- */
 const COLORS = ['#234b6b', '#2f6650', '#7b2f33', '#8a5a1c', '#474a6e', '#3f5d63'];
 const SAMPLE = 'mau';
-let books = [];
+let books = [], busy = false;
 const at = b => b.pos ? b.pos.c + 1 : 0;
 async function shelf() {
   try { books = (await tx(['books'], 'readonly', s => s.getAll())).sort((a, b) => (b.used || 0) - (a.used || 0)); } catch (e) { fail(new UserError('Trình duyệt đang chặn lưu dữ liệu (có thể do chế độ ẩn danh), nên chưa mở được truyện.')); return; }
@@ -36,6 +60,8 @@ async function shelf() {
     if (b.id !== SAMPLE) { const d = esc('button', '✕', 'del'); d.type = 'button'; d.dataset.del = b.id; d.title = 'Bỏ khỏi tủ'; d.setAttribute('aria-label', 'Bỏ khỏi tủ: ' + b.title); li.append(d); const r = esc('button', '✎', 'ren'); r.type = 'button'; r.dataset.ren = b.id; r.title = 'Đổi tên'; r.setAttribute('aria-label', 'Đổi tên: ' + b.title); li.append(r); }
     return li;
   }));
+  const d = !busy && draftInfo(); $('draft').hidden = !d;
+  if (d) $('draft').textContent = `“${d.name}” đang mở dở tới trang ${d.end} / ${d.N}. Bạn bấm Mở file truyện và chọn lại đúng file đó, trang sẽ đọc tiếp từ đây.`;
   $('shelf').classList.toggle('has', books.length > 0);
   $('keep').hidden = !books.some(b => b.id !== SAMPLE);
 }
@@ -68,20 +94,20 @@ function fail(e) {
   $('err').hidden = false;
 }
 async function store(file, id, onProgress) {
-  const { title, chapters } = await parseFile(file, onProgress);
+  const { title, chapters } = await parseFile(file, onProgress, id === SAMPLE ? undefined : await draftFor(file));
   const b = { id, title, n: chapters.length, titles: chapters.map(c => c.t), size: file.size, name: file.name, used: Date.now() };
-  await addBook(b, chapters); books.push(b); return b;
+  if (onProgress) onProgress(1, 'Đang xếp truyện vào tủ…');
+  await addBook(b, chapters); if (id !== SAMPLE) await dropDraft(); books.push(b); return b;
 }
-let busy = false;
 async function take(file) {
   if (!file || busy) return;
-  $('err').hidden = true;
+  $('err').hidden = $('draft').hidden = true;
   const same = books.find(b => b.name === file.name && b.size === file.size);
   if (same) return go(same.id);
   busy = true; awake(); $('open').disabled = true; $('work').hidden = false; $('wT').textContent = file.name; $('wS').textContent = 'Đang mở file…'; $('wP').value = 0;
   try {
     navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {});
-    const b = await store(file, 'b' + Date.now(), (p, s) => { $('wP').value = p; $('wS').textContent = s; });
+    const b = await store(file, 'f:' + file.size + ':' + file.name, (p, s) => { $('wP').value = p; $('wS').textContent = s; });
     count('mo-file'); await go(b.id);
   } catch (e) { fail(e); } finally { busy = false; if (!cur) sleepOk(); $('open').disabled = false; $('work').hidden = true; }
 }
