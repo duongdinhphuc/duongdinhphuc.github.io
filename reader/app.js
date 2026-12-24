@@ -44,26 +44,24 @@ async function draftFor(file) {
 
 /* ---------- Tủ truyện ---------- */
 const COLORS = ['#234b6b', '#2f6650', '#7b2f33', '#8a5a1c', '#474a6e', '#3f5d63'];
-const SAMPLE = 'mau';
 let books = [], busy = false;
 const at = b => b.pos ? b.pos.c + 1 : 0;
 async function shelf() {
   try { books = (await tx(['books'], 'readonly', s => s.getAll())).sort((a, b) => (b.used || 0) - (a.used || 0)); } catch (e) { fail(new UserError('Trình duyệt đang chặn lưu dữ liệu (có thể do chế độ ẩn danh), nên chưa mở được truyện.')); return; }
-  const list = books.some(b => b.id === SAMPLE) ? books : [...books, { id: SAMPLE, title: 'Ngọn đèn thứ chín', n: 3, hint: 'Truyện ngắn tự viết, đọc thử' }];
-  $('books').replaceChildren(...list.map(b => {
+  $('books').replaceChildren(...books.map(b => {
     const li = document.createElement('li'), bt = esc('button', '', 'bk'), cv = esc('span', '', 'cv'), rb = esc('span', '', 'rb'), i = document.createElement('i'), inf = esc('span', '', 'inf');
     bt.type = 'button'; bt.dataset.id = b.id;
     cv.style.setProperty('--c', COLORS[[...b.title].reduce((n, c) => n + c.codePointAt(0), 0) % COLORS.length]);
     i.style.width = at(b) / b.n * 100 + '%'; rb.append(i); cv.append(esc('span', b.title, 'lb'), rb);
-    inf.append(esc('b', b.pos ? 'Đọc tiếp' : 'Bắt đầu đọc'), b.pos ? b.titles[b.pos.c] : b.hint || b.n + ' chương');
+    inf.append(esc('b', b.pos ? 'Đọc tiếp' : 'Bắt đầu đọc'), b.pos ? b.titles[b.pos.c] : b.n + ' chương');
     bt.append(cv, inf); li.append(bt);
-    if (b.id !== SAMPLE) { const d = esc('button', '✕', 'del'); d.type = 'button'; d.dataset.del = b.id; d.title = 'Bỏ khỏi tủ'; d.setAttribute('aria-label', 'Bỏ khỏi tủ: ' + b.title); li.append(d); const r = esc('button', '✎', 'ren'); r.type = 'button'; r.dataset.ren = b.id; r.title = 'Đổi tên'; r.setAttribute('aria-label', 'Đổi tên: ' + b.title); li.append(r); }
+    const d = esc('button', '✕', 'del'); d.type = 'button'; d.dataset.del = b.id; d.title = 'Bỏ khỏi tủ'; d.setAttribute('aria-label', 'Bỏ khỏi tủ: ' + b.title); li.append(d); const r = esc('button', '✎', 'ren'); r.type = 'button'; r.dataset.ren = b.id; r.title = 'Đổi tên'; r.setAttribute('aria-label', 'Đổi tên: ' + b.title); li.append(r);
     return li;
   }));
   const d = !busy && draftInfo(); $('draft').hidden = !d;
   if (d) $('draft').textContent = `“${d.name}” đang mở dở tới trang ${d.end} / ${d.N}. Bạn bấm Mở file truyện và chọn lại đúng file đó, trang sẽ đọc tiếp từ đây.`;
   $('shelf').classList.toggle('has', books.length > 0);
-  $('keep').hidden = !books.some(b => b.id !== SAMPLE);
+  $('keep').hidden = !books.length;
 }
 $('books').addEventListener('click', async e => {
   const d = e.target.closest('[data-del]'), b = e.target.closest('[data-id]');
@@ -79,10 +77,6 @@ $('books').addEventListener('click', async e => {
 });
 async function go(id) {
   try {
-    if (id === SAMPLE && !books.some(b => b.id === SAMPLE)) {
-      const r = await fetch('mau.txt'); if (!r.ok) throw new Error(r.status);
-      await store(new File([await r.blob()], 'Ngọn đèn thứ chín.txt'), SAMPLE);
-    }
     count('mo-truyen'); history.pushState({ b: id }, ''); await openBook(id);
   } catch (e) { fail(e); }
 }
@@ -94,10 +88,32 @@ function fail(e) {
   $('err').hidden = false;
 }
 async function store(file, id, onProgress) {
-  const { title, chapters } = await parseFile(file, onProgress, id === SAMPLE ? undefined : await draftFor(file));
+  const { title, chapters } = await parseFile(file, onProgress, await draftFor(file));
   const b = { id, title, n: chapters.length, titles: chapters.map(c => c.t), size: file.size, name: file.name, used: Date.now() };
   if (onProgress) onProgress(1, 'Đang xếp truyện vào tủ…');
-  await addBook(b, chapters); if (id !== SAMPLE) await dropDraft(); books.push(b); return b;
+  await addBook(b, chapters); await dropDraft(); books.push(b); return b;
+}
+/* Mở bản khác của một bộ đã có trong tủ (file dịch tốt hơn, PDF sang EPUB...): tìm bản cũ và chương tương ứng để đọc tiếp */
+const words = s => new Set(fold(s).match(/[a-z0-9]+/g) || []), volume = s => (/\b(?:tap|quyen|phan)\W*(\d+)/.exec(fold(s)) || [])[1];
+function alike(a, b) {
+  if (volume(a) !== volume(b)) return false;
+  const x = words(a), y = words(b), same = [...x].filter(w => y.has(w)).length, min = Math.min(x.size, y.size);
+  return same >= 2 ? same / min >= .6 : same === 1 && x.size === 1 && y.size === 1;
+}
+const older = b => books.filter(x => x.id !== b.id && x.pos && (x.pos.c || x.pos.p) && (alike(x.title, b.title) || alike(x.name.replace(/\.\w+$/, ''), b.name.replace(/\.\w+$/, '')))).sort((x, y) => y.used - x.used)[0];
+const numOf = t => +(/(?:chuong|hoi|chapter)\s*(?:thu\s+)?(\d+)/.exec(fold(t)) || [])[1] || 0;
+async function sameSpot(a, b) {
+  const t = a.titles[a.pos.c], num = numOf(t), of = x => x.titles.flatMap((k, i) => numOf(k) === num ? [i] : []), hits = num ? of(b) : [];
+  let c = hits.find(i => fold(b.titles[i]) === fold(t)) ?? hits[Math.min(of(a).indexOf(a.pos.c), hits.length - 1)] ?? b.titles.findIndex(k => fold(k) === fold(t));
+  const sure = c >= 0; if (!sure) c = Math.floor(a.pos.c / a.n * b.n);   // không có chương cùng số, cùng tên: ước theo tiến độ
+  const line = ((await chapter(a.id, a.pos.c)) || [])[a.pos.p], p = line && line.length > 20 ? (await chapter(b.id, c)).indexOf(line) : 0;
+  return { c, p: Math.max(0, p), sure };   // cùng bản dịch thì về đúng đoạn, khác bản dịch thì về đầu chương
+}
+async function carry(b) {
+  const a = older(b); if (!a) return;
+  const { c, p, sure } = await sameSpot(a, b);
+  if (!confirm(`Truyện này giống "${a.title}" trong tủ, bạn đang đọc tới "${a.titles[a.pos.c]}".\n\nĐọc tiếp bản mới từ ${sure ? '' : 'khoảng '}"${b.titles[c]}"?\nBấm Huỷ để đọc từ đầu. Bản cũ vẫn còn trong tủ.`)) return;
+  b.pos = { c, p }; await saveBook(b);
 }
 async function take(file) {
   if (!file || busy) return;
@@ -108,7 +124,7 @@ async function take(file) {
   try {
     navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {});
     const b = await store(file, 'f:' + file.size + ':' + file.name, (p, s) => { $('wP').value = p; $('wS').textContent = s; });
-    count('mo-file'); await go(b.id);
+    count('mo-file'); await carry(b); await go(b.id);
   } catch (e) { fail(e); } finally { busy = false; if (!cur) sleepOk(); $('open').disabled = false; $('work').hidden = true; }
 }
 $('open').onclick = () => $('file').click();
@@ -264,4 +280,4 @@ const id = history.state && history.state.b; if (id && !(await openBook(id))) hi
 
 /* Lưu mã trang và phông chữ để lần sau mất mạng vẫn mở được; lần đầu vào thì trang chưa đi qua sw.js nên tự lưu ở đây */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => document.fonts.ready).then(() => caches.open('reader-1')).then(c =>
-  [location.href, 'mau.txt', ...performance.getEntriesByType('resource').map(r => r.name)].filter(u => !/goatcounter|sw\.js/.test(u)).forEach(async u => { if (!await c.match(u)) c.add(u).catch(() => {}); })).catch(() => {});
+  [location.href, ...performance.getEntriesByType('resource').map(r => r.name)].filter(u => !/goatcounter|sw\.js/.test(u)).forEach(async u => { if (!await c.match(u)) c.add(u).catch(() => {}); })).catch(() => {});
