@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tủ truyện 📖</title>
+<meta name="description" content="Mở file truyện PDF, EPUB, TXT của bạn và đọc thoải mái: tự tách chương, nền giấy cũ, chỉnh cỡ chữ, nhớ chỗ đang đọc. File chỉ nằm trên máy bạn.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://duongdinhphuc.github.io/reader/">
+<meta property="og:title" content="Tủ truyện 📖">
+<meta property="og:description" content="Mở file PDF, EPUB, TXT của bạn: tự tách chương, nền giấy cũ, chỉnh cỡ chữ, nhớ chỗ đang đọc.">
+<meta property="og:image" content="https://duongdinhphuc.github.io/reader/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://duongdinhphuc.github.io/reader/og-image.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
+<script src="../assets/theme-init.js?v=6"></script>
+<link rel="stylesheet" href="../assets/site.css?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="/assets/stats.js?v=1"></script>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<main id="shelf">
+  <svg class="hills" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path class="h1" d="M0 250 Q90 200 150 150 Q190 90 225 160 Q300 235 380 215 Q450 190 505 95 Q530 60 560 110 Q610 205 700 215 Q800 220 865 130 Q900 85 930 145 Q1000 230 1200 190V420H0Z"/>
+    <path class="h2" d="M0 310 Q110 285 190 240 Q250 185 300 250 Q390 315 520 290 Q640 260 705 200 Q745 160 790 225 Q870 310 1000 280 Q1110 250 1200 265V420H0Z"/>
+    <path class="h3" d="M0 360 Q160 330 280 335 Q430 345 560 350 Q720 350 860 325 Q1010 300 1200 345V420H0Z"/>
+    <circle class="lamp" cx="532" cy="80" r="5"/>
+  </svg>
+  <div class="wrap">
+    <h1>Tủ truyện</h1>
+    <p class="lead">Mở file truyện của bạn, đọc tới đâu trang nhớ tới đó.</p>
+    <button class="main" id="open" type="button">Mở file truyện</button>
+    <p class="hint">PDF, EPUB hoặc TXT. File chỉ nằm trên máy bạn, không gửi đi đâu.</p>
+    <input id="file" type="file" accept=".pdf,.epub,.txt,application/pdf,application/epub+zip,text/plain" hidden>
+    <div id="work" hidden role="status"><b id="wT"></b><progress id="wP" max="1" value="0"></progress><span id="wS"></span></div>
+    <p id="err" role="alert" hidden></p>
+    <ul id="books" aria-label="Các truyện đã mở"></ul>
+    <p class="hint" id="keep" hidden>Truyện được lưu trong trình duyệt này. Bạn nhớ giữ file gốc, vì xoá dữ liệu trình duyệt hoặc lâu không vào trang thì truyện có thể mất.</p>
+  </div>
+</main>
+
+<div id="read" hidden>
+  <header id="bar">
+    <button class="ib" id="back" type="button" aria-label="Về tủ truyện" title="Về tủ truyện">←</button>
+    <button id="where" type="button" title="Mở mục lục"><b id="bT"></b><span id="bC"></span></button>
+    <button class="ib" id="say" type="button" aria-label="Đọc thành tiếng" title="Đọc thành tiếng" aria-pressed="false">🔊</button>
+    <button class="ib" id="set" type="button" aria-label="Chỉnh chữ và nền" title="Chỉnh chữ và nền">Aa</button>
+    <i id="prog"></i>
+  </header>
+  <article id="page" tabindex="-1"><h2 id="cT"></h2><div id="cP"></div>
+    <nav class="turn"><button id="prev" type="button">← Chương trước</button><button id="toc2" type="button">Mục lục</button><button id="next" type="button">Chương sau →</button></nav>
+  </article>
+</div>
+
+<dialog id="toc" aria-labelledby="tocH">
+  <div class="dh"><h3 id="tocH">Mục lục</h3><button class="ib" type="button" data-x aria-label="Đóng">✕</button></div>
+  <input id="q" type="search" placeholder="Tìm số chương hoặc tên chương" aria-label="Tìm chương">
+  <ol id="list"></ol>
+</dialog>
+
+<dialog id="opts" aria-labelledby="oH">
+  <div class="dh"><h3 id="oH">Chữ và nền</h3><button class="ib" type="button" data-x aria-label="Đóng">✕</button></div>
+  <div class="row"><span>Cỡ chữ</span><div class="step"><button type="button" data-fs="-1" aria-label="Chữ nhỏ hơn">A−</button><output id="fsV"></output><button type="button" data-fs="1" aria-label="Chữ to hơn">A+</button></div></div>
+  <div class="row"><span>Giãn dòng</span><div class="step"><button type="button" data-lh="-1" aria-label="Dòng sít hơn">−</button><output id="lhV"></output><button type="button" data-lh="1" aria-label="Dòng thoáng hơn">+</button></div></div>
+  <div class="row"><span>Nền</span><div class="seg" data-k="bg"><button type="button" data-v="paper">Giấy cũ</button><button type="button" data-v="white">Trắng</button><button type="button" data-v="night">Đêm</button></div></div>
+  <div class="row"><span>Kiểu chữ</span><div class="seg" data-k="font"><button type="button" data-v="serif">Có chân</button><button type="button" data-v="sans">Không chân</button></div></div>
+  <div class="row"><span>Nhạc nền</span><button class="pill" id="mus" type="button"></button></div>
+</dialog>
+
+<script src="../assets/site.js?v=9"></script>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
