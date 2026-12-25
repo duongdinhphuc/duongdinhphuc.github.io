@@ -1,4 +1,5 @@
 import { parseFile, UserError } from './parse.js?v=2';
+import { Sync } from './sync.js?v=1';
 const $ = id => document.getElementById(id), esc = (tag, t, c) => { const e = document.createElement(tag); if (c) e.className = c; e.textContent = t; return e; };
 const count = n => window.stat && stat('reader/' + n, true);
 
@@ -113,7 +114,7 @@ async function carry(b) {
   const a = older(b); if (!a) return;
   const { c, p, sure } = await sameSpot(a, b);
   if (!confirm(`Truyện này giống "${a.title}" trong tủ, bạn đang đọc tới "${a.titles[a.pos.c]}".\n\nĐọc tiếp bản mới từ ${sure ? '' : 'khoảng '}"${b.titles[c]}"?\nBấm Huỷ để đọc từ đầu. Bản cũ vẫn còn trong tủ.`)) return;
-  b.pos = { c, p }; await saveBook(b);
+  b.pos = { c, p, at: Date.now() }; await saveBook(b);
 }
 async function take(file) {
   if (!file || busy) return;
@@ -150,12 +151,12 @@ const TOP = 84, secs = () => [...$('flow').children], secOf = i => $('flow').que
 history.scrollRestoration = 'manual';
 async function openBook(id) {
   const b = await tx(['books'], 'readonly', s => s.get(id)); if (!b) return false;
-  cur = b; b.used = Date.now(); buildToc(); from = null; awake();
+  cur = b; if (b.pos) b.pos.at ??= b.used || 0; b.used = Date.now(); buildToc(); from = null; awake();
   $('shelf').hidden = true; $('read').hidden = false; document.body.classList.add('reading'); document.title = b.title; $('bT').textContent = b.title; tint();
   // chờ phông chữ (tối đa 0,8 giây) để chỗ đang đọc không bị xê dịch sau khi đã cuộn tới
   if (o.font === 'serif') await Promise.race([Promise.all([400, 700].map(w => document.fonts.load(w + ' 19px Literata', 'aạ'))).catch(() => {}), new Promise(k => setTimeout(k, 800))]);
   if (cur !== b) return true;
-  await show(b.pos ? b.pos.c : 0, b.pos ? b.pos.p : 0); return true;
+  await show(b.pos ? b.pos.c : 0, b.pos ? b.pos.p : 0); syncPull(); return true;
 }
 function section(i, ps) {
   const s = document.createElement('section'), tx = esc('div', '', 'tx');
@@ -186,7 +187,8 @@ function here() {
 function mark() {
   if (!cur || !$('flow').lastChild) return;
   const h = here(), r = h.s.getBoundingClientRect(), done = Math.min(1, Math.max(0, (innerHeight - r.top) / r.height)); ci = h.c;
-  cur.pos = { c: h.c, p: h.p }; saveBook(cur).catch(() => {});
+  const was = cur.pos;   // at = lúc người đọc thật sự đổi chỗ; mở lại đúng chỗ cũ thì giữ nguyên
+  cur.pos = { c: h.c, p: h.p, at: !was ? 0 : was.c === h.c && was.p === h.p ? was.at || 0 : Date.now() }; saveBook(cur).catch(() => {}); send();
   const rest = [...paras(h.s)].slice(h.p).reduce((n, x) => n + x.textContent.length, 0), all = (h.c + done) / cur.n * 100;
   $('bC').textContent = cur.titles[ci]; $('prev').disabled = !ci; $('next').disabled = ci === cur.n - 1;
   $('left').textContent = `Còn khoảng ${Math.max(1, Math.round(rest / 1100))} phút hết chương`;   // chừng 250 tiếng mỗi phút
@@ -200,14 +202,65 @@ addEventListener('scroll', () => {
   if (!$('end').hidden && document.documentElement.scrollHeight - y - innerHeight < 60) $('bar').classList.remove('off');
   clearTimeout(mT); mT = setTimeout(() => { mark(); awake(); }, 200); grow();
 }, { passive: true });
-addEventListener('pagehide', () => { mark(); hush(); });
+addEventListener('pagehide', () => { mark(); send(true); hush(); });
 $('page').addEventListener('click', () => { if (!String(getSelection())) $('bar').classList.toggle('off'); awake(); });
 const turn = d => { const i = ci + d; if (cur && i >= 0 && i < cur.n) { const on = saying; hush(); return show(i).then(() => { if (on) speak(i, 0); }); } };
 $('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1);
 addEventListener('keydown', e => { if (!cur || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1); });
-function closeBook() { mark(); hush(); sleepOk(); cur = null; ticket++; $('flow').replaceChildren(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('read').hidden = true; $('shelf').hidden = false; document.body.classList.remove('reading'); document.title = 'Tủ truyện 📖'; tint(); scrollTo(0, 0); return shelf(); }
+function closeBook() { mark(); send(true); $('far').hidden = true; hush(); sleepOk(); cur = null; ticket++; $('flow').replaceChildren(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('read').hidden = true; $('shelf').hidden = false; document.body.classList.remove('reading'); document.title = 'Tủ truyện 📖'; tint(); scrollTo(0, 0); return shelf(); }
 $('back').onclick = () => history.back();
 addEventListener('popstate', e => { const id = e.state && e.state.b; if (id) openBook(id).then(ok => ok || closeBook()); else if (cur) closeBook(); });
+
+/* ---------- Đồng bộ chỗ đang đọc với máy khác (sync.js) ---------- */
+const bkey = b => b.size + ':' + b.n;   // cùng một file thì hai máy ra cùng mã, dù đổi tên
+const spot = b => ({ c: b.pos.c, p: b.pos.p, t: b.titles[b.pos.c], at: b.pos.at ?? b.used ?? 0 });
+let sendT = 0, sendAt = 0, farPos = null;
+/* gửi sau khi ngừng cuộn 4 giây, cách nhau ít nhất 20 giây; rời trang thì gửi ngay */
+function send(now) {
+  clearTimeout(sendT); const b = cur; if (!b || !Sync.on() || !b.pos || !b.pos.at || b.pos.at === b.sent) return;
+  if (!now) { sendT = setTimeout(() => send(true), Math.max(4000, sendAt + 20000 - Date.now())); return; }
+  sendAt = Date.now(); const x = spot(b);
+  Sync.put(bkey(b), x, b.ack).then(ok => { if (ok) b.sent = x.at; else if (cur === b) offer(); }).catch(() => {});   // mất mạng thì lần cuộn sau hoặc khi có mạng sẽ gửi lại
+}
+async function syncPull() { const b = cur; if (!b || !Sync.on()) return; try { await Sync.pull(); if (cur === b) { offer(); send(); } } catch (e) {} }
+function offer() {
+  const r = Sync.other(bkey(cur), cur.ack); $('far').hidden = true; if (!r) return;
+  const c = cur.titles[r.c] === r.t ? r.c : cur.titles.indexOf(r.t), at = cur.pos || { c: 0, p: 0 };
+  if (c < 0 || (c === at.c && Math.abs(r.p - at.p) < 3)) { cur.ack = r.at; saveBook(cur).catch(() => {}); return; }
+  farPos = { c, p: r.p, at: r.at };
+  $('farT').textContent = `Máy kia đọc tới “${r.t}” (${new Date(r.at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' })})`;
+  $('far').hidden = false;
+}
+$('farGo').onclick = () => { const f = farPos; $('far').hidden = true; hush(); from = cur.pos; cur.ack = f.at; show(f.c, f.p); };
+$('farNo').onclick = () => { $('far').hidden = true; cur.ack = farPos.at; cur.pos.at = Date.now(); saveBook(cur).catch(() => {}); send(true); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { mark(); send(true); } else syncPull(); });
+addEventListener('focus', syncPull); addEventListener('online', syncPull);
+
+const SYNC_ERR = { gone: 'Mã ghép này không còn dùng được. Bạn tạo mã mới ở máy kia.', limit: 'Hôm nay bạn đã tạo đủ 3 mã ghép. Mai bạn thử lại nhé.', net: 'Chưa kết nối được. Bạn kiểm tra mạng rồi thử lại.' };
+const syncSay = t => { $('sMsg').textContent = t; $('sMsg').hidden = !t; }, syncFail = e => syncSay(SYNC_ERR[e.message] || SYNC_ERR.net);
+async function syncUI() {
+  const on = Sync.on(); $('sOff').hidden = on; $('sOn').hidden = !on; $('sync').textContent = on ? 'Đang đồng bộ với máy khác' : 'Đồng bộ với máy khác';
+  if (on && $('syncD').open) { $('sLink').value = Sync.link(); try { $('sQr').innerHTML = await Sync.qr(); } catch (e) { $('sQr').textContent = ''; } }
+}
+async function syncDo(fn, done) {
+  if (!$('syncD').open) $('syncD').showModal(); syncSay('Đang kết nối…'); $('sNew').disabled = $('sJoin').disabled = true;
+  try {
+    await fn(); count('dong-bo');
+    for (const b of books) if (b.pos) await Sync.put(bkey(b), spot(b), b.ack);   // chỗ đọc máy kia gửi trước thì giữ nguyên, mở truyện sẽ hỏi
+    syncSay(done);
+  } catch (e) { syncFail(e); } finally { $('sNew').disabled = $('sJoin').disabled = false; syncUI(); }
+}
+function syncJoin(k) {
+  if (Sync.same(k)) { $('syncD').open || $('syncD').showModal(); syncSay('Máy này đã ghép bằng mã này rồi.'); return syncUI(); }
+  if (confirm(Sync.on() ? 'Máy này đang ghép bằng mã khác. Đổi sang mã mới?' : 'Ghép máy này để đồng bộ chỗ đang đọc?')) return syncDo(() => Sync.join(k), 'Đã ghép xong. Bạn mở cùng file truyện này ở cả hai máy là được.');
+}
+function fromHash() { const k = Sync.key(location.hash); if (!k) return; history.replaceState(history.state, '', location.pathname + location.search); syncJoin(k); }
+addEventListener('hashchange', fromHash);
+$('sync').onclick = () => { syncSay(''); $('syncD').showModal(); syncUI(); if (Sync.on()) Sync.pull().catch(syncFail); };
+$('sNew').onclick = () => syncDo(() => Sync.create(), 'Đã tạo mã. Giờ bạn quét mã này bằng máy kia.');
+$('sPaste').onsubmit = e => { e.preventDefault(); const k = Sync.key($('sIn').value); if (k) { $('sIn').value = ''; syncJoin(k); } else syncSay('Link ghép chưa đúng. Bạn chép lại cả link từ máy kia nhé.'); };
+$('sCopy').onclick = async () => { try { await navigator.clipboard.writeText($('sLink').value); syncSay('Đã chép link.'); } catch (e) { $('sLink').select(); syncSay('Bạn giữ vào link rồi chọn Sao chép.'); } };
+$('sStop').onclick = () => { if (confirm('Ngừng đồng bộ trên máy này?\nTruyện và chỗ đang đọc trên máy vẫn giữ nguyên.')) { Sync.stop(); syncSay('Đã ngừng đồng bộ trên máy này.'); syncUI(); } };
 
 /* ---------- Mục lục ---------- */
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -275,9 +328,10 @@ $('say').onclick = () => {
   count('doc-tieng'); syn.cancel(); const h = here(); speak(h.c, h.p);
 };
 
-Site.init({ homeHref: '../', onTheme: () => tint() }); apply(); await shelf();
+Site.init({ homeHref: '../', onTheme: () => tint() }); apply(); syncUI(); await shelf();
 const id = history.state && history.state.b; if (id && !(await openBook(id))) history.replaceState(null, '');
+fromHash();
 
 /* Lưu mã trang và phông chữ để lần sau mất mạng vẫn mở được; lần đầu vào thì trang chưa đi qua sw.js nên tự lưu ở đây */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => document.fonts.ready).then(() => caches.open('reader-1')).then(c =>
-  [location.href, ...performance.getEntriesByType('resource').map(r => r.name)].filter(u => !/goatcounter|sw\.js/.test(u)).forEach(async u => { if (!await c.match(u)) c.add(u).catch(() => {}); })).catch(() => {});
+  [location.href, ...performance.getEntriesByType('resource').map(r => r.name)].filter(u => !/goatcounter|firestore|identitytoolkit|securetoken|sw\.js/.test(u)).forEach(async u => { if (!await c.match(u)) c.add(u).catch(() => {}); })).catch(() => {});

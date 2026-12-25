@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="/assets/stats.js?v=1"></script>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -39,6 +39,7 @@
     <p class="lead">Mở file truyện của bạn, đọc tới đâu trang nhớ tới đó.</p>
     <button class="main" id="open" type="button">Mở file truyện</button>
     <p class="hint">PDF, EPUB hoặc TXT. File chỉ nằm trên máy bạn, không gửi đi đâu.</p>
+    <button id="sync" type="button">Đồng bộ với máy khác</button>
     <input id="file" type="file" accept=".pdf,.epub,.txt,application/pdf,application/epub+zip,text/plain" hidden>
     <div id="work" hidden role="status"><b id="wT"></b><progress id="wP" max="1" value="0"></progress><span id="wS"></span></div>
     <p class="hint" id="draft" hidden></p>
@@ -56,11 +57,29 @@
     <button class="ib" id="set" type="button" aria-label="Chỉnh chữ và nền" title="Chỉnh chữ và nền">Aa</button>
   </header>
   <article id="page"><div id="flow"></div><p id="end" hidden>Hết truyện</p></article>
+  <div id="far" role="status" hidden><p id="farT"></p><button id="farGo" type="button">Đọc tiếp từ đó</button><button id="farNo" type="button">Ở lại đây</button></div>
   <footer id="foot">
     <div id="stat"><span id="left"></span><span id="pct"></span></div><i id="prog"></i>
     <nav aria-label="Chuyển chương"><button id="prev" type="button">← Trước</button><button id="toc2" type="button">Mục lục</button><button id="next" type="button">Sau →</button></nav>
   </footer>
 </div>
+
+<dialog id="syncD" aria-labelledby="sH">
+  <div class="dh"><h3 id="sH">Đồng bộ với máy khác</h3><button class="ib" type="button" data-x aria-label="Đóng">✕</button></div>
+  <p id="sMsg" role="status" hidden></p>
+  <div id="sOff">
+    <p>Đọc dở ở máy này, mở máy kia sẽ đọc tiếp đúng chỗ. Hai máy cần mở cùng một file truyện.</p>
+    <button class="pill go" id="sNew" type="button">Tạo mã ghép</button>
+    <form id="sPaste"><label for="sIn">Máy kia đã có mã? Dán link ghép vào đây</label><div class="ln"><input id="sIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#ghep=…"><button class="pill" id="sJoin">Ghép</button></div></form>
+  </div>
+  <div id="sOn" hidden>
+    <p>Quét mã này bằng camera của máy kia, hoặc gửi link cho máy đó.</p>
+    <div id="sQr" role="img" aria-label="Mã QR để ghép máy"></div>
+    <div class="ln"><input id="sLink" readonly aria-label="Link ghép máy"><button class="pill" id="sCopy" type="button">Chép link</button></div>
+    <p class="sm">Chỉ gửi chỗ đang đọc, đã mã hoá. Ai có mã này thì xem và sửa được chỗ đọc của bạn, nên đừng chia sẻ mã.</p>
+    <button class="pill" id="sStop" type="button">Ngừng đồng bộ trên máy này</button>
+  </div>
+</dialog>
 
 <dialog id="toc" aria-labelledby="tocH">
   <div class="dh"><h3 id="tocH">Mục lục</h3><button class="ib" type="button" data-x aria-label="Đóng">✕</button></div>
@@ -79,6 +98,6 @@
 </dialog>
 
 <script src="../assets/site.js?v=9"></script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
