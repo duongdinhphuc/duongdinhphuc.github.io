@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chúc mừng năm mới 🧧</title>
+<title>Chúc mừng năm mới 🌸</title>
 <meta name="description" content="Đếm ngược tới Tết, gửi lì xì online và treo điều ước năm mới lên cành.">
 <!-- Ảnh xem trước khi chia sẻ (dùng chung cho cả link lì xì). Không đặt og:url để mỗi link lì xì giữ địa chỉ riêng. -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Chúc mừng năm mới 🧧">
-<meta property="og:description" content="Bạn có một bao lì xì đầu năm! Mở ra xem may mắn gì nhé 🧧">
-<meta property="og:image" content="https://duongdinhphuc.github.io/lunar-new-year/og-image.jpg">
+<meta property="og:title" content="Chúc mừng năm mới 🌸">
+<meta property="og:description" content="Bạn có một bao lì xì đầu năm! Mở ra xem may mắn gì nhé 🌸">
+<meta property="og:image" content="https://duongdinhphuc.github.io/lunar-new-year/og-image.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧧</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 104'><rect x='2' y='2' width='76' height='100' rx='10' fill='%23d8232f'/><path d='M2 12a10 10 0 0 1 10-10h56a10 10 0 0 1 10 10v12Q40 50 2 24z' fill='%23b3131f'/><path d='M2 24Q40 50 78 24' fill='none' stroke='%23f6cf6b' stroke-width='3'/><circle cx='40' cy='54' r='27' fill='%23f9d978'/><text x='40' y='62.5' text-anchor='middle' font-family='Nunito,Arial,sans-serif' font-size='24' font-weight='800' fill='%23a80f1b'>Lộc</text></svg>">
 <script src="../assets/theme-init.js?v=6"></script>
 <link rel="stylesheet" href="../assets/site.css?v=6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,6 +53,8 @@
 
   /* ---------- Hero ---------- */
   .hero{text-align:center}
+  /* bao lì xì chữ Việt, dùng thay biểu tượng lì xì của máy (có in chữ Hán) */
+  .bao{display:inline-block;flex:none;width:.96em;height:1.25em;vertical-align:-.24em;background:center/contain no-repeat url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 104'><rect x='2' y='2' width='76' height='100' rx='10' fill='%23d8232f'/><path d='M2 12a10 10 0 0 1 10-10h56a10 10 0 0 1 10 10v12Q40 50 2 24z' fill='%23b3131f'/><path d='M2 24Q40 50 78 24' fill='none' stroke='%23f6cf6b' stroke-width='3'/><circle cx='40' cy='54' r='27' fill='%23f9d978'/><text x='40' y='62.5' text-anchor='middle' font-family='Nunito,Arial,sans-serif' font-size='24' font-weight='800' fill='%23a80f1b'>Lộc</text></svg>")}
   .chip{display:inline-flex;gap:.45rem;align-items:center;font-size:var(--fs-label);color:var(--muted);background:var(--surface2);border:1px solid var(--line);padding:.35rem .85rem;border-radius:999px}
   .hero h1{font-family:var(--font-display);font-weight:400;font-size:var(--fs-display);line-height:1.1;margin-top:10px;
            background:linear-gradient(100deg,var(--g1),var(--g2) 45%,var(--g3) 70%,var(--g1));background-size:250% 100%;
@@ -532,7 +534,7 @@
       </div>
 
       <div class="controls">
-        <button class="btn gold" id="shakeBtn">🧧 Cây lộc</button>
+        <button class="btn gold" id="shakeBtn"><i class="bao" aria-hidden="true"></i> Cây lộc</button>
         <button class="btn ghost" id="motionBtn" hidden>📳 Lắc điện thoại để hái lộc</button>
         <p class="status" id="status"></p>
         <p class="tally" id="tally" hidden></p>
@@ -540,7 +542,7 @@
     </section>
 
     <section class="lxo" id="lixi">
-      <h2>🧧 Lì xì online</h2>
+      <h2><i class="bao" aria-hidden="true"></i> Lì xì online</h2>
       <p>Tạo bao lì xì kèm lời chúc, gửi link cho người thân. Người nhận chọn một trong những bao úp để xem mình được bao nhiêu.</p>
       <div class="mk">
         <div class="row">
@@ -554,7 +556,7 @@
         <label>Mệnh giá trong các bao úp <span id="lxN"></span></label>
         <div class="chips" id="lxAmts"></div>
         <p class="note">Chọn từ 2 đến 6 mệnh giá, mỗi mệnh giá là một bao. Đây là lì xì tượng trưng: trang không chuyển tiền thật.</p>
-        <div class="go"><button class="btn gold" id="lxMake" type="button">🧧 Tạo link lì xì</button></div>
+        <div class="go"><button class="btn gold" id="lxMake" type="button"><i class="bao" aria-hidden="true"></i> Tạo link lì xì</button></div>
         <div class="lxout" id="lxOut" hidden>
           <input id="lxLink" readonly aria-label="Link lì xì">
           <div class="acts">
@@ -619,7 +621,7 @@
       <div class="body"></div>
       <div class="card" id="qcard">
         <span class="rank" id="qRank">Đại Cát</span>
-        <div class="ic" id="qIc">🧧</div>
+        <div class="ic" id="qIc"><i class="bao" aria-hidden="true"></i></div>
         <h3 id="qTitle">Vạn sự như ý</h3>
         <p id="qText"></p>
         <div class="lucky"><span id="qNum"></span><span id="qColor"></span></div>
@@ -640,7 +642,7 @@
 </div>
 <!-- Lì xì online: màn người nhận chọn bao -->
 <div class="rv" id="rv" hidden role="dialog" aria-modal="true" aria-labelledby="rvTo">
-  <span class="chip" id="rvChip">🧧 Lì xì năm mới</span>
+  <span class="chip" id="rvChip"><i class="bao" aria-hidden="true"></i> Lì xì năm mới</span>
   <h2 id="rvTo">Gửi bạn</h2>
   <p class="hint" id="rvHint">Chọn một bao lì xì nhé</p>
   <div class="pks" id="pks"></div>
@@ -649,9 +651,9 @@
     <div class="amt" id="resAmt"></div>
     <p class="msg" id="resMsg"></p>
     <p class="from" id="resFrom"></p>
-    <p class="sym">Lì xì tượng trưng kèm lời chúc 🧧</p>
+    <p class="sym">Lì xì tượng trưng kèm lời chúc <i class="bao" aria-hidden="true"></i></p>
     <div class="acts">
-      <button class="btn gold" id="rvBack" type="button">🧧 Gửi lì xì lại</button>
+      <button class="btn gold" id="rvBack" type="button"><i class="bao" aria-hidden="true"></i> Gửi lì xì lại</button>
       <button class="btn ghost" id="rvHome" type="button">🌸 Vào trang Tết</button>
     </div>
   </div>
@@ -669,7 +671,7 @@
 <!-- Thanh biểu tượng nổi: hiện khi đã cuộn qua lời chào, tự sáng phần đang xem -->
 <nav class="dock" id="dock" aria-label="Các phần của trang">
   <a href="#hai-loc" data-label="Hái lộc"><span aria-hidden="true">🌸</span><b>Hái lộc</b></a>
-  <a href="#lixi" data-label="Lì xì online"><span aria-hidden="true">🧧</span><b>Lì xì online</b></a>
+  <a href="#lixi" data-label="Lì xì online"><span aria-hidden="true"><i class="bao" aria-hidden="true"></i></span><b>Lì xì online</b></a>
   <a href="#wish" data-label="Cây điều ước"><span aria-hidden="true">🎋</span><b>Cây điều ước</b></a>
   <a href="#wAll" data-label="Tường điều ước"><span aria-hidden="true">📜</span><b>Tường điều ước</b></a>
 </nav>
@@ -682,7 +684,9 @@ const $=id=>document.getElementById(id);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const R=(a,b)=>a+Math.random()*(b-a);
 const pad=n=>String(n).padStart(2,'0');
-let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+/* Ghi chữ vào ô, chỗ nào có {bao} thì chèn hình bao lì xì chữ Lộc */
+function setT(el,m){el.textContent='';String(m).split('{bao}').forEach((p,i)=>{if(i){const b=document.createElement('i');b.className='bao';b.setAttribute('aria-hidden','true');el.append(b)}el.append(p)})}
+let toastT=0;function toast(m){const t=$('toast');setT(t,m);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 
 /* =========================================================
    TẾT: năm, ngày giao thừa, chế độ theo thời điểm
@@ -829,13 +833,13 @@ function hangEnvelopes(n=ENV_AT.length){
   updateTally();
 }
 hangEnvelopes();
-function updateTally(){if(!HAI_MO)return;const left=envs.filter(e=>!e.taken).length;const t=$('tally');t.hidden=false;t.textContent=left?`🧧 Còn ${left} bao lì xì trên cây`:''}
+function updateTally(){if(!HAI_MO)return;const left=envs.filter(e=>!e.taken).length;const t=$('tally');t.hidden=false;setT(t,left?`{bao} Còn ${left} bao lì xì trên cây`:'')}
 
 /* =========================================================
    QUẺ ĐẦU NĂM
    ========================================================= */
 const QUE=[
-  ['Đại Cát','🧧','Vạn sự như ý','Năm mới mọi việc hanh thông, cầu được ước thấy, đi đâu cũng gặp quý nhân.'],
+  ['Đại Cát','{bao}','Vạn sự như ý','Năm mới mọi việc hanh thông, cầu được ước thấy, đi đâu cũng gặp quý nhân.'],
   ['Đại Cát','💰','Tài lộc dồi dào','Tiền vào như nước sông Đà, tiền ra nhỏ giọt như cà phê phin.'],
   ['Thượng Cát','💪','Sức khoẻ dồi dào','Thân khoẻ, tâm an, ăn ngon ngủ kỹ, cả năm chẳng phải ghé phòng khám.'],
   ['Thượng Cát','💖','Tình duyên viên mãn','Người thương luôn ở bên, ai chưa có đôi thì sắp gặp được nửa kia.'],
@@ -952,7 +956,7 @@ function shakeTree(src){
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function shake(src){
-  if(!HAI_MO){if(src==='tap')toast('🧧 Cây lộc sẽ mở lúc giao thừa');return}
+  if(!HAI_MO){if(src==='tap')toast('{bao} Cây lộc sẽ mở lúc giao thừa');return}
   if(busy)return;
   if(LIXI.st.mode==='loading'){toast('Đang chuẩn bị cây, đợi xíu nhé…');return}
   // chế độ cây riêng (Firebase chưa sẵn sàng): hái thoải mái như trước
@@ -991,7 +995,7 @@ function openFortune(fo,replay){
   const [rank,ic,title,text]=QUE[fo.q??0];
   const pz=fo.prize,sp=!!(pz&&pz.special);
   $('qcard').classList.toggle('win',!!pz&&!sp);$('qcard').classList.toggle('sp',sp);$('lx').classList.toggle('sp',sp);
-  $('qRank').textContent=sp?'🏆 Giải đặc biệt':pz?'🎁 Trúng giải':rank;$('qIc').textContent=sp?'🏆':pz?'🎁':ic;
+  $('qRank').textContent=sp?'🏆 Giải đặc biệt':pz?'🎁 Trúng giải':rank;setT($('qIc'),sp?'🏆':pz?'🎁':ic);
   $('qTitle').textContent=pz?pz.title:title;$('qText').textContent=pz?(pz.note||'Chúc mừng! Bạn đã hái trúng bao lì xì đặc biệt.'):text;
   $('qNum').textContent='🔢 Số may mắn: '+(fo.num||7);$('qColor').textContent='🎨 Màu may mắn: '+COLORS[fo.color||0];
   // nút: cây chung -> "Xong"; cây riêng -> "Hái lộc nữa"; trúng giải -> form để lại tên
@@ -1009,7 +1013,7 @@ function openFortune(fo,replay){
     if(!replay)setTimeout(()=>{if(on())tada()},2300)}
   setTimeout(()=>{lx.classList.add('out')},reduce?0:1050);                 // nắp đã lật xong
   setTimeout(()=>{$('mact').classList.add('show')},reduce?0:1500);
-  $('status').textContent=sp?'Bạn hái trúng giải đặc biệt! 🏆':pz?'Bạn hái trúng bao giải thưởng! 🎁':'Chúc mừng bạn đã hái được lộc! 🧧';busy=false;
+  setT($('status'),sp?'Bạn hái trúng giải đặc biệt! 🏆':pz?'Bạn hái trúng bao giải thưởng! 🎁':'Chúc mừng bạn đã hái được lộc! {bao}');busy=false;
 }
 function showToday(){const fo=LIXI.st.today;if(fo&&fo.q!=null)openFortune(fo,true);else toast('Hôm nay bạn đã hái lộc ở máy khác rồi nhé 🌸')}
 function closeModal(){$('modal').classList.remove('show')}
@@ -1018,7 +1022,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 $('again').onclick=()=>{closeModal();if(LIXI.st.mode==='local')setTimeout(()=>shake('btn'),350)};
 $('share').onclick=async()=>{
   window.stat?.('tet/khoe-loc');
-  const t=`🧧 Lộc đầu năm ${TET.can} của mình: "${$('qTitle').textContent}" (${$('qRank').textContent})\n${$('qText').textContent}\n\nHái lộc tại: ${location.origin}${location.pathname}`;
+  const t=`🌸 Lộc đầu năm ${TET.can} của mình: "${$('qTitle').textContent}" (${$('qRank').textContent})\n${$('qText').textContent}\n\nHái lộc tại: ${location.origin}${location.pathname}`;
   if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(t);toast('Đã sao chép, dán vào Zalo/Messenger để khoe nhé!')}catch(e){prompt('Sao chép:',t)}
 };
@@ -1047,9 +1051,9 @@ function renderTree(){
   const t=$('tally');t.hidden=false;
   if(!online){updateTally();return}
   const left=LIXI.remaining();
-  t.textContent=left?`🧧 Cây chung còn ${left}/${LIXI.TOTAL} bao · mỗi người 1 bao mỗi ngày`:'🧧 Cây đã hết lộc, hẹn gặp lại xuân sau';
+  setT(t,left?`{bao} Cây chung còn ${left}/${LIXI.TOTAL} bao · mỗi người 1 bao mỗi ngày`:'{bao} Cây đã hết lộc, hẹn gặp lại xuân sau');
   const b=$('shakeBtn');
-  if(LIXI.st.today){b.textContent='🧧 Xem lại lộc hôm nay';$('status').textContent='Hôm nay bạn đã hái lộc rồi, mai quay lại hái tiếp nhé 🌸'}
+  if(LIXI.st.today){setT(b,'{bao} Xem lại lộc hôm nay');$('status').textContent='Hôm nay bạn đã hái lộc rồi, mai quay lại hái tiếp nhé 🌸'}
   else b.textContent=`${treeIcon()} Lắc ${treeName()} hái lộc`;
 }
 function startLoc(){LIXI.init().then(mode=>{renderTree();
@@ -1216,7 +1220,7 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
     $('lxLink').value=linkFor(cur);$('lxOut').hidden=false;window.stat?.('tet/tao-li-xi');$('lxLink').select();
   };
   $('lxLink').addEventListener('focus',e=>e.target.select());
-  const shareText=()=>`🧧 ${cur.f} gửi lì xì năm mới cho ${cur.t}! Mở bao tại đây nhé:`;
+  const shareText=()=>`🌸 ${cur.f} gửi lì xì năm mới cho ${cur.t}! Mở bao tại đây nhé:`;
   $('lxCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('lxLink').value);window.stat?.('tet/gui-li-xi');toast('Đã sao chép link, dán vào Zalo/Messenger để gửi nhé!')}catch(e){$('lxLink').select();toast('Bạn giữ vào ô link để sao chép nhé')}};
   if(!navigator.share)$('lxSend').hidden=true;      // không có bảng chia sẻ (thường là máy tính): chỉ để nút Sao chép
   $('lxSend').onclick=async()=>{const url=$('lxLink').value;
@@ -1231,7 +1235,7 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
     rvData=d;rvPreview=!!preview;rvKey='lxPick:'+enc(d).slice(-48);
     const st=preview?null:lsGet(rvKey);
     const order=st&&Array.isArray(st.o)&&st.o.length===d.a.length?st.o:shuffle(d.a.length);
-    $('rvChip').textContent=(preview?'👀 Xem thử · ':'')+'🧧 Lì xì từ '+d.f;
+    setT($('rvChip'),(preview?'👀 Xem thử · ':'')+'{bao} Lì xì từ '+d.f);
     $('rvTo').textContent='Gửi '+d.t;
     $('rvHint').textContent='Chọn một bao lì xì nhé';
     const box=$('pks');box.innerHTML='';box.className='pks'+(st&&st.p!=null?' static':'');box.style.setProperty('--cols',d.a.length===4?2:Math.min(3,d.a.length));
@@ -1260,7 +1264,7 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
     $('resFrom').textContent='— '+rvData.f;
     const showRes=()=>{const r=$('res');r.hidden=false;void r.offsetWidth;r.classList.add('show')};
     if(instant||reduce){b.classList.add('flip','mine');all.forEach(x=>{if(x!==b)x.classList.add('flip','other')});
-      $('rvHint').textContent=instant?'Bạn đã mở bao lì xì này rồi 🧧':(big?'Trúng bao to nhất luôn! 🎉':'Các bao còn lại có những gì nè 👀');
+      setT($('rvHint'),instant?'Bạn đã mở bao lì xì này rồi {bao}':(big?'Trúng bao to nhất luôn! 🎉':'Các bao còn lại có những gì nè 👀'));
       $('resAmt').textContent=fmt(amt);showRes();return}
     // 1) bao được chọn rung lên, các bao khác mờ đi
     $('rvHint').textContent='Mở ra xem nào…';box.classList.add('picking');b.classList.add('chosen');
@@ -1268,7 +1272,7 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
     setTimeout(()=>{b.classList.remove('chosen');b.classList.add('flip','mine');
       const r=b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
       if(typeof tada==='function')tada();fireworks(cx,cy,big?90:60);coins(b);
-      $('rvHint').textContent=big?'Trúng bao to nhất luôn! 🎉':'Bạn nhận được '+fmt(amt)+' 🧧'},650);
+      setT($('rvHint'),big?'Trúng bao to nhất luôn! 🎉':'Bạn nhận được '+fmt(amt)+' {bao}')},650);
     // 3) lần lượt lật các bao còn lại
     const others=all.filter(x=>x!==b);
     setTimeout(()=>{box.classList.remove('picking');
@@ -1301,7 +1305,7 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
       requestAnimationFrame(loop)}
   }
   function coins(el){const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-    for(let i=0;i<18;i++){const c=document.createElement('span');c.className='coin';c.textContent=['🪙','✨','🧧','🌸'][i%4];document.body.appendChild(c);
+    for(let i=0;i<18;i++){const c=document.createElement('span');c.className='coin';setT(c,['🪙','✨','{bao}','🌸'][i%4]);document.body.appendChild(c);
       const a=Math.random()*Math.PI*2,d=70+Math.random()*110;
       c.animate([{transform:`translate(${cx-11}px,${cy-11}px) scale(.4)`,opacity:1},{transform:`translate(${cx-11+Math.cos(a)*d}px,${cy-11+Math.sin(a)*d+60}px) scale(1) rotate(${(Math.random()*360)|0}deg)`,opacity:0}],
         {duration:1100+Math.random()*500,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>c.remove()}}

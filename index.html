@@ -81,9 +81,14 @@
      -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
   @keyframes shine{to{background-position:-250% 0}}
 
-  /* ---------- Ô các dịp ---------- */
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;perspective:1100px}
-  .tile{position:relative;display:block;text-decoration:none;color:inherit;border-radius:28px;padding:1.5px;
+  /* ---------- Các nhóm trang ---------- */
+  .grp+.grp{margin-top:34px}
+  .grp>h2{font-family:var(--font-heading);font-size:1.3rem;font-weight:var(--fw-heading);line-height:1.3;margin:0 4px 12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:16px;perspective:1100px}
+  /* màn hình hẹp: 2 ô mỗi hàng; nhóm có số ô lẻ thì ô đầu chiếm cả hàng */
+  @media(max-width:979px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .tile:nth-child(1 of :not([hidden])):nth-last-child(odd of :not([hidden])){grid-column:1/-1}}
+  .tile{position:relative;display:block;text-decoration:none;color:inherit;border-radius:22px;padding:1.5px;
         background:var(--line);box-shadow:var(--shadow);transform-style:preserve-3d;outline:none;
         transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px));
         transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
@@ -92,16 +97,16 @@
   .tile::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;opacity:0;transition:opacity .35s;
         background:conic-gradient(from var(--ang),var(--c1),var(--c3),var(--c2),var(--c1));
         -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-  .tile:hover,.tile:focus-visible{--ty:-8px;box-shadow:0 30px 60px color-mix(in srgb,var(--c1) 30%,transparent)}
+  .tile:hover,.tile:focus-visible{--ty:-5px;box-shadow:0 20px 40px color-mix(in srgb,var(--c1) 30%,transparent)}
   .tile:hover::before,.tile:focus-visible::before{opacity:1;animation:spinb 3s linear infinite}
   @keyframes spinb{to{--ang:360deg}}
-  .card{position:relative;display:flex;flex-direction:column;height:100%;background:var(--surface);border-radius:27px;overflow:hidden}
+  .card{position:relative;display:flex;flex-direction:column;height:100%;background:var(--surface);border-radius:21px;overflow:hidden}
   /* ánh sáng chạy theo con trỏ */
   .glare{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s;mix-blend-mode:soft-light;
          background:radial-gradient(420px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.55),transparent 45%)}
   .tile:hover .glare{opacity:1}
 
-  .art{position:relative;height:178px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 30% 25%,var(--c1),var(--c2))}
+  .art{position:relative;height:186px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 30% 25%,var(--c1),var(--c2))}
   .art::before{content:"";position:absolute;inset:-40px 0 0;background-image:radial-gradient(circle,rgba(255,255,255,.6) 1.2px,transparent 1.6px),radial-gradient(circle,rgba(255,255,255,.35) 1px,transparent 1.4px);
        background-size:34px 34px,20px 20px;background-position:0 0,10px 14px;opacity:.5;will-change:transform;animation:dots 9s linear infinite}
   @keyframes dots{to{transform:translateY(34px)}}
@@ -127,79 +132,42 @@
   .badge.count .dot{display:none}.badge.count.soon .dot{display:block;margin-right:.1rem}
   @keyframes ping{0%{box-shadow:0 0 0 0 rgba(47,191,113,.55)}100%{box-shadow:0 0 0 8px rgba(47,191,113,0)}}
 
-  .body{padding:22px 22px 24px;display:flex;flex-direction:column;flex:1}
-  .card h2{font-family:var(--font-heading);font-size:var(--fs-h3);font-weight:var(--fw-heading);margin-bottom:6px}
-  .card p{color:var(--muted);font-size:var(--fs-body-sm);line-height:1.55;flex:1}
-  .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
-  .count{display:flex;align-items:baseline;gap:6px}
-  .count b{font-family:var(--font-heading);font-size:1.75rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
-  .count span{color:var(--muted);font-size:var(--fs-label)}
-  .go{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:var(--fs-button);color:#fff;padding:.58rem 1.05rem;border-radius:999px;
-      background:linear-gradient(135deg,var(--c1),var(--c2));white-space:nowrap;transition:gap .25s,box-shadow .25s}
-  .tile:hover .go{gap:.75rem;box-shadow:0 8px 20px color-mix(in srgb,var(--c1) 45%,transparent)}
+  .card h3{font-family:var(--font-heading);font-size:1.08rem;font-weight:var(--fw-heading);line-height:1.35;padding:12px 16px 14px}
 
   .bday{--c1:#ff7eb3;--c2:#8a5cf6;--c3:#ffd166}
   .tile[hidden]{display:none}
   .xmas{--c1:#e0434d;--c2:#14603d;--c3:#f2c14e}
   .wed{--c1:#f0a3b1;--c2:#b5475f;--c3:#ffe2a0}
-  .wed .go{background:linear-gradient(135deg,#c75672,#97374d)}      /* đậm hơn để chữ trắng dễ đọc */
-  /* ô công cụ: dài hết hàng, hình ba tấm thiệp xoè quạt */
-  .wide{grid-column:1/-1;transform:rotateX(calc(var(--rx,0deg)*.35)) rotateY(calc(var(--ry,0deg)*.3)) translateY(var(--ty,0px))}
-  .wide .card{flex-direction:row-reverse}
-  /* các ô xếp so le theo thứ tự đang hiện: ô thứ 1, 3, 5… hình bên phải, ô thứ 2, 4, 6… hình bên trái (bỏ qua ô đang ẩn) */
-  @media(min-width:681px){.grid>.tile.wide:nth-child(even of .tile:not([hidden])) .card{flex-direction:row}}
   /* hover giống nhau ở mọi ô: hình chính phóng nhẹ */
   :is(.hero,.fan,.ftree,.bshot){transition:transform .55s cubic-bezier(.2,1.3,.4,1)}
-  .tile:is(:hover,:focus-visible) :is(.hero,.fan,.ftree,.bshot){transform:scale(1.05)}
-  .wide .art{flex:0 0 50%;height:auto;min-height:270px}
-  .wide .body{justify-content:center;padding:30px 34px}
-  .wide .card h2{font-size:1.65rem}
-  .wide .card p{flex:none;max-width:400px}
-  .wide .meta{justify-content:flex-start;border-top:0;padding-top:0}
+  .tile:is(:hover,:focus-visible) :is(.hero,.fan,.ftree,.bshot){transform:scale(calc(var(--k,1)*1.05))}
   .fam{--c1:#c9a050;--c2:#7a3b22;--c3:#f3d98b}
-  .fam .go{background:linear-gradient(135deg,#a3532c,#7a3b22)}
-  .ftree{position:relative;z-index:1;width:min(88%,380px);margin-top:10px;height:auto;transition:transform .55s cubic-bezier(.2,1.3,.4,1)}
-  .fan{position:absolute;left:50%;top:50%;width:132px;z-index:1}
+  .ftree{position:relative;z-index:1;max-width:88%;height:92%;object-fit:contain;transition:transform .55s cubic-bezier(.2,1.3,.4,1)}
+  .fan{--k:.86;transform:scale(var(--k));position:absolute;left:50%;top:50%;width:132px;z-index:1}
   .fan img{position:absolute;left:-66px;top:-92px;width:132px;height:185px;border-radius:9px;box-shadow:0 14px 26px rgba(70,10,30,.35);transform-origin:50% 120%;transition:transform .55s cubic-bezier(.2,1.3,.4,1)}
   .fan img:nth-child(1){transform:rotate(-17deg) translateX(-14px)}.fan img:nth-child(2){transform:rotate(17deg) translateX(14px)}.fan img:nth-child(3){transform:translateY(-8px)}
-  .wide .emo{position:absolute;right:8%;bottom:8%;font-size:46px}
+  .art>.emo{position:absolute;right:10px;bottom:10px;font-size:32px;z-index:2}
   /* ô ngày lễ: biểu tượng to ở giữa phần hình */
   .hero{position:relative;z-index:1}
-  .wide .hero .emo{position:relative;right:auto;bottom:auto;font-size:104px}
-  @media(max-width:680px){.wide .hero .emo{font-size:84px}}
+  /* bao lì xì tự vẽ, chữ Việt (biểu tượng lì xì của máy có in chữ Hán) */
+  .lx{display:block;height:98px;width:auto;font-family:var(--font-heading);filter:drop-shadow(0 12px 18px rgba(0,0,0,.3));animation:bob 3.2s ease-in-out infinite}
   .flo{--c1:#f7c6d0;--c2:#c45a74;--c3:#ffe2a0}
-  .flo .go{background:linear-gradient(135deg,#c75672,#97374d)}
-  .flo .ftree{width:min(94%,440px);margin-top:0}
+  .flo .ftree{max-width:96%}
   .bdm{--c1:#3fbf8a;--c2:#1d6b4c;--c3:#ffd84a}
-  .bdm .go{background:linear-gradient(135deg,#25875f,#1d6b4c)}
   .bshot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%;transition:transform .6s cubic-bezier(.2,1.3,.4,1)}
-  .bdm .emo{z-index:2}
   .uni{--c1:#8fb0ff;--c2:#1b1f4a;--c3:#c9d8ff}
-  .uni .go{background:linear-gradient(135deg,#6d7ff0,#3a3f9e)}
   .uni .bshot{object-position:50% 45%}
-  .uni .emo{z-index:2}
   .sea{--c1:#5fd0e8;--c2:#0b4a6e;--c3:#bdf2ff}
-  .sea .go{background:linear-gradient(135deg,#2aa6cf,#0b5f8a)}
   .sea .bshot{object-position:50% 4%}
-  .sea .emo{z-index:2}
   .bike{--c1:#f4b35e;--c2:#3c6a2e;--c3:#ffe3b4}
-  .bike .go{background:linear-gradient(135deg,#e99a45,#3f8f4a)}
   .bike .bshot{object-position:50% 55%}
-  .bike .emo{z-index:2}
   .evo{--c1:#f0b45a;--c2:#3a2414;--c3:#ffe2b0}
-  .evo .go{background:linear-gradient(135deg,#d98f3a,#7a4420)}
   .evo .bshot{object-position:50% 50%}
-  .evo .emo{z-index:2}
   .drv{--c1:#8fb8d8;--c2:#3f7a36;--c3:#dcebf5}
-  .drv .go{background:linear-gradient(135deg,#d9483f,#2b5fb8)}
   .drv .bshot{object-position:50% 60%}
-  .drv .emo{z-index:2}
   .rdr{--c1:#b9cbc8;--c2:#2b4f4a;--c3:#e8dcbd}
-  .rdr .go{background:linear-gradient(135deg,#17614f,#234b6b)}
   .rdr .bshot{object-position:50% 50%}
-  .rdr .emo{z-index:2}
   :root:not([data-theme="light"]) .wed{box-shadow:var(--shadow),0 0 40px rgba(240,163,177,.16)}
-  @media(max-width:680px){.wide .card{flex-direction:column}.wide .art{flex:none;height:240px;min-height:0}.wide .body{padding:22px 22px 24px}.wide .card h2{font-size:var(--fs-h3)}}
   .tet{--c1:#f6b73c;--c2:#c8202c;--c3:#ff8fa3}
 
 
@@ -274,7 +242,7 @@
   .fbm:empty{display:none}
 
 
-  @media (max-width:520px){.wrap{padding-top:52px}.art{height:156px}.emo{font-size:70px}}
+  @media (max-width:520px){.wrap{padding-top:52px}.grid{gap:12px}.grp+.grp{margin-top:28px}.art{height:124px}.emo{font-size:58px}.hero{margin-top:36px}.lx{height:70px}.art>.emo{font-size:26px;right:8px;bottom:8px}.fan{--k:.6}.mini{display:none}.badge{top:9px;left:9px}.badge.count{padding:.28rem .65rem}.card h3{font-size:.98rem;padding:10px 12px 12px}}
   @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rise{opacity:1}}
 </style>
 <script src="/assets/stats.js?v=1"></script>
@@ -292,26 +260,25 @@
     <h1 class="vh">duongdinhphuc.github.io</h1>
   </header>
 
-  <main class="grid">
+  <main>
+    <!-- Thêm trang mới: đặt ô vào đúng nhóm; lưới tự chia cột theo số ô -->
+    <section class="grp" aria-labelledby="g1">
+    <h2 class="rise" id="g1" style="--rd:0.20s">Dịp lễ</h2>
+    <div class="grid">
     <!-- trang sinh nhật đang ẩn khỏi trang chủ; trang /birthday/ vẫn mở được bằng link. Bỏ hidden để hiện lại -->
-    <a class="tile bday rise" hidden style="--rd:.25s" href="birthday/" data-m="12" data-d="5" data-pop="🎈 🎉 🎁 ✨ 🎂 💖">
+    <a class="tile bday rise" hidden style="--rd:0.25s" href="birthday/" data-m="12" data-d="5" data-pop="🎈 🎉 🎁 ✨ 🎂 💖">
       <div class="card">
         <div class="glare"></div>
         <div class="art">
-          <span class="badge" hidden><span class="dot"></span><span class="bt">Sắp tới</span></span>
+          <span class="badge count"><i class="dot"></i><b>–</b><span>ngày nữa</span></span>
           <span class="mini" style="top:18%;left:15%;--t:4.2s">🎈</span><span class="mini" style="bottom:18%;right:14%;--t:3.6s;--d:-1s">🎉</span>
           <span class="mini" style="top:24%;right:22%;font-size:20px;--t:5s;--d:-2s">✨</span>
-          <span class="emo">🎂</span>
+          <div class="hero"><span class="emo">🎂</span></div>
         </div>
-        <div class="body">
-          <h2>Sinh nhật</h2>
-          <p>Ghé thổi nến và để lại lời chúc nhé!</p>
-          <div class="meta"><div class="count"><b>–</b><span>ngày nữa</span></div><span class="go">Thổi nến <span aria-hidden="true">→</span></span></div>
-        </div>
+        <h3>Sinh nhật</h3>
       </div>
     </a>
-
-    <a class="tile xmas wide rise" style="--rd:.37s" href="christmas/" data-m="12" data-d="25" data-pop="❄️ ⭐ 🎄 🎁 ✨ 🔔">
+    <a class="tile xmas rise" style="--rd:0.31s" href="christmas/" data-m="12" data-d="25" data-pop="❄️ ⭐ 🎄 🎁 ✨ 🔔">
       <div class="card">
         <div class="glare"></div>
         <div class="art">
@@ -321,185 +288,146 @@
           <span class="mini" style="bottom:22%;right:24%;--t:4.2s;--d:-.8s">🔔</span><span class="mini" style="top:58%;left:30%;font-size:18px;--t:4.8s;--d:-3s">❄️</span>
           <div class="hero"><span class="emo">🎄</span></div>
         </div>
-        <div class="body">
-          <h2>Giáng Sinh</h2>
-          <p>Mở hộp quà, nhận lời chúc từ những chiếc tất bên lò sưởi và tạo thiệp Noel gửi người thân.</p>
-          <div class="meta"><span class="go">Nhận quà <span aria-hidden="true">→</span></span></div>
-        </div>
+        <h3>Giáng Sinh</h3>
       </div>
     </a>
-
-    <a class="tile tet wide rise" style="--rd:.49s" href="lunar-new-year/" data-date="2027-02-06" data-pop="🌸 🧧 🏮 ✨">
+    <a class="tile tet rise" style="--rd:0.37s" href="lunar-new-year/" data-date="2027-02-06" data-pop="🌸 🌼 🏮 ✨">
       <div class="card">
         <div class="glare"></div>
         <div class="art">
           <span class="badge count"><i class="dot"></i><b>–</b><span>ngày nữa</span></span>
           <span class="mini" style="top:18%;right:15%;--t:4.4s">🏮</span><span class="mini" style="bottom:18%;left:14%;--t:3.9s;--d:-1.2s">🌸</span>
           <span class="mini" style="top:24%;left:22%;font-size:20px;--t:5s;--d:-2.2s">🌸</span>
-          <span class="mini" style="bottom:20%;right:22%;--t:4.1s;--d:-.6s">🌼</span><span class="mini" style="top:16%;left:44%;font-size:22px;--t:5.4s;--d:-2.8s">🏮</span>
-          <div class="hero"><span class="emo">🧧</span></div>
+          <span class="mini" style="bottom:20%;right:22%;--t:4.1s;--d:-.6s">🌼</span><span class="mini" style="top:54%;left:31%;font-size:22px;--t:5.4s;--d:-2.8s">🏮</span>
+          <div class="hero"><svg class="lx" viewBox="0 0 80 104" aria-hidden="true">
+            <rect x="2" y="2" width="76" height="100" rx="8" fill="#d8232f"/>
+            <path d="M2 10a8 8 0 0 1 8-8h60a8 8 0 0 1 8 8v14Q40 50 2 24z" fill="#b3131f"/>
+            <path d="M2 24Q40 50 78 24" fill="none" stroke="#f6cf6b" stroke-width="2"/>
+            <rect x="6" y="6" width="68" height="92" rx="5" fill="none" stroke="#f6cf6b" stroke-opacity=".5"/>
+            <circle cx="40" cy="52" r="24" fill="#f9d978" stroke="#fff0bf" stroke-width="2"/>
+            <text x="40" y="59.5" text-anchor="middle" font-size="21" font-weight="800" fill="#a80f1b">Lộc</text>
+          </svg></div>
         </div>
-        <div class="body">
-          <h2>Tết Nguyên Đán</h2>
-          <p>Gửi lì xì online, treo điều ước lên cành đào, cành mai và đếm ngược tới giao thừa.</p>
-          <div class="meta"><span class="go">Đón Tết <span aria-hidden="true">→</span></span></div>
-        </div>
+        <h3>Tết Nguyên Đán</h3>
       </div>
     </a>
-
-    <a class="tile wed wide rise" style="--rd:.61s" href="wedding-invitations/" data-pop="💌 💍 🌸 💕 ✨ 🕊️">
+    </div>
+    </section>
+    <section class="grp" aria-labelledby="g2">
+    <h2 class="rise" id="g2" style="--rd:0.35s">Tự tay làm</h2>
+    <div class="grid">
+    <a class="tile wed rise" style="--rd:0.43s" href="wedding-invitations/" data-pop="💌 💍 🌸 💕 ✨ 🕊️">
       <div class="card">
         <div class="glare"></div>
         <div class="art">
-          <span class="badge">Tự tay làm</span>
-          <span class="mini" style="top:16%;right:12%;--t:4.6s">💍</span><span class="mini" style="bottom:16%;left:9%;--t:4s;--d:-1.3s">🌸</span>
           <div class="fan" aria-hidden="true"><img src="wedding-invitations/bia-4.jpg" width="132" height="185" alt="" loading="lazy"><img src="wedding-invitations/bia-0.jpg" width="132" height="185" alt="" loading="lazy"><img src="wedding-invitations/bia-2.jpg" width="132" height="185" alt="" loading="lazy"></div>
           <span class="emo">💌</span>
         </div>
-        <div class="body">
-          <h2>Thiệp cưới online</h2>
-          <p>Chọn mẫu, điền tên, gửi link cho từng khách mời.</p>
-          <div class="meta"><span class="go">Tạo thiệp <span aria-hidden="true">→</span></span></div>
-        </div>
+        <h3>Thiệp cưới online</h3>
       </div>
     </a>
-    <a class="tile fam wide rise" style="--rd:.73s" href="family-tree/" data-pop="🌳 🌿 🍃 ✨ 🏮">
+    <a class="tile fam rise" style="--rd:0.49s" href="family-tree/" data-pop="🌳 🌿 🍃 ✨ 🏮">
       <div class="card">
         <div class="glare"></div>
         <div class="art">
-          <span class="badge">Tự tay làm</span>
-          <span class="mini" style="top:16%;right:12%;--t:4.4s">🍃</span><span class="mini" style="bottom:16%;left:9%;--t:4s;--d:-1.3s">🌿</span>
           <img class="ftree" src="family-tree/cay.webp" width="400" height="300" alt="" loading="lazy">
           <span class="emo">🌳</span>
         </div>
-        <div class="body">
-          <h2>Gia phả dòng họ</h2>
-          <p>Ghi lại tổ tiên và con cháu thành cây gia phả, xuất ra file để giữ và mở lại khi muốn làm tiếp.</p>
-          <div class="meta"><span class="go">Lập gia phả <span aria-hidden="true">→</span></span></div>
-        </div>
+        <h3>Gia phả dòng họ</h3>
       </div>
     </a>
-    <a class="tile bdm wide rise" style="--rd:.85s" href="badminton/" data-pop="🏸 💪 ✨ 🔥 🎯">
+    <a class="tile rdr rise" style="--rd:0.55s" href="reader/" data-pop="📖 🏮 🍃 ✨ 🌙">
       <div class="card">
         <div class="glare"></div>
         <div class="art">
-          <span class="badge">Hoạt hình 3D</span>
-          <img class="bshot" src="badminton/bia.jpg" width="960" height="680" alt="" loading="lazy">
-          <span class="emo">🏸</span>
+          <img class="bshot" src="reader/the.webp?v=2" width="800" height="600" alt="" loading="lazy">
+          <span class="emo">📖</span>
         </div>
-        <div class="body">
-          <h2>Kỹ thuật cầu lông</h2>
-          <p>Học từ cơ bản đến nâng cao và đánh đôi. Xem chậm từng bước, xoay mọi góc, so sánh cách đúng và cách sai.</p>
-          <div class="meta"><span class="go">Học ngay <span aria-hidden="true">→</span></span></div>
-        </div>
+        <h3>Tủ truyện</h3>
       </div>
     </a>
-    <a class="tile flo wide rise" style="--rd:.97s" href="flower-arranging/" data-pop="💐 🌷 🌸 🎀 ✨">
+    </div>
+    </section>
+    <section class="grp" aria-labelledby="g3">
+    <h2 class="rise" id="g3" style="--rd:0.50s">Luyện tập</h2>
+    <div class="grid">
+    <a class="tile drv rise" style="--rd:0.61s" href="driving-test/" data-pop="🚗 🚦 🅿️ 🏁 ✨">
       <div class="card">
         <div class="glare"></div>
         <div class="art">
-          <span class="badge">Luyện tập</span>
-          <span class="mini" style="top:14%;right:10%;--t:4.4s">🌷</span><span class="mini" style="bottom:14%;left:8%;--t:4s;--d:-1.3s">🎀</span>
-          <img class="ftree" src="flower-arranging/bia.webp" width="560" height="360" alt="" loading="lazy">
-          <span class="emo">💐</span>
-        </div>
-        <div class="body">
-          <h2>Cắm hoa, gói hoa</h2>
-          <p>Luyện cắm bình và gói bó hoa tươi, hoa sáp: kéo thả, uốn cành, chọn giấy, thắt nơ, xem gợi ý tỉ lệ.</p>
-          <div class="meta"><span class="go">Tập cắm hoa <span aria-hidden="true">→</span></span></div>
-        </div>
-      </div>
-    </a>
-    <a class="tile uni wide rise" style="--rd:1.09s" href="universe/" data-pop="🌌 ✨ 🪐 ⭐ 🚀">
-      <div class="card">
-        <div class="glare"></div>
-        <div class="art">
-          <span class="badge">Hoạt hình 3D</span>
-          <img class="bshot" src="universe/the.webp" width="800" height="600" alt="" loading="lazy">
-          <span class="emo">🪐</span>
-        </div>
-        <div class="body">
-          <h2>Du lịch vũ trụ</h2>
-          <p>Bay từ Trái Đất qua các hành tinh, các vì sao, dải Ngân Hà tới rìa vũ trụ, xem vũ trụ bao la tới mức nào.</p>
-          <div class="meta"><span class="go">Lên đường <span aria-hidden="true">→</span></span></div>
-        </div>
-      </div>
-    </a>
-    <a class="tile sea wide rise" style="--rd:1.21s" href="ocean/" data-pop="🐠 🐢 🫧 🐋 🪸">
-      <div class="card">
-        <div class="glare"></div>
-        <div class="art">
-          <span class="badge">Hoạt hình 3D</span>
-          <img class="bshot" src="ocean/the.webp" width="800" height="600" alt="" loading="lazy">
-          <span class="emo">🐢</span>
-        </div>
-        <div class="body">
-          <h2>Du lịch dưới biển</h2>
-          <p>Lặn từ rạn san hô đầy nắng qua cá đuối, sứa phát sáng, cá cần câu, xác tàu Titanic xuống tận đáy rãnh Mariana sâu gần 11 km.</p>
-          <div class="meta"><span class="go">Bắt đầu lặn <span aria-hidden="true">→</span></span></div>
-        </div>
-      </div>
-    </a>
-    <a class="tile bike wide rise" style="--rd:1.33s" href="flower-ride/" data-pop="🚲 🌸 🌻 🍁 ❄️">
-      <div class="card">
-        <div class="glare"></div>
-        <div class="art">
-          <span class="badge">Hoạt hình 3D</span>
-          <img class="bshot" src="flower-ride/the.webp?v=8" width="800" height="600" alt="" loading="lazy">
-          <span class="emo">🚲</span>
-        </div>
-        <div class="body">
-          <h2>Đạp xe dạo đồng hoa bốn mùa</h2>
-          <p>Hóa thân thành người đạp xe dạo giữa đồng hoa bao la. Đổi mùa xuân hạ thu đông, lúc nắng lúc mưa, gặp người đi dạo, đàn bò và cánh diều.</p>
-          <div class="meta"><span class="go">Lên xe <span aria-hidden="true">→</span></span></div>
-        </div>
-      </div>
-    </a>
-    <a class="tile evo wide rise" style="--rd:1.45s" href="evolution/" data-pop="🦴 🔥 🌾 🏛️ 🤖">
-      <div class="card">
-        <div class="glare"></div>
-        <div class="art">
-          <span class="badge">Phim 3D</span>
-          <img class="bshot" src="evolution/the.webp" width="800" height="600" alt="" loading="lazy">
-          <span class="emo">🦴</span>
-        </div>
-        <div class="body">
-          <h2>Hành trình bảy triệu năm</h2>
-          <p>Phim sáu phút về tiến hoá loài người, dựng theo hoá thạch và tư liệu: từ tổ tiên chung với tinh tinh, Lucy, lửa trại, tranh hang tới ruộng lúa, thành phố và một viễn cảnh AI.</p>
-          <div class="meta"><span class="go">Xem phim <span aria-hidden="true">→</span></span></div>
-        </div>
-      </div>
-    </a>
-    <a class="tile drv wide rise" style="--rd:1.57s" href="driving-test/" data-pop="🚗 🚦 🅿️ 🏁 ✨">
-      <div class="card">
-        <div class="glare"></div>
-        <div class="art">
-          <span class="badge">Lái thử 3D</span>
           <img class="bshot" src="driving-test/the.webp" width="800" height="600" alt="" loading="lazy">
           <span class="emo">🚗</span>
         </div>
-        <div class="body">
-          <h2>Tập lái sa hình</h2>
-          <p>Ngồi ghế lái đi đủ 11 bài thi hạng B xe số tự động: dừng ngang dốc, đường vuông góc, quanh co, ghép xe dọc và ngang. Có thi thử chấm điểm và xe chạy mẫu.</p>
-          <div class="meta"><span class="go">Lên xe tập <span aria-hidden="true">→</span></span></div>
-        </div>
+        <h3>Tập lái sa hình</h3>
       </div>
     </a>
-    <a class="tile rdr wide rise" style="--rd:1.69s" href="reader/" data-pop="📖 🏮 🍃 ✨ 🌙">
+    <a class="tile bdm rise" style="--rd:0.67s" href="badminton/" data-pop="🏸 💪 ✨ 🔥 🎯">
       <div class="card">
         <div class="glare"></div>
         <div class="art">
-          <span class="badge">PDF, EPUB, TXT</span>
-          <img class="bshot" src="reader/the.webp" width="800" height="600" alt="" loading="lazy">
-          <span class="emo">📖</span>
+          <img class="bshot" src="badminton/bia.jpg" width="960" height="680" alt="" loading="lazy">
+          <span class="emo">🏸</span>
         </div>
-        <div class="body">
-          <h2>Tủ truyện</h2>
-          <p>Mở file truyện của bạn để đọc cho thoải mái: tự tách chương, nền giấy cũ, chỉnh cỡ chữ và nhớ chỗ đang đọc. File chỉ nằm trên máy bạn.</p>
-          <div class="meta"><span class="go">Mở truyện đọc <span aria-hidden="true">→</span></span></div>
-        </div>
+        <h3>Kỹ thuật cầu lông</h3>
       </div>
     </a>
+    <a class="tile flo rise" style="--rd:0.73s" href="flower-arranging/" data-pop="💐 🌷 🌸 🎀 ✨">
+      <div class="card">
+        <div class="glare"></div>
+        <div class="art">
+          <img class="ftree" src="flower-arranging/bia.webp" width="560" height="360" alt="" loading="lazy">
+          <span class="emo">💐</span>
+        </div>
+        <h3>Cắm hoa, gói hoa</h3>
+      </div>
+    </a>
+    </div>
+    </section>
+    <section class="grp" aria-labelledby="g4">
+    <h2 class="rise" id="g4" style="--rd:0.65s">Khám phá</h2>
+    <div class="grid">
+    <a class="tile uni rise" style="--rd:0.79s" href="universe/" data-pop="🌌 ✨ 🪐 ⭐ 🚀">
+      <div class="card">
+        <div class="glare"></div>
+        <div class="art">
+          <img class="bshot" src="universe/the.webp" width="800" height="600" alt="" loading="lazy">
+          <span class="emo">🪐</span>
+        </div>
+        <h3>Du lịch vũ trụ</h3>
+      </div>
+    </a>
+    <a class="tile sea rise" style="--rd:0.85s" href="ocean/" data-pop="🐠 🐢 🫧 🐋 🪸">
+      <div class="card">
+        <div class="glare"></div>
+        <div class="art">
+          <img class="bshot" src="ocean/the.webp" width="800" height="600" alt="" loading="lazy">
+          <span class="emo">🐢</span>
+        </div>
+        <h3>Du lịch dưới biển</h3>
+      </div>
+    </a>
+    <a class="tile bike rise" style="--rd:0.91s" href="flower-ride/" data-pop="🚲 🌸 🌻 🍁 ❄️">
+      <div class="card">
+        <div class="glare"></div>
+        <div class="art">
+          <img class="bshot" src="flower-ride/the.webp?v=8" width="800" height="600" alt="" loading="lazy">
+          <span class="emo">🚲</span>
+        </div>
+        <h3>Đạp xe dạo đồng hoa bốn mùa</h3>
+      </div>
+    </a>
+    <a class="tile evo rise" style="--rd:0.97s" href="evolution/" data-pop="🦴 🔥 🌾 🏛️ 🤖">
+      <div class="card">
+        <div class="glare"></div>
+        <div class="art">
+          <img class="bshot" src="evolution/the.webp" width="800" height="600" alt="" loading="lazy">
+          <span class="emo">🦴</span>
+        </div>
+        <h3>Hành trình bảy triệu năm</h3>
+      </div>
+    </a>
+    </div>
+    </section>
   </main>
 
   <footer class="rise" style="--rd:.6s">
@@ -556,10 +484,9 @@ document.querySelectorAll('.rise').forEach(el=>el.addEventListener('animationend
     let target;
     if(tile.dataset.date){const [y,m,d]=tile.dataset.date.split('-').map(Number);target=new Date(y,m-1,d)}
     else{target=new Date(today.getFullYear(),+tile.dataset.m-1,+tile.dataset.d);if(target<today)target.setFullYear(target.getFullYear()+1)}
-    const isDay=target.getTime()===today.getTime(),days=isDay?0:Math.floor((target-Date.now())/DAY),b=tile.querySelector('.count b'),s=tile.querySelector('.count span'),badge=tile.querySelector('.badge');
+    const isDay=target.getTime()===today.getTime(),days=isDay?0:Math.floor((target-Date.now())/DAY),b=tile.querySelector('.count b'),s=tile.querySelector('.count span');
     const cb=tile.querySelector('.badge.count');if(cb)cb.classList.toggle('soon',target>=today&&days<=31);
     if(target<today){b.textContent='🌸';s.textContent='đã về';return}   // Tết đã qua
-    if(badge&&!cb&&days<=31){badge.hidden=false;if(isDay)badge.querySelector('.bt').textContent='Hôm nay'}
     if(isDay){b.textContent='Hôm nay!';s.textContent='🎉';return}
     if(days===0){b.textContent='Vài giờ';s.textContent='nữa thôi';return}
     if(reduce){b.textContent=days;return}
@@ -667,7 +594,7 @@ let porting=false;
 function portal(tile,[x,y]){
   if(porting)return;porting=true;
   const cs=getComputedStyle(tile),c1=cs.getPropertyValue('--c1').trim(),c2=cs.getPropertyValue('--c2').trim(),c3=cs.getPropertyValue('--c3').trim();
-  const emo=tile.querySelector('.emo')||tile.querySelector('.ftree,.fan')||tile.querySelector('.art'),er=emo.getBoundingClientRect(),name=tile.querySelector('h2').textContent;
+  const emo=tile.querySelector('.emo')||tile.querySelector('.ftree,.fan,.lx')||tile.querySelector('.art'),er=emo.getBoundingClientRect(),name=tile.querySelector('h3').textContent;
   const W=innerWidth,H=innerHeight,rad=Math.hypot(Math.max(x,W-x),Math.max(y,H-y))+20;
   const p=document.createElement('div');p.className='portal';
   p.style.cssText=`--x:${x}px;--y:${y}px;--r:${rad}px;--c1:${c1};--c2:${c2};--c3:${c3}`;
