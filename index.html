@@ -572,7 +572,7 @@ const SKY=(function(){
     cl.forEach((e,i)=>{e.style.backgroundImage=im[i%2];e.style.opacity=i<K.c?(day?.95:.6):0});
     bg.style.setProperty('--fg',day?'rgba(255,255,255,.85)':'rgba(150,164,184,.34)');fogs.forEach(e=>e.style.opacity=K.fog?1:0);
     bg.style.setProperty('--spk',K.g<.5?'block':'none');
-    st.star=day?0:Math.max(0,1-K.g*1.2)*(ph?.6:1);st.rain=K.rain||0;st.snow=Math.max(K.snow||0,Z==='xmas'?.3:0);st.glass=K.glass||0;
+    st.star=day?0:Math.max(0,1-K.g*1.2)*(ph?.6:1);st.rain=K.rain||0;st.snow=Math.max(K.snow||0,Z==='xmas'?.7:0);st.glass=K.glass||0;
     st.bird=ph==='dusk'&&!K.rain&&!K.snow&&!K.fog;st.fly=!day&&!ph&&K.g<.5;st.petal=Z==='tet';st.firework=Z==='tet'&&!day&&!K.rain;
     window.homeRain&&homeRain(st.rain);
   }
@@ -713,7 +713,7 @@ addEventListener('pageshow',e=>{if(!e.persisted)return;porting=false;
   theme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',theme);window.__skyTheme=theme;
   const glass=document.getElementById('glass'),gg=glass.getContext('2d');let starA=0,rainA=0,snowA=0,glassA=0,drops=[],flakes=[],beads=[],skyDirty=false,glassDirty=false;
   /* cao 100lvh: thanh địa chỉ điện thoại co giãn khi cuộn thì không phải dựng lại canvas (dựng lại là nháy) */
-  function size(){const w=sky.clientWidth,h=sky.clientHeight;if(w===W&&h===H)return;W=w;H=h;for(const c of [sky,fx,glass]){c.width=W*DPR;c.height=H*DPR}sg.setTransform(DPR,0,0,DPR,0,0);fg.setTransform(DPR,0,0,DPR,0,0);gg.setTransform(DPR,0,0,DPR,0,0);
+  function size(){const w=sky.clientWidth,h=sky.clientHeight;if(w===W&&h===H)return;W=w;H=h;for(const c of [sky,fx,glass]){c.width=W*DPR;c.height=H*DPR}sg.setTransform(DPR,0,0,DPR,0,0);fg.setTransform(DPR,0,0,DPR,0,0);gg.setTransform(DPR,0,0,DPR,0,0);sg.imageSmoothingQuality=fg.imageSmoothingQuality='high';
     const n=Math.round(Math.min(small?42:85,W*H/16000));
     while(stars.length<n)stars.push({x:R(0,W),y:R(0,H),vx:R(-.12,.12),vy:R(-.08,.08),r:R(.7,2),ph:R(0,6.28),sp:R(.01,.03)});stars.length=n}
   size();addEventListener('resize',size);
@@ -731,10 +731,38 @@ addEventListener('pageshow',e=>{if(!e.persisted)return;porting=false;
     while(drops.length<n)drops.push({x:R(-60,W),y:R(-H,H),z:drops.length%3});drops.length=n;
     for(let z=0;z<3;z++){const len=12+z*9,v=(11+z*6)*dt;sg.strokeStyle=light?`rgba(72,98,132,${.2+z*.11})`:`rgba(185,210,250,${.14+z*.1})`;sg.lineWidth=.8+z*.4;sg.beginPath();
       for(const p of drops){if(p.z!==z)continue;p.y+=v;p.x+=v*.14;if(p.y>H+30){p.y=R(-80,-20);p.x=R(-80,W)}sg.moveTo(p.x,p.y);sg.lineTo(p.x-len*.14,p.y-len)}sg.stroke()}}
-  function snow(dt){const n=Math.round((small?55:120)*snowA);
-    while(flakes.length<n)flakes.push({x:R(0,W),y:R(-H,H),r:R(1.2,3.6),ph:R(0,6.28)});flakes.length=n;
-    sg.fillStyle=light?'rgba(255,255,255,.95)':'rgba(235,242,255,.8)';sg.beginPath();
-    for(const p of flakes){p.ph+=.02*dt;p.y+=(.4+p.r*.32)*dt;p.x+=Math.sin(p.ph)*.5*dt;if(p.y>H+8){p.y=-8;p.x=R(0,W)}sg.moveTo(p.x+p.r,p.y);sg.arc(p.x,p.y,p.r,0,6.283)}sg.fill()}
+  /* tuyết: bông vẽ sẵn thành ảnh nhỏ. Bông thật nhìn từ xa là cụm xốp méo mó chứ không phải hình sao, nên phần lớn là cụm (tuft),
+     chỉ xen ít tinh thể sáu cánh mảnh (star), và vài bông sát mắt nhoè hẳn (blur). Càng xa càng nhỏ, mờ, chậm.
+     Một phần bay phía trước các ô (canvas #fx), chạm mép trên của ô thì có thể đậu lại rồi tan vào lớp tuyết ở đó (SnowCaps).
+     Ban ngày thêm bóng xanh rất nhẹ để thấy được trên nền sáng */
+  const FLAKE=[0,1].map(day=>{const mk=(f,px=48)=>{const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d');g.scale(px/48,px/48);g.translate(24,24);f(g);return c};
+    const blob=(g,x,y,r,c,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${c},${a})`);q.addColorStop(.45,`rgba(${c},${a*.7})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
+    const tuft=()=>mk(g=>{const ps=Array.from({length:7+(Math.random()*4|0)},()=>{const a=R(0,6.28),d=R(0,1)**.8*8.5;return[Math.cos(a)*d*1.12,Math.sin(a)*d*.88,R(8,13)]});
+      if(day)for(const [x,y,r] of ps)blob(g,x+.6,y+1.8,r*1.2,'70,108,160',.13);for(const [x,y,r] of ps)blob(g,x,y,r,day?'255,255,255':'236,243,255',.62)},28);
+    const star=()=>mk(g=>{const tw=[];for(let y=5;y<20;y+=R(2.6,4.2))tw.push([y,(21-y)*R(.32,.5)]);g.strokeStyle=day?'rgba(255,255,255,.95)':'rgba(236,243,255,.92)';g.lineCap='round';g.shadowColor=day?'rgba(60,100,155,.7)':'rgba(190,212,255,.5)';g.shadowBlur=2.5;
+      for(let k=0;k<6;k++){g.lineWidth=1.5;g.beginPath();g.moveTo(0,0);g.lineTo(0,-21);g.stroke();g.lineWidth=1;g.beginPath();for(const [y,l] of tw){g.moveTo(-l*.87,-y-l*.5);g.lineTo(0,-y);g.lineTo(l*.87,-y-l*.5)}g.stroke();g.rotate(Math.PI/3)}blob(g,0,0,6,'255,255,255',.6)});
+    return{tuft:Array.from({length:8},tuft),star:[star(),star(),star()],blur:mk(g=>{if(day)blob(g,0,1,24,'90,125,170',.16);const q=g.createRadialGradient(0,0,0,0,0,22);q.addColorStop(0,'rgba(255,255,255,.62)');q.addColorStop(.4,'rgba(255,255,255,.4)');q.addColorStop(.75,'rgba(255,255,255,.12)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(-24,-24,48,48)})}});
+  let gust=0,windT=0,near=[];
+  // z: 0 rất xa, 1 vừa, 2 tinh thể, 3 sát mắt; bông nhỏ nhiều hơn hẳn bông to
+  const flake=z=>{const u=Math.random()**2.2,r=[1.3+u*1.5,2.7+u*3.4,5+u*4,8+u*8][z];return{x:R(-60,W+60),y:R(-H,H),z,r,v:[.35,.62,.75,1.9][z]+r*[.12,.17,.05,.07][z]+R(-.08,.12),ph:R(0,6.28),sp:R(.008,.03),sw:R(.15,.75),a:R(0,6.28),va:R(-.018,.018),k:Math.random()*24|0,al:[R(.55,.85),R(.85,1),R(.7,.95),R(.45,.75)][z]}};
+  function flurry(g,list,dt){const F=FLAKE[light?1:0];
+    for(const p of list){if(!p.on){p.ph+=p.sp*dt;p.a+=(p.va+Math.sin(p.ph)*.006)*dt;
+      const w=gust+Math.sin(p.y*.006+p.x*.003+windT)*.45+Math.sin(p.y*.017-p.x*.008+windT*1.7)*.22;   // gió cuộn: mỗi vùng dạt một kiểu
+      p.y+=p.v*(1+Math.sin(p.ph*1.3)*.16-w*.08)*dt;p.x+=(Math.sin(p.ph)*p.sw+w*(.35+p.z*.32))*dt;
+      if(p.y>H+18){p.y=-18;p.x=R(-60,W+60)}if(p.x>W+65)p.x=-60;else if(p.x<-65)p.x=W+60}
+      const s=p.r*(p.z===2?1:1.55),im=p.z===3?F.blur:p.z===2?F.star[p.k%3]:F.tuft[p.k%8],tip=p.z===2?Math.abs(Math.cos(p.ph*.7)):1;
+      g.globalAlpha=p.al*(p.on?p.life:1)*(p.z===2?.55+.45*tip:1);
+      if(p.z===1||p.z===2){g.save();g.translate(p.x,p.y);g.rotate(p.a);if(p.z===2)g.scale(.3+.7*tip,1);g.drawImage(im,-s,-s,s*2,s*2);g.restore()}
+      else g.drawImage(im,p.x-s,p.y-s,s*2,s*2)}
+    g.globalAlpha=1}
+  /* bông phía trước rơi qua mép trên của ô: cứ 3 bông thì khoảng 1 bông đậu lại, còn lại bay tiếp ngang mặt ô */
+  function settle(dt){const E=window.SnowCaps?SnowCaps.edges():[];
+    for(const p of near){
+      if(p.on){const e=E.find(e=>e.c===p.on);p.life-=.03*dt;if(!e||p.life<=0){p.on=null;p.y=-14;p.x=R(-40,W+40);continue}p.x=e.l+p.ox;p.y=SnowCaps.top(e,p.x);continue}
+      const y1=p.y+p.v*dt;for(const e of E)if(p.x>e.l+8&&p.x<e.r-8){const y=SnowCaps.top(e,p.x);if(p.y<y&&y1>=y){if(Math.random()<.35){p.on=e.c;p.ox=p.x-e.l;p.life=1;p.y=y;SnowCaps.land(e,p.x,p.r)}break}}}}
+  function snow(dt,t){const n=Math.round((small?190:480)*snowA),m=Math.round((small?34:84)*snowA);gust=Math.sin(t*.00021)*.5+Math.sin(t*.00057+1)*.3+Math.max(0,Math.sin(t*.00013+2))**6*1.1;windT=t*.0004;
+    while(flakes.length<n){const k=flakes.length%24;flakes.push(flake(k<12?0:k<23?1:2))}flakes.length=n;while(near.length<m)near.push(flake([1,0,1,3,1,0,2,1,0,1][near.length%10]));near.length=m;
+    flurry(sg,flakes,dt)}
   /* giọt nước đọng trên kính phía trước: lớn dần, đủ nặng thì chảy xuống và để lại vệt giọt nhỏ */
   const BEAD=(()=>{const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d'),q=g.createRadialGradient(24,27,4,24,24,22);
     q.addColorStop(0,'rgba(255,255,255,.10)');q.addColorStop(.62,'rgba(150,175,205,.16)');q.addColorStop(.9,'rgba(38,58,88,.42)');q.addColorStop(1,'rgba(38,58,88,0)');
@@ -755,14 +783,15 @@ addEventListener('pageshow',e=>{if(!e.persisted)return;porting=false;
 
   let last=performance.now(),fxDirty=false;
   function frame(t){
-    const dt=Math.min((t-last)/16.67,3);last=t;
+    const dt=Math.max(0,Math.min((t-last)/16.67,3));last=t;   // khung đầu có thể mang giờ sớm hơn last: không để dt âm
+   
     // độ mạnh đổi từ từ khi thời tiết hay ngày/đêm thay đổi
     const ease=(a,b)=>Math.abs(b-a)<.004?b:a+(b-a)*.025*dt;
     starA=ease(starA,SKY.star);rainA=ease(rainA,SKY.rain);snowA=ease(snowA,SKY.snow);glassA=ease(glassA,SKY.glass);
     if(skyDirty){sg.clearRect(0,0,W,H);skyDirty=false}   // trời quang ban ngày: không có gì để vẽ
     if(starA||rainA||snowA||shoot)skyDirty=true;
     if(HomeFX.sky(sg,W,H,dt,t,SKY,light))skyDirty=true;
-    if(rainA)rain(dt);if(snowA)snow(dt);if(glassA||glassDirty)wet(dt);
+    if(rainA)rain(dt);if(snowA)snow(dt,t);if(glassA||glassDirty)wet(dt);
     // --- chòm sao ---
     if(starA){
     for(const s of stars){
@@ -788,6 +817,7 @@ addEventListener('pageshow',e=>{if(!e.persisted)return;porting=false;
       if(shoot.life<=0||shoot.x<-200||shoot.x>W+200||shoot.y>H+100){shoot=null;nextShoot=t+R(6000,13000)}}
     // --- bụi sao theo con trỏ ---
     if(fxDirty){fg.clearRect(0,0,W,H);fxDirty=false}   // lớp bụi sao trống thì khỏi xoá/vẽ lại
+    if(snowA&&near.length){fxDirty=true;settle(dt);flurry(fg,near,dt)}
     if(dust.length){fxDirty=true;fg.globalCompositeOperation=light?'source-over':'lighter';
       for(const p of dust){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.02*dt;p.rot+=p.vr*dt;p.life-=p.dec*dt;if(p.life<=0)continue;
         const s=p.s*(.4+.6*p.life);fg.globalAlpha=Math.min(1,p.life*1.4);fg.save();fg.translate(p.x,p.y);fg.rotate(p.rot);fg.drawImage(p.spr,-s/2,-s/2,s,s);fg.restore()}
@@ -892,5 +922,6 @@ Site.init({home:true,fade:true,music:homeMusic,onTheme:t=>{SKY.paint();window.__
   });
 })();
 </script>
+<script src="assets/snowman.js?v=1"></script>
 </body>
 </html>
