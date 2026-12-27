@@ -5,6 +5,7 @@
        homeHref: '../',                  // đường dẫn về trang chủ (trang con)
        music: { start(), stop() },       // nhạc riêng của trang; bỏ trống = hộp nhạc nhẹ mặc định
        noMusic: true,                    // trang có tiếng riêng (phim): không có nút nhạc, không tự phát nhạc chung
+       fade: true,                       // đổi ngày/đêm bằng cách mờ dần (trang tự có cảnh mặt trời lặn/mọc) thay vì vòng tròn lan ra
        onTheme(theme) {}                 // gọi sau khi đổi 'light' | 'dark'
      });
    Trang con tự bật nhạc khi mở (trừ khi người xem đã tắt nhạc ở một trang con); trang chủ luôn im lặng khi mở.
@@ -30,7 +31,7 @@ window.Site = (function () {
     };
     const r = modeBtn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    if (reduce || !document.startViewTransition || document.hidden) {
+    if (opt.fade || reduce || !document.startViewTransition || document.hidden) {
       root.classList.add('site-fade'); apply(); setTimeout(() => root.classList.remove('site-fade'), 700); return;
     }
     const vt = document.startViewTransition(apply);
