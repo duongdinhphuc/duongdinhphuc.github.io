@@ -1,13 +1,18 @@
 /* Trời nắng, mưa, tối: màu trời, ánh sáng, đèn xe, hạt mưa, mặt đường ướt, kính lái có nước và cần gạt. */
 import * as THREE from 'three';
 import { CAR } from './car.js';
+import { photo, wet, soft } from './nature.js';
 
+/* gain: độ sáng ảnh trời; far: sương xa; hemi, sun, env: ánh sáng trời, nắng, ánh phản chiếu */
 const LOOK = {
-  day: { low: [.72, .82, .87], top: [.16, .38, .68], fog: '#dbe8ee', far: [90, 420], hemi: 1.5, sun: 2.4, env: .5 },
-  rain: { low: [.66, .7, .72], top: [.42, .47, .51], fog: '#a9b2b6', far: [22, 170], hemi: 1.45, sun: .35, env: .45 },
-  night: { low: [.07, .09, .15], top: [.012, .018, .045], fog: '#0c111c', far: [25, 190], hemi: .32, sun: .2, env: .04 },
-  nightRain: { low: [.06, .07, .1], top: [.02, .024, .035], fog: '#0b0e14', far: [12, 95], hemi: .25, sun: .1, env: .04 },
+  day: { img: 'sky-day', gain: 1.5, fog: '#b9c9da', far: [110, 900], hemi: .55, sun: 4.6, env: 1.05, expo: .8, soft: [.34, .4, .46] },
+  rain: { img: 'sky-rain', gain: 1.25, fog: '#8f9aa3', far: [18, 230], hemi: .9, sun: .35, env: 1.15, expo: .85, soft: [.42, .46, .5] },
+  night: { img: 'sky-night', gain: .8, fog: '#0b0f18', far: [40, 420], hemi: .34, sun: .3, env: 1.3, expo: 1.05, soft: [.03, .036, .055] },
+  nightRain: { img: 'sky-rain', gain: .035, fog: '#090c12', far: [12, 130], hemi: .34, sun: .15, env: 1.4, expo: 1.05, soft: [.03, .036, .055] },
 };
+/* mặt trời trong ảnh trời nắng nằm ở cột .596, cao 48,6 độ; xoay cả bầu trời để nắng chiếu chéo từ sau lưng xe lúc xuất phát */
+const HI = 48.6 * Math.PI / 180, AZ = Math.atan2(.62, -.55), PIC = (.596 * 2 - 0) * Math.PI, TURN = Math.atan2(Math.sin(PIC), Math.cos(PIC)) - AZ, HORIZON = 1088 / 2048;
+const toSun = new THREE.Vector3(Math.cos(AZ) * Math.cos(HI), Math.sin(HI), Math.sin(AZ) * Math.cos(HI));
 export const RAIN_LAYER = 3;                      // chỉ khung hình chính vẽ hạt mưa, gương và khung nhìn từ trên thì không
 
 function rainDrops(n) {
@@ -34,16 +39,21 @@ void main(){vec2 p=u*vec2(1.5,1.);float bar=0.;float s=min(wipe(p,vec2(.28,-.04)
   const o = new THREE.Mesh(g, m); o.visible = false; o.renderOrder = 6; o.layers.set(2); return o;
 }
 
-export function createSky({ scene, sky, hemi, sun, car, road, mobile }) {
+export function createSky({ renderer, scene, hemi, sun, car, yard, mobile }) {
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1000, 64, 32, 0, Math.PI * 2, 0, Math.PI * HORIZON).scale(-1, 1, 1), new THREE.MeshBasicMaterial({ fog: false, depthWrite: false })); dome.rotation.y = TURN; dome.renderOrder = -1; dome.frustumCulled = false; scene.add(dome);
+  /* ánh phản chiếu trên xe và mặt đường ướt lấy từ chính ảnh trời, phía dưới là màu đất */
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), earth = new THREE.Mesh(new THREE.CircleGeometry(900, 32).rotateX(-Math.PI / 2).translate(0, -3, 0), new THREE.MeshBasicMaterial()), copy = dome.clone(); es.add(copy, earth); const pics = {}, envs = {};
+  const load = async L => { const t = pics[L.img] ||= await photo(L.img); t.wrapT = THREE.ClampToEdgeWrapping; return t; };
   const rain = rainDrops(mobile ? 700 : 1500), glass = windshield(); scene.add(rain); car.cab.add(glass);
   const spot = (z, tz, angle) => { const l = new THREE.SpotLight('#fff', 0, 60, angle, .7, 1.4); l.position.set(0, .75, z); l.target.position.set(0, -.6, tz); l.visible = false; car.root.add(l, l.target); return l; };
-  const head = spot(CAR.front + .05, CAR.front + 15, .62), tail = spot(-CAR.rear - .05, -CAR.rear - 6, .8), color = road.color.clone(); let s = { night: false, rain: false };
+  const head = spot(CAR.front + .05, CAR.front + 15, .62), tail = spot(-CAR.rear - .05, -CAR.rear - 6, .8); let s = { night: false, rain: false };
   return {
-    set(o) {
-      s = { night: !!o.night, rain: !!o.rain }; const L = LOOK[s.night ? (s.rain ? 'nightRain' : 'night') : s.rain ? 'rain' : 'day'];
-      sky.material.uniforms.low.value.set(...L.low); sky.material.uniforms.top.value.set(...L.top); scene.fog.color.set(L.fog); [scene.fog.near, scene.fog.far] = L.far;
-      hemi.intensity = L.hemi; sun.intensity = L.sun; sun.color.set(s.night ? '#a9c0ff' : '#fff3dd'); scene.environmentIntensity = L.env;
-      road.roughness = s.rain ? .38 : .95; road.color.copy(color).multiplyScalar(s.rain ? .62 : 1);
+    toSun, get night() { return s.night; },
+    async set(o) {
+      const n = { night: !!o.night, rain: !!o.rain }, key = n.night ? (n.rain ? 'nightRain' : 'night') : n.rain ? 'rain' : 'day', L = LOOK[key], pic = await load(L); s = n;
+      dome.material.map = pic; dome.material.color.setScalar(L.gain); dome.material.needsUpdate = true;
+      if (!envs[key]) { earth.material.color.set(n.night ? '#07080a' : n.rain ? '#4a4d48' : '#6f7360'); envs[key] = pm.fromScene(es, 0, .1, 1500).texture; } scene.environment = envs[key]; scene.environmentIntensity = L.env;
+      scene.fog.color.set(L.fog); [scene.fog.near, scene.fog.far] = L.far; hemi.intensity = L.hemi; sun.intensity = L.sun; sun.color.set(s.night ? '#a9c0ff' : '#fff0d8'); renderer.toneMappingExposure = L.expo; wet.value = s.rain ? 1 : 0; soft.value.setRGB(...L.soft); yard.setNight(s.night);
       head.visible = tail.visible = s.night; rain.visible = glass.visible = s.rain; rain.material.uniforms.c.value.set(s.night ? '#5d6a7c' : '#eef4f7'); glass.material.uniforms.c.value.set(s.night ? '#39424f' : '#dfe7ea');
     },
     frame(c, dt) {

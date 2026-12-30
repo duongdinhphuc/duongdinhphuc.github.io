@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { createGovernor } from '../universe/quality.js';
 import { CAR, clamp, wheelCenters } from './car.js';
-import { buildCar, fit } from './carshape.js';
+import { buildCar, fit, parkCars, EARS } from './carshape.js';
 import { createSky, RAIN_LAYER } from './sky.js';
+import { loadPhotos } from './nature.js';
 import { EXERCISES, DANGER, height } from './course.js';
 import { SAMPLES, PATHS, samplePath, pathOf } from './samples.js';
 import { buildYard, canvasTex, flat, ribbon } from './yard.js';
@@ -38,22 +39,22 @@ function buildGuide(ex) {
 
 export const VIEWS = ['seat', 'chase', 'top'];
 const CAR_MID = (CAR.front - CAR.rear) / 2;
-export function createScene(canvas, { mobile, onLow, mirrorEls }) {
+export async function createScene(canvas, { mobile, onLow, mirrorEls }) {
+  const photos = await loadPhotos();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const gov = createGovernor({ min: .7, max: Math.min(devicePixelRatio || 1, mobile ? 1.75 : 2), onLow }); let ratio = gov.feed(16); renderer.setPixelRatio(ratio);
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#dbe8ee', 90, 420);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { low: { value: new THREE.Vector3(.72, .82, .87) }, top: { value: new THREE.Vector3(.16, .38, .68) } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;uniform vec3 low;uniform vec3 top;void main(){float y=clamp(normalize(d).y,0.,1.);gl_FragColor=vec4(mix(low,top,pow(y,.55)),1.);}' })); sky.renderOrder = -1; scene.add(sky);
   const hemi = new THREE.HemisphereLight('#dcebff', '#8a9468', 1.5); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff3dd', 2.4), S = 26; sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 5, far: 120 }); sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
-  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(sky.clone()); const eg = new THREE.Mesh(new THREE.CircleGeometry(400, 24).rotateX(-PI / 2).translate(0, -2, 0), new THREE.MeshBasicMaterial({ color: '#7d8276' })); es.add(eg); scene.environment = pm.fromScene(es, 0, .1, 1000).texture; scene.environmentIntensity = .5;
-  const yard = buildYard(scene, mobile);
+  const yard = buildYard(scene, mobile, photos, RAIN_LAYER);
+  parkCars(scene, ['#f2f3f3', '#a8adb2', '#8c1d1b', '#e9ebec', '#2f3d52'].slice(0, mobile ? 3 : 5).map((color, i) => [79 + i * 3, -108.7, 0, color]));
   const guides = {}, makeGuide = id => { if (!guides[id]) scene.add(guides[id] = id === 'all' ? roadGuide(Object.values(PATHS)) : buildGuide([...EXERCISES, DANGER].find(e => e.id === id))); };
   const car = buildCar(); scene.add(car.root);
-  const air = createSky({ scene, sky, hemi, sun, car, road: yard.road, mobile });
+  const air = createSky({ renderer, scene, hemi, sun, car, yard, mobile });
 
-  const cam = new THREE.PerspectiveCamera(62, 1, .05, 900);
+  const cam = new THREE.PerspectiveCamera(62, 1, .08, 1400);
   /* ba gương: vẽ cảnh nhìn ra sau vào ảnh rồi lật ngang */
   const hud = new THREE.Scene(), hudCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const mirrors = [['L', .93, 1.02, 1.95, .16, -.3, 40], ['R', -.93, 1.02, 1.95, -.16, -.3, 40], ['C', 0, 1.28, -1.05, 0, -.13, 26]].map(([k, x, y, z, yaw, pitch, fov]) => {
@@ -79,7 +80,7 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
   /* đổi trời thì máy phải dịch lại cách vẽ mọi vật liệu: dịch ngầm, trong lúc đó giữ nguyên hình cũ để trang không đứng */
   let busy = 0;
   async function setSky(o) {
-    air.set(o); const me = ++turnNo; busy = me; cam.layers.enableAll();
+    const me = ++turnNo; busy = me; try { await air.set(o); } catch (e) { console.warn(e); } if (busy !== me) return; cam.layers.enableAll();
     const jobs = [null, mirrors[0].rt].map(rt => { renderer.setRenderTarget(rt); return renderer.compileAsync(scene, cam); }); renderer.setRenderTarget(null);
     try { await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
     if (busy === me) { busy = 0; tick = 0; }
@@ -89,9 +90,9 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
   function render(c, dt, lampA, lampB) {
     if (busy) return;
     yard.setLamp(lampA, lampB);
-    car.sync(c, dt); air.frame(c, dt); car.root.updateMatrixWorld();
+    car.sync(c, dt, air.night); air.frame(c, dt); car.root.updateMatrixWorld();
     const M = car.root.matrixWorld;
-    sun.target.position.copy(car.root.position); sun.position.copy(car.root.position).add(a.set(18, 38, 16));
+    sun.target.position.copy(car.root.position); sun.position.copy(car.root.position).addScaledVector(air.toSun, 46); yard.follow(cam.position.x, cam.position.z);
     look.yaw += (look.toYaw - look.yaw) * Math.min(1, dt * 9);
     cam.layers.set(0); cam.layers.enable(RAIN_LAYER); cam.up.copy(Y);
     if (view === 'seat') {
@@ -99,10 +100,10 @@ export function createScene(canvas, { mobile, onLow, mirrorEls }) {
       a.copy(car.eye); a.x += clamp(look.yaw, -1.2, 1.2) * .08; cam.position.copy(a).applyMatrix4(M);
       const p = look.pitch - .1; b.set(Math.sin(look.yaw) * Math.cos(p), Math.sin(p), Math.cos(look.yaw) * Math.cos(p)).add(a).applyMatrix4(M); cam.lookAt(b);
     } else if (view === 'chase') {
-      cam.layers.enable(1); cam.fov = W < H ? 62 : 48; const o = look.orbit + PI, d = look.dist * (W < H ? 1.35 : 1);
+      cam.layers.enable(1); cam.layers.enable(EARS); cam.fov = W < H ? 62 : 48; const o = look.orbit + PI, d = look.dist * (W < H ? 1.35 : 1);
       a.set(Math.sin(o) * Math.cos(look.tilt) * d, Math.sin(look.tilt) * d, Math.cos(o) * Math.cos(look.tilt) * d + 1.2).applyMatrix4(M); a.y = Math.max(a.y, .4); cam.position.copy(a); cam.lookAt(b.set(0, .7, 1.2).applyMatrix4(M));
     } else {
-      cam.layers.enable(1); cam.fov = 40; b.set(0, 0, 1.2).applyMatrix4(M); const d = look.top * Math.max(1, .9 * H / W); cam.position.set(b.x, d + b.y, b.z); cam.up.copy(N); cam.lookAt(b.x, 0, b.z);
+      cam.layers.enable(1); cam.layers.enable(EARS); cam.fov = 40; b.set(0, 0, 1.2).applyMatrix4(M); const d = look.top * Math.max(1, .9 * H / W); cam.position.set(b.x, d + b.y, b.z); cam.up.copy(N); cam.lookAt(b.x, 0, b.z);
     }
     cam.updateProjectionMatrix();
     renderer.shadowMap.needsUpdate = !mobile || !(shade++ % 3);              // điện thoại: ba khung hình mới tính lại bóng một lần

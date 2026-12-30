@@ -1,5 +1,7 @@
 /* Dựng sân thi: mặt đường, bó vỉa, vạch kẻ, con dốc, biển báo, đèn tín hiệu, đường ray, cây cối. */
 import * as THREE from 'three';
+import { ground, plant, orchard, lawn, roadMask } from './nature.js';
+import { buildTown, inTown, WALL, APRON } from './town.js';
 import { ROADS, SOUTH, LINE_POLYS, KERB_H, DOCLEN, NGANG, TRACK, VUONG, kerbs, onRoad, height, byId, toWorld } from './course.js';
 
 const PI = Math.PI;
@@ -15,14 +17,15 @@ export const ribbon = (pts, w) => pts.slice(1).map((b, i) => { const a = pts[i],
 const bar = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const FONT = 'Nunito, sans-serif';
 
-function roads(scene, tex) {
+function roads(scene, photos) {
   const pos = [], idx = [], add = (pts, tris) => { const b = pos.length / 3; pts.forEach(([x, y]) => pos.push(x, height(x, y), -y)); tris.forEach(t => idx.push(...t.map(i => i + b))); };
   for (const p of ROADS) {
     if (p === ROADS[0]) { const { foot, up, top } = DOCLEN, xs = [SOUTH[0][0], foot, foot + up, foot + up + top, foot + 2 * up + top, SOUTH[1][0]]; xs.slice(1).forEach((x, i) => add(bar(xs[i], SOUTH[0][1], x, SOUTH[2][1]), [[0, 1, 2], [0, 2, 3]])); continue; }
     const v = p.map(q => new THREE.Vector2(...q)); add(p, THREE.ShapeUtils.triangulateShape(v, []));
   }
+  add(bar(...APRON), [[0, 1, 2], [0, 2, 3]]);
   const g = geo(pos, idx, { uv: [pos.flatMap((_, i) => i % 3 ? [] : [pos[i] / 4, pos[i + 2] / 4]), 2] }); g.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: .95 }), o = new THREE.Mesh(g, m); o.receiveShadow = true; scene.add(o); return m;
+  const m = ground(new THREE.MeshStandardMaterial({ map: photos.asphalt }), 'road', photos['asphalt-n'], .5), o = new THREE.Mesh(g, m); o.receiveShadow = true; scene.add(o);
 }
 function kerbMesh(scene) {
   const pos = [], idx = [], col = [], red = [.55, .1, .07], white = [.8, .79, .74], grey = [.5, .5, .47]; let run = 0, last = null;
@@ -33,7 +36,10 @@ function kerbMesh(scene) {
     const down = P => [P[0] + nx * W, -.04, -(P[1] + ny * W)];
     quad(at(B, hB, 0, 0), at(A, hA, 0, 0), at(A, hA, 0, KERB_H), at(B, hB, 0, KERB_H), c); quad(at(B, hB, 0, KERB_H), at(A, hA, 0, KERB_H), at(A, hA, W, KERB_H), at(B, hB, W, KERB_H), c); quad(at(B, hB, W, KERB_H), at(A, hA, W, KERB_H), down(A), down(B), grey);
   }
-  const g = geo(pos, idx, { color: [col, 3] }); g.computeVertexNormals(); const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide })); o.receiveShadow = true; scene.add(o);
+  const g = geo(pos, idx, { color: [col, 3] }); g.computeVertexNormals(); const o = new THREE.Mesh(g, ground(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'concrete')); o.receiveShadow = o.castShadow = true; scene.add(o);
+  /* đất bụi dồn ở chân bó vỉa */
+  const p2 = [], i2 = [], c2 = []; for (const [A, B, nx, ny] of kerbs()) { const b = p2.length / 3, at = (P, o) => [P[0] - nx * o, height(...P) + .005, -(P[1] - ny * o)]; p2.push(...at(A, 0), ...at(B, 0), ...at(B, .5), ...at(A, .5)); for (const a of [.55, .55, 0, 0]) c2.push(.16, .13, .1, a); i2.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  scene.add(new THREE.Mesh(geo(p2, i2, { color: [c2, 4] }), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
 }
 /* vạch sơn trên đường, không tính là vạch giới hạn */
 function paint() {
@@ -98,13 +104,11 @@ function lights(scene, steel) {
   const last = {}; return (a, b) => { for (const [k, v] of [['a', a], ['b', b]]) if (last[k] !== v) { last[k] = v; for (const c in on) heads[k][c].color.set(c === v ? on[c] : off[c]); } };
 }
 
-export function buildYard(scene, mobile) {
-  const noise = (base, amp, n) => canvasTex(256, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() > .5 ? '255,255,255' : '0,0,0'},${Math.random() * amp})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } });
-  const tile = (t, x, y) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); return t; };
-  const grass = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: tile(noise('#79a656', .13, 5000), 270, 270), roughness: 1 })); grass.position.set(60, -.04, -50); grass.receiveShadow = true; scene.add(grass);
-  const road = roads(scene, tile(noise('#6d7075', .16, 9000), 1, 1)); kerbMesh(scene);
-  const decal = (color, n) => new THREE.MeshStandardMaterial({ color, roughness: .8, polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
-  const marks = new THREE.Mesh(flat([...LINE_POLYS, ...paint()], .008), decal('#f6f6f2', 2)); marks.receiveShadow = true; scene.add(marks);
+export function buildYard(scene, mobile, photos, nearLayer) {
+  const turf = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-PI / 2), ground(new THREE.MeshStandardMaterial({ map: photos.grass }), 'grass', photos['grass-n'], .7)); turf.position.set(60, -.04, -50); turf.receiveShadow = true; scene.add(turf);
+  roads(scene, photos); kerbMesh(scene);
+  const decal = (color, n) => ground(new THREE.MeshStandardMaterial({ color, polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n }), 'paint');
+  const marks = new THREE.Mesh(flat([...LINE_POLYS, ...paint()], .008), decal('#e9e8e0', 2)); marks.receiveShadow = true; scene.add(marks);
   /* chữ trên mặt đường */
   for (const [e, t] of [['xuat-phat', 'XUẤT PHÁT'], ['ket-thuc', 'KẾT THÚC']]) {
     const P = byId(e).P, m = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.1).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: canvasTex(512, 188, g => { g.fillStyle = '#f6f6f2'; g.textAlign = 'center'; g.font = `800 96px ${FONT}`; g.fillText(t, 256, 126, 490); }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), [x, y] = toWorld(P, [1.6, -1.75]);
@@ -120,20 +124,12 @@ export function buildYard(scene, mobile) {
   for (const p of [[VUONG.X - .5, VUONG.B + .5], [VUONG.X + VUONG.B + .5, VUONG.L - .5]]) at.push(toWorld(byId('vuong-goc').P, p));
   const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(.0125, .0125, 1.6, 8).translate(0, .8 + KERB_H, 0), new THREE.MeshStandardMaterial({ map: poleT, roughness: .6 }), at.length); poles.castShadow = true; poles.frustumCulled = false; at.forEach(([x, y], i) => poles.setMatrixAt(i, M.makeTranslation(x, 0, -y))); scene.add(poles);
   signs(scene, steel); const setLamp = lights(scene, steel);
-  /* cây, chỉ trồng ở chỗ cách đường đủ xa */
-  const N = mobile ? 90 : 170, trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.14, .2, 2.4, 6).translate(0, 1.2, 0), new THREE.MeshStandardMaterial({ color: '#6b5138', roughness: 1 }), N);
-  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.7, 1).translate(0, 3.5, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true }), N), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-  const free = (x, y) => !(x > 40 && x < 82 && y > 108 && y < 132) && ![[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [3, 3], [-3, 3], [3, -3], [-3, -3]].some(([a, b]) => onRoad(x + a, y + b));
-  for (let i = 0; i < N; i++) {
-    let x, y; do { x = -55 + Math.random() * 235; y = -45 + Math.random() * 190; } while (!free(x, y));
-    const s = .7 + Math.random() * .7; M.compose(new THREE.Vector3(x, 0, -y), q.setFromAxisAngle(up, Math.random() * 6), new THREE.Vector3(s, s * (.9 + Math.random() * .4), s));
-    trunk.setMatrixAt(i, M); crown.setMatrixAt(i, M); crown.setColorAt(i, col.setHSL(.27 + Math.random() * .06, .38, .3 + Math.random() * .1));
-  }
-  trunk.castShadow = crown.castShadow = true; trunk.frustumCulled = crown.frustumCulled = false; scene.add(trunk, crown);
-  /* nhà điều hành */
-  const house = new THREE.Group(); house.position.set(60, 0, -118); scene.add(house);
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(24, 5.4, 8), new THREE.MeshStandardMaterial({ color: '#efe6cf', roughness: 1 })); wall.position.y = 2.7;
-  const top = new THREE.Mesh(new THREE.BoxGeometry(25.4, .35, 9.4), new THREE.MeshStandardMaterial({ color: '#a94f3a', roughness: .9 })); top.position.y = 5.55; house.add(wall, top);
-  const win = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1.3, .06), new THREE.MeshStandardMaterial({ color: '#33506a', roughness: .15, metalness: .4 }), 14); for (let i = 0; i < 14; i++) win.setMatrixAt(i, M.makeTranslation(-9.9 + (i % 7) * 3.3, i < 7 ? 1.5 : 4, 4.02)); house.add(win);
-  return { setLamp, road };
+  /* cây trong sân, một hàng cây sát tường rào */
+  const { out, push, rnd } = orchard(mobile ? 46 : 64, inTown), { x0, y0, x1, y1 } = WALL;
+  for (let x = x0 + 5; x < x1 - 4; x += 8 + rnd() * 5) { push(x, y0 + 5 + rnd() * 2, rnd() > .35 ? 1 : 0); if (!inTown(x, y1 - 5)) push(x, y1 - 5 - rnd() * 2, rnd() > .35 ? 1 : 0); }
+  for (let y = y0 + 14; y < y1 - 12; y += 8 + rnd() * 5) { push(x0 + 5 + rnd() * 2, y, rnd() > .35 ? 1 : 0); push(x1 - 5 - rnd() * 2, y, rnd() > .35 ? 1 : 0); }
+  plant(scene, photos, out);
+  const tufts = lawn(photos, roadMask([bar(...APRON), bar(43, 113, 77, 134)]), mobile ? 3500 : 11000, nearLayer); scene.add(tufts);
+  const setNight = buildTown(scene, steel);
+  return { setLamp, setNight, follow: tufts.userData.follow };
 }

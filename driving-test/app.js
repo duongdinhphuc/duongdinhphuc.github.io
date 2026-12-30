@@ -52,9 +52,10 @@ let sc = null;
 try {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl2');
   const { createScene } = await import('./scene.js');
-  sc = createScene($('cv'), { mobile, onLow: () => stat('may-yeu', true), mirrorEls: { L: $('mL'), R: $('mR'), C: $('mC'), M: $('mM') } });
+  sc = await createScene($('cv'), { mobile, onLow: () => stat('may-yeu', true), mirrorEls: { L: $('mL'), R: $('mR'), C: $('mC'), M: $('mM') } });
 } catch (e) { console.error(e); $('fallback').hidden = false; stat('khong-3d', true); }
-$('load').remove();
+/* giữ tấm che tới khi cảnh sẵn sàng, để không ai bấm vào một sân còn trống */
+const uncover = () => sc?.busy ? setTimeout(uncover, 100) : $('load').remove(); uncover();
 if (sc) run();
 
 function run() {
@@ -166,7 +167,7 @@ function run() {
     else { car.sig = car.sig === k ? null : k; turned = false; blink = 0; }
   }
   document.querySelectorAll('#sig button').forEach(b => { tap(b, () => sw(b.dataset.s)); });
-  const setVoice = () => { voiceOn = !voiceOn; store.set('voice', voiceOn); if (!voiceOn) hush(); $('tVoice').setAttribute('aria-pressed', voiceOn); $('tVoice').textContent = voiceOn ? '🔊' : '🔇'; };
+  const setVoice = () => { voiceOn = !voiceOn; store.set('voice', voiceOn); if (!voiceOn) hush(); $('tVoice').setAttribute('aria-pressed', voiceOn); };
   $('tVoice').onclick = setVoice; voiceOn = !voiceOn; setVoice();
   $('tFast').onclick = () => { speed = speed === 1 ? 4 : 1; $('tFast').setAttribute('aria-pressed', speed > 1); };
 
@@ -268,7 +269,7 @@ function run() {
     else if (help.center && idle > .35) car.steer = selfCenter(car, dt);
     if (car.sig) { const d = car.steer * (car.sig === 'L' ? 1 : -1); if (d > 170) turned = true; else if (turned && d < 70) { car.sig = null; turned = false; } }   // cần xi nhan tự trả về
     const hx = Math.cos(car.h), hy = Math.sin(car.h), grade = (height(car.x + hx * CAR.wb, car.y + hy * CAR.wb) - height(car.x, car.y)) / CAR.wb;
-    drive(car, softGas(gas), softBrake(brake), dt, grade);
+    car.brk = brake > .04; car.gas = gas; drive(car, softGas(gas), softBrake(brake), dt, grade);
     if (car.v) {
       const p = { x: car.x, y: car.y, h: car.h }; roll(car, car.v * dt);
       const hit = wheelBoxes(car).findIndex(onKerb);
@@ -279,7 +280,7 @@ function run() {
   function advance(dt) {
     if (paused) return;
     if (driver) {
-      for (let k = 0; k < speed && !paused; k++) { const go = driver(dt); if (go) judge.update(car, dt); if (!go || judge.st.phase === 'done') { toast(mode === 'exam' ? 'Xe mẫu đã thi xong. Đến lượt bạn.' : 'Đến lượt bạn', 'ok'); menu(); return; } }
+      for (let k = 0; k < speed && !paused; k++) { const was = Math.abs(car.v), go = driver(dt); car.brk = Math.abs(car.v) < was - .001 || !car.v; if (go) judge.update(car, dt); if (!go || judge.st.phase === 'done') { toast(mode === 'exam' ? 'Xe mẫu đã thi xong. Đến lượt bạn.' : 'Đến lượt bạn', 'ok'); menu(); return; } }
       return;
     }
     acc = Math.min(acc + dt, .1); while (acc >= H && !paused) { acc -= H; sim(H); }
