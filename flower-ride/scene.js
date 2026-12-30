@@ -5,6 +5,7 @@ import { buildWorld } from './world.js';
 import { createWeather } from './weather.js';
 import { createLife } from './life.js';
 import { NATURE } from './world.js';
+import { loadPhotos, loadSky } from './photos.js';
 import { makeRider } from './rider.js';
 import { EDGES, NODE_POS, SPUR_ENDS, CLEAR_R, height, roadsNear, keepInside } from './map.js';
 
@@ -14,12 +15,12 @@ const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a,
 const SKY = [
   { h: 0, top: '#070d22', hor: '#1c2846', sun: '#8ea6e0', si: .28, hs: '#38507e', hg: '#1a2418', hi: .32, night: 1 },
   { h: 4.8, top: '#0e1834', hor: '#2e3a5c', sun: '#8ea6e0', si: .28, hs: '#3a5080', hg: '#1c2618', hi: .34, night: 1 },
-  { h: 6, top: '#5a6fa4', hor: '#f4b48a', sun: '#ffb47a', si: .9, hs: '#a8b8e0', hg: '#5a6a3a', hi: .6, night: .15 },
-  { h: 8, top: '#5d9ede', hor: '#cfe4ef', sun: '#fff0d4', si: 1.7, hs: '#cfe6ff', hg: '#6f8a48', hi: .95, night: 0 },
-  { h: 12, top: '#4d93dc', hor: '#d6ebf5', sun: '#ffffff', si: 1.9, hs: '#d8ecff', hg: '#738f4a', hi: 1.05, night: 0 },
-  { h: 16, top: '#5b92d2', hor: '#e8e2c8', sun: '#fff0c8', si: 1.75, hs: '#d6e6ff', hg: '#7a8a48', hi: .95, night: 0 },
-  { h: 17.6, top: '#6a86c0', hor: '#ffc58a', sun: '#ffb466', si: 1.45, hs: '#ead6c0', hg: '#7a7a40', hi: .8, night: 0 },
-  { h: 18.5, top: '#3e4c86', hor: '#ff8f5e', sun: '#ff7a48', si: .8, hs: '#c8a6a8', hg: '#4e4a30', hi: .6, night: .25 },
+  { h: 6, top: '#4a66a4', hor: '#f0b48c', sun: '#ffb47a', si: 1.5, hs: '#a8b8e0', hg: '#5a6a3a', hi: .6, night: .15 },
+  { h: 8, top: '#2a6cc0', hor: '#b4d2e8', sun: '#ffeac4', si: 3, hs: '#c4dcff', hg: '#6f8a48', hi: .85, night: 0 },
+  { h: 12, top: '#1f62bc', hor: '#aecfe8', sun: '#fff6e6', si: 3.3, hs: '#cfe4ff', hg: '#738f4a', hi: .9, night: 0 },
+  { h: 16, top: '#2f6cbc', hor: '#c6d4da', sun: '#ffe6b4', si: 3, hs: '#cfe0ff', hg: '#7a8a48', hi: .82, night: 0 },
+  { h: 17.6, top: '#4a6cb0', hor: '#ffbf86', sun: '#ffae5c', si: 2.7, hs: '#dccfd0', hg: '#7a7a40', hi: .72, night: 0 },
+  { h: 18.5, top: '#34467f', hor: '#f58a5c', sun: '#ff7a48', si: 1.3, hs: '#c8a6a8', hg: '#4e4a30', hi: .6, night: .25 },
   { h: 19.6, top: '#141f44', hor: '#46406a', sun: '#a0a8e0', si: .32, hs: '#3e4a7a', hg: '#1e2618', hi: .36, night: .85 },
   { h: 24, top: '#070d22', hor: '#1c2846', sun: '#8ea6e0', si: .28, hs: '#38507e', hg: '#1a2418', hi: .32, night: 1 },
 ];
@@ -33,8 +34,9 @@ function skyAt(h) {
   return o;
 }
 
-export function createRide(canvas, { mobile, look, onLow, view }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
+export async function createRide(canvas, { mobile, look, onLow, view }) {
+  const photos = await loadPhotos();
+  const renderer = new THREE.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' }) });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.08;   // nén chỗ quá sáng nhưng giữ màu tươi
@@ -46,25 +48,31 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
   const FOG_FAR = mobile ? 1900 : 2800;                                  // nhìn rất xa cho thấy đất trời bao la
   scene.fog = new THREE.Fog('#cfe4ef', 260, FOG_FAR);
 
-  /* bầu trời: dải màu từ chân trời lên đỉnh, quầng mặt trời/mặt trăng, sao ban đêm */
-  const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, moon: { value: 0 } };
+  /* bầu trời: dải màu từ chân trời lên đỉnh theo giờ, mây lấy hình từ ảnh chụp rồi nhuộm nắng theo giờ,
+     quầng mặt trời/mặt trăng, dải Ngân Hà ban đêm */
+  const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, moon: { value: 0 },
+    day: { value: photos['sky-day'] }, grey: { value: photos['sky-rain'] }, milky: { value: null }, night: { value: 0 }, cloud: { value: 0 }, mist: { value: 0 }, drift: { value: 0 }, lit: { value: new THREE.Color() } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `uniform vec3 top, hor, sunC, sunD; uniform float moon; varying vec3 vD;
-      void main(){ float y = clamp(vD.y, 0., 1.); vec3 c = mix(hor, top, pow(y, .42)); c = mix(c, top * vec3(.82, .9, 1.05), smoothstep(.35, 1., y) * .5);
-        float d = max(dot(normalize(vD), sunD), 0.);
-        c += sunC * (pow(d, mix(900., 2400., moon)) * mix(2.5, 1.6, moon) + pow(d, 10.) * mix(.28, .05, moon));
-        if (vD.y < 0.) c = hor * .95;
-        gl_FragColor = vec4(c, 1.); }`,
+    fragmentShader: `uniform vec3 top, hor, sunC, sunD, lit; uniform float moon, night, cloud, mist, drift; uniform sampler2D day, grey, milky; varying vec3 vD;
+      void main(){ vec3 D = normalize(vD); float y = clamp(D.y, 0., 1.); vec3 c = mix(hor, top, pow(y, .5));
+        vec2 u = vec2(atan(D.z, D.x) / 6.2832 + drift, 1. - acos(clamp(D.y, -1., 1.)) / 1.669);      // ảnh chụp phủ từ đỉnh trời xuống quá chân trời một chút
+        float d = max(dot(D, sunD), 0.), low = smoothstep(.0, .1, D.y);
+        vec3 glow = sunC * (pow(d, mix(1400., 2400., moon)) * mix(6., 1.6, moon) + pow(d, 60.) * mix(.35, .1, moon) + pow(d, 7.) * mix(.16, .03, moon));
+        if (night > .01) c += pow(texture2D(milky, vec2(u.x * 1., u.y)).rgb, vec3(1.35)) * night * 2.2 * (1. - cloud) * low;
+        vec3 p = texture2D(day, u).rgb; float m = smoothstep(.36, .8, p.r / max(p.b, .001)) * low * (1. - mist), l = dot(p, vec3(.3, .6, .1));
+        vec3 shade = mix(top, hor, .55) * .8 + lit * .12;
+        vec3 cl = mix(shade, lit, smoothstep(.25, .85, l)) + sunC * pow(d, 6.) * .25;
+        c = mix(c + glow, cl + glow * .25, m * (1. - night * .75) * (1. - cloud * .6));
+        float g = dot(texture2D(grey, u).rgb, vec3(.33)); c = mix(c, c * clamp(g / .42, .45, 1.7), cloud * low * (1. - mist));      // trời nhiều mây: vân mây xám dày
+        if (D.y < 0.) c = hor;
+        gl_FragColor = vec4(c, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   }));
-  sky.renderOrder = -1; scene.add(sky);
-  const starG = new THREE.BufferGeometry(), sp = [];
-  for (let i = 0; i < 1400; i++) { const u = Math.random() * 2 - 1, a = Math.random() * PI * 2, y = Math.abs(u); const s = Math.sqrt(1 - y * y); sp.push(Math.cos(a) * s * 7500, y * 7500 + 100, Math.sin(a) * s * 7500); }
-  starG.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
-  const starM = new THREE.PointsMaterial({ color: '#ffffff', size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
-  const stars = new THREE.Points(starG, starM); scene.add(stars);
-
+  sky.renderOrder = -2; sky.frustumCulled = false; scene.add(sky);
   // ánh phản chiếu bầu trời lên kim loại, dựng lại khi đổi giờ
   const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene();
   envScene.add(new THREE.Mesh(sky.geometry, sky.material));
@@ -79,12 +87,12 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
   sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
   scene.add(sun, sun.target);
 
-  const world = buildWorld(scene, { mobile });
+  const world = buildWorld(scene, { mobile, photos });
   const weather = createWeather(scene, { mobile });
   const life = createLife(scene, { mobile });
-  const rider = makeRider(look); scene.add(rider.root);
+  const rider = makeRider(look, photos); scene.add(rider.root);
   // đèn pha trước xe, chỉ bật khi trời tối
-  const lamp = new THREE.SpotLight('#ffe0a0', 0, 45, .55, .7, 1.1); lamp.position.set(0, 1.05, .6);
+  const lamp = new THREE.SpotLight('#ffe0a0', 0, 45, .55, .7, 1.1); lamp.position.set(0, .8, .92);
   lamp.target.position.set(0, 0, 12); rider.root.add(lamp, lamp.target);
 
   /* ---------- giờ trong ngày ---------- */
@@ -105,7 +113,7 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
     baseK = k; applyAtmos(true);
   }
   /* trộn màu trời theo thời tiết: mây làm trời xám và tắt nắng, sương kéo tầm nhìn lại gần */
-  let baseK = null; const envAt = { cloud: -1, fog: -1 };
+  let baseK = null, milkyAsked = false; const WHITE = new THREE.Color('#ffffff'); const envAt = { cloud: -1, fog: -1 };
   const GREY = new THREE.Color('#9aa3ab'), MIST = new THREE.Color('#d5dcdf'), _top = new THREE.Color(), _hor = new THREE.Color(), _g = new THREE.Color();
   function applyAtmos(forceEnv) {
     const k = baseK, w = weather.cur, dim = 1 - k.night * .82;
@@ -114,9 +122,11 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
     _g.copy(MIST).multiplyScalar(dim * (1 - w.rain * .28)); _hor.lerp(_g, w.fog * .85); _top.lerp(_g, w.fog * .85);
     skyU.top.value.copy(_top); skyU.hor.value.copy(_hor);
     // trời mây, sương: màu sương lấy giữa chân trời và đỉnh trời để đồi xa chìm vào nền trời, không trắng bệch
-    scene.fog.color.copy(_hor).lerp(_top, Math.max(w.cloud, w.fog) * .55); renderer.setClearColor(scene.fog.color);
-    sun.intensity = k.si * (1 - w.cloud * .78) * (1 - w.fog * .4); hemi.intensity = k.hi * (1 - w.cloud * .12);
-    starM.opacity = k.night * .9 * (1 - w.cloud); stars.visible = starM.opacity > .02;
+    scene.fog.color.copy(_hor).lerp(_top, .14 + Math.max(w.cloud, w.fog) * .45); renderer.setClearColor(scene.fog.color);
+    sun.intensity = k.si * (1 - w.cloud * .78) * (1 - w.fog * .4); hemi.intensity = k.hi * (1 - w.cloud * .12) * (1 + w.fog * .9);
+    skyU.night.value = skyU.milky.value ? k.night : 0; skyU.cloud.value = w.cloud; skyU.mist.value = w.fog;
+    if (k.night > 0 && !milkyAsked) { milkyAsked = true; loadSky('sky-night').then(t => { skyU.milky.value = t; applyAtmos(true); }); }
+    _g.copy(k.sun).lerp(WHITE, .35).multiplyScalar(.12 + .98 * (1 - k.night)); skyU.lit.value.copy(_g);
     scene.fog.near = 260 * (1 - w.fog * .97) * (1 - w.rain * .5);
     scene.fog.far = FOG_FAR * (1 - k.night * .35) * (1 - w.fog * .965) * (1 - w.rain * .55);
     world.setHaze(_hor); world.setWeather(w.cloud, w.rain, w.fog);
@@ -208,7 +218,7 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
   /* góc nhìn: bằng mắt (ẩn đầu và nón để khỏi che) hoặc từ sau lưng */
   function setView(fp) {
     cam.fp = !!fp; cam.yaw = 0; rider.setFirstPerson(cam.fp);
-    camera.fov = cam.fp ? (mobile ? 76 : 68) : (mobile ? 62 : 55); camera.near = cam.fp ? .05 : .3; camera.updateProjectionMatrix();
+    camera.fov = cam.fp ? (mobile ? 82 : 68) : (mobile ? 62 : 55); camera.near = cam.fp ? .05 : .3; camera.updateProjectionMatrix();
   }
 
   /* ---------- vòng lặp ---------- */
@@ -292,7 +302,7 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
       const vib = Math.min(1, st.v / 6) * .0035;
       camera.position.y += (Math.sin(t * 37) + Math.sin(t * 23.7 + 1.3) * .6) * vib;
       camera.rotateX((Math.sin(t * 29.3) + Math.sin(t * 17.1 + 2)) * vib * .35);
-      const fov = (mobile ? 76 : 68) + Math.min(1, st.v / 7) * 4;
+      const fov = (mobile ? 82 : 68) + Math.min(1, st.v / 7) * 4;
       if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix(); }
     } else {
       // máy quay phía sau lưng, kéo để nhìn quanh; thả tay một lúc thì từ từ quay về sau lưng
@@ -307,7 +317,7 @@ export function createRide(canvas, { mobile, look, onLow, view }) {
       if (camera.position.y < gy) camera.position.y = gy;
       camera.lookAt(cam.look);
     }
-    sky.position.copy(camera.position); stars.position.copy(camera.position);
+    sky.position.copy(camera.position); skyU.drift.value = t * .00035 * weather.cur.wind;      // mây trôi chậm
 
     sun.position.copy(st.pos).addScaledVector(sunDir, 200); sun.target.position.copy(st.pos);
     world.update(t, dt, camera, st.pos);

@@ -2,6 +2,7 @@
    Chuyển động: bẻ lái theo khúc cua, nghiêng người vào cua, lắc vai theo nhịp đạp, đầu ngó nghiêng,
    quai nón và tóc bay theo gió, dừng xe thì nghiêng xe chống một chân xuống đất. */
 import * as THREE from 'three';
+import { clay } from './sdf.js';
 
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -15,7 +16,7 @@ export const LOOK = {
   hat: ['non', 'mu', 'toc'],
 };
 
-export function makeRider(look) {
+export function makeRider(look, photos) {
   const root = new THREE.Group(), bike = new THREE.Group();
   root.add(bike);
   // vật liệu có độ nhám/kim loại: crôm sáng bóng phản chiếu trời, cao su và vải thì nhám
@@ -70,15 +71,16 @@ export function makeRider(look) {
   const bk = mesh(new THREE.CylinderGeometry(.16, .13, .2, 20, 1, true), new THREE.MeshStandardMaterial({ map: wicker, roughness: .85 }), basket); bk.scale.set(1, 1, .8); bk.material.side = THREE.DoubleSide;
   const bkb = mesh(new THREE.CircleGeometry(.13, 16), M('#a87d42'), basket); bkb.rotation.x = -PI / 2; bkb.position.y = -.095; bkb.scale.set(1, .8, 1);
   const brim = mesh(new THREE.TorusGeometry(.16, .016, 6, 20), M('#a87d42'), basket); brim.rotation.x = PI / 2; brim.position.y = .1; brim.scale.set(1, .8, 1);
-  const flowers = ['#f06d8c', '#ffd34a', '#ffffff', '#ff8a3d', '#b77de0'], blooms = [];
-  for (let k = 0; k < 13; k++) {                 // bó hoa nhỏ, lá xanh lấp ló
-    const a = k * 2.4, d = .02 + (k % 4) * .025, x = Math.cos(a) * d, z = Math.sin(a) * d * .8;
-    // bông hoa: năm cánh dẹt quanh nhụy vàng, ngửa mặt lên hơi nghiêng ra ngoài
-    const fl = new THREE.Group(), pr = .022 + (k % 3) * .005; fl.position.set(x, .13 + (k % 3) * .025, z); fl.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); basket.add(fl); blooms.push(fl);
-    for (let j = 0; j < 5; j++) { const pe = new THREE.Mesh(sph, M(flowers[k % 5])); const ang = j / 5 * PI * 2; pe.scale.set(pr * .55, pr * .18, pr * .32); pe.position.set(Math.cos(ang) * pr * .5, 0, Math.sin(ang) * pr * .5); pe.rotation.y = -ang; fl.add(pe); }
-    const cen = new THREE.Mesh(sph, M(k % 5 === 1 ? '#c9781e' : '#f2c230')); cen.scale.set(pr * .3, pr * .2, pr * .3); cen.position.y = pr * .08; fl.add(cen);
-    if (k % 2) { const lf = ball(1, M('#5c9a42'), basket); lf.scale.set(.035, .012, .02); lf.position.set(x * 1.3, .1, z * 1.3); lf.rotation.y = a; }
-  }
+  /* bó hoa trong giỏ: ảnh hoa thật cắm nhiều hướng */
+  const blooms = [], bunch = (name, cell, x, z, h, ry, tilt) => {
+    const g = new THREE.PlaneGeometry(h * .95, h).translate(0, h / 2, 0), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (cell + .02 + uv.getX(i) * .96) / 4);
+    const nr = g.attributes.normal; for (let i = 0; i < nr.count; i++) nr.setXYZ(i, 0, 1, 0);
+    bloomM[name] ||= new THREE.MeshLambertMaterial({ map: photos.flowers[name], color: new THREE.Color(1.35, 1.35, 1.35), alphaTest: .45, side: THREE.DoubleSide, alphaToCoverage: true });
+    bloomM[name].onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;').replace('#include <opaque_fragment>', 'outgoingLight = min(outgoingLight, diffuseColor.rgb * 1.1);\n#include <opaque_fragment>'); };   // mặt sau tấm ảnh vẫn sáng, đèn xe sát bên không làm cháy trắng
+    const o = new THREE.Mesh(g, bloomM[name]); o.position.set(x, -.09, z); o.rotation.set(tilt, ry, 0, 'YXZ'); basket.add(o); blooms.push(o);
+  }, bloomM = {};
+  for (const [n, c, x, z, h, a, k] of [['cuc', 0, -.03, .02, .33, .2, .1], ['mix', 2, .05, -.02, .3, 1.2, -.15], ['wild', 1, 0, .05, .31, 2.2, .2], ['cuc', 2, .04, .03, .31, -.7, .2], ['tgm', 2, -.06, -.02, .29, .5, -.2], ['tgm', 0, .06, .02, .27, 1.9, .25], ['mix', 1, -.05, .04, .28, -1.1, .15], ['oai', 1, .02, -.05, .33, .1, -.2], ['grass', 0, 0, 0, .26, .9, 0], ['grass', 2, 0, .02, .25, -.6, .1]]) bunch(n, c, x, z, h, a, k);
+
   // giò đạp
   const crank = new THREE.Group(); crank.position.copy(bb); bike.add(crank);
   const ring = mesh(cylG, M('#9a9a9a'), crank); ring.scale.set(.09, .012, .09); ring.rotation.z = PI / 2;
@@ -92,8 +94,10 @@ export function makeRider(look) {
   const skin = new THREE.MeshStandardMaterial({ color: '#e8b48c', roughness: .6 }), pants = M('#34405a'), shoeM = M('#3a2a22'), hairM = M('#2a2220');
   const body = new THREE.Group(); body.position.set(0, .95, -.2); bike.add(body);           // xương chậu
   const pelvis = ball(1, pants, body); pelvis.scale.set(.16, .1, .12);
-  const torso = mesh(new THREE.CapsuleGeometry(.15, .26, 8, 18), shirtM, body);
-  torso.scale.set(1.12, 1, .82); torso.position.set(0, .25, .1); torso.rotation.x = .46;
+  // áo: một khối liền vai, ngực, eo, có nếp nhăn vải
+  const torso = mesh(clay([[-.045, -.2, 0, .045, -.2, 0, .1, .1], [-.03, -.16, 0, -.035, .08, 0, .1, .108], [.03, -.16, 0, .035, .08, 0, .1, .108], [-.125, .215, -.005, .125, .215, -.005, .062, .062], [-.17, .235, -.01, -.21, .19, .02, .06, .052], [.17, .235, -.01, .21, .19, .02, .06, .052], [0, .2, .01, 0, .29, .03, .075, .055]],
+    { k: .07, step: .014, bump: (x, y, z) => (Math.sin(y * 62 + x * 21 + Math.sin(x * 17) * 2) * .0028 + Math.sin(y * 31 - x * 40 + z * 20) * .002) * (y < .1 ? 1 : .4) }), shirtM, body);
+  torso.position.set(0, .25, .1); torso.rotation.x = .46;
   const neck = rod(V(0, .46, .2), V(0, .56, .25), .05, skin, body);
   const head = new THREE.Group(); head.position.set(0, .66, .28); body.add(head);
   const eye = new THREE.Object3D(); eye.position.set(0, .1, -.36); head.add(eye);        // chỗ đặt máy quay khi nhìn bằng mắt
@@ -103,7 +107,15 @@ export function makeRider(look) {
     const ch = ball(.022, M('#f2a0a0'), head); ch.position.set(s * .07, -.035, .095); ch.scale.set(.025, .016, .01);
   }
   const hair = ball(1, hairM, head); hair.scale.set(.128, .105, .13); hair.position.set(0, .035, -.02);
-  const non = mesh(new THREE.ConeGeometry(.34, .21, 32, 1, true), M('#ecdca6'), head); non.position.y = .16; non.material.side = THREE.DoubleSide;
+  const palm = (() => {                           // nón lá: lá cọ xếp dọc, vành tre khâu từng vòng
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = '#e6d4a0'; g.fillRect(0, 0, 1024, 256);
+    for (let x = 0; x < 1024; x += 3) { g.fillStyle = Math.random() < .5 ? `rgba(120,88,36,${Math.random() * .22})` : `rgba(255,248,214,${Math.random() * .35})`; g.fillRect(x, 0, 1 + Math.random() * 4, 256); }
+    for (let i = 0; i < 16; i++) { const y = i * 16 + 6; g.fillStyle = 'rgba(110,78,32,.38)'; g.fillRect(0, y, 1024, 2.5); g.fillStyle = 'rgba(255,250,225,.4)'; g.fillRect(0, y - 2, 1024, 2); }
+    g.fillStyle = '#b08a48'; g.fillRect(0, 249, 1024, 7);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  })();
+  const non = mesh(new THREE.ConeGeometry(.34, .21, 32, 1, true), new THREE.MeshStandardMaterial({ map: palm, roughness: .8 }), head); non.position.y = .16; non.material.side = THREE.DoubleSide;
   const cap = new THREE.Group(); head.add(cap);
   const capTop = ball(1, M('#e45b3a'), cap); capTop.scale.set(.132, .085, .135); capTop.position.y = .065;
   const capBrim = ball(1, M('#e45b3a'), cap); capBrim.scale.set(.1, .012, .1); capBrim.position.set(0, .06, .13);
@@ -118,20 +130,34 @@ export function makeRider(look) {
   ribbon.frustumCulled = false; ribbon.castShadow = true; head.add(ribbon);
 
   // tay chân: các đoạn đặt trong hệ toạ độ của xe
-  const arm = [1, -1].map(s => ({ s, up: limb(.048, .04, shirtM), lo: limb(.038, .032, skin), sh: ball(.05, shirtM), el: ball(.04, shirtM), hand: makeHand(s) }));
-  /* bàn tay nắm tay lái: lòng bàn tay, bốn ngón quấn qua trên và trước tay nắm, ngón cái vòng phía trong */
+  const arm = [1, -1].map(s => ({ s, up: limb(.056, .05, shirtM), lo: sleeve(), sh: ball(.056, shirtM), el: ball(.05, shirtM), hand: makeHand(s) }));
+  /* ống tay áo dài: có nếp nhăn, cổ tay áo thắt lại; trục dọc từ khuỷu (-.5) tới cổ tay (.5) */
+  function sleeve() {
+    const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40, rr = .05 - u * .016 + Math.sin(u * 34 + Math.sin(u * 9) * 2) * .0016 * (1 - u * .5); pts.push(new THREE.Vector2(u > .9 ? .0365 : rr, u - .5)); if (i === 36) pts.push(new THREE.Vector2(.0365, u - .495)); }
+    pts.push(new THREE.Vector2(.028, .5));
+    const g = new THREE.LatheGeometry(pts, 22), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), q = y < .38 ? 1 + Math.sin(a * 2 + y * 15) * .045 : 1; p.setX(i, p.getX(i) * q); p.setZ(i, p.getZ(i) * q); }
+    g.computeVertexNormals(); return mesh(g, shirtM);
+  }
+  /* bàn tay nắm tay lái, nặn liền khối: bốn ngón vòng qua trên, ra trước rồi quặp xuống dưới tay nắm, ngón cái vòng phía trong */
   function makeHand(s) {
-    const h = new THREE.Group(); bike.add(h);
-    const part = (sx, sy, sz, x, y, z, rx = 0) => { const o = mesh(sph, skin, h); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.rotation.x = rx; return o; };
-    part(.045, .028, .05, 0, .03, -.03, -.5);                              // mu bàn tay, nằm trên và sau tay nắm
-    for (let k = 0; k < 4; k++) {
-      const x = s * (-.03 + k * .02) , len = k === 0 || k === 3 ? .9 : 1;
-      part(.011, .011, .022 * len, x, .022, .02, .9);                     // đốt ngón trên mặt tay nắm
-      part(.0105, .0105, .02 * len, x, -.005, .032, 2.1);                 // đốt ngón quặp xuống phía trước
+    if (!makeHand.g) {
+      const P = [];
+      for (let i = 0; i < 4; i++) {
+        const x = -.031 + i * .0205, L = [.95, 1.05, 1, .84][i], w = [.0098, .0102, .0098, .0086][i], y0 = [.029, .032, .031, .027][i];
+        P.push([x * .8, .026, -.07, x, y0, -.012, .0105, .0118], [x, y0, -.012, x, .021 * L, .026 * L, .011, w], [x, .021 * L, .026 * L, x, -.01, .03 * L, w, w * .94], [x, -.01, .03 * L, x + .001, -.026, .008, w * .94, w * .8]);
+      }
+      P.push([-.012, .02, -.05, .02, .02, -.05, .018, .017], [-.004, .024, -.088, -.002, .022, -.118, .0225, .023], [.006, .024, -.088, .008, .022, -.118, .021, .023]);   // lòng bàn tay, cổ tay
+      P.push([-.016, .014, -.066, -.043, .012, -.03, .015, .0135], [-.043, .012, -.03, -.052, .004, .004, .0125, .0108], [-.052, .004, .004, -.044, -.014, .02, .0106, .0085]);  // ngón cái
+      const g = clay(P, { k: .009, step: .0036 }), p = g.attributes.position, c = [];
+      for (let i = 0; i < p.count; i++) {                                    // đốt ngón và đầu ngón hồng hơn, kẽ ngón sẫm hơn
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), kn = Math.exp(-(((z + .01) / .011) ** 2)) * .5 + Math.exp(-(((z - .032) / .009) ** 2)) * .8, f = Math.abs(((x + .031) / .0205 % 1 + 1) % 1 - .5) * 2, gap = z > -.02 && x < .04 && x > -.035 ? (1 - f) ** 3 * .35 : 0;
+        c.push(1 - gap, 1 - gap * 1.1 - kn * .1, 1 - gap * 1.2 - kn * .12);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); makeHand.g = g;
+      makeHand.m = new THREE.MeshStandardMaterial({ color: '#dba27c', roughness: .62, vertexColors: true });
     }
-    part(.012, .012, .026, -s * .045, .012, .012, .5).rotation.y = -s * .6;   // ngón cái
-    h.userData.wrist = part(.032, .028, .075, s * .004, .045, -.1, -.35);      // cổ tay thuôn về phía người (khi nhìn bằng mắt thay cho cẳng tay)
-    return h;
+    const h = new THREE.Group(); bike.add(h); mesh(makeHand.g, makeHand.m, h).scale.x = s; return h;
   }
   const leg = [1, -1].map(s => ({ s, th: limb(.075, .055, pants), sn: limb(.055, .042, pants), hip: ball(.075, pants), kn: ball(.056, pants), shoe: ball(1, shoeM) }));
 
@@ -158,7 +184,7 @@ export function makeRider(look) {
   let headYaw = 0, headTarget = 0, headT = 0, tailVX = 0, tailX = 0, tailZ = 0, tailVZ = 0;
   const L1 = .45, L2 = .46, A1 = .27, A2 = .27;
   const P = V(0, 0, 0), K = V(0, 0, 0), S = V(0, 0, 0), H = V(0, 0, 0), E = V(0, 0, 0), G = V(0, 0, 0), ground = V(0, 0, 0);
-  const pole = V(0, 0, 0);
+  const pole = V(0, 0, 0); let fp = false;
 
   function update(dt, v, pedaling, turn, brake) {
     t += dt;
@@ -213,7 +239,7 @@ export function makeRider(look) {
       }
       ribG.attributes.position.needsUpdate = true; ribG.computeVertexNormals();
     }
-    for (let i = 0; i < blooms.length; i++) blooms[i].position.y = .13 + (i % 3) * .025 + Math.sin(t * 6 + i) * .004 * (v + 1);
+    for (let i = 0; i < blooms.length; i++) blooms[i].rotation.z = Math.sin(t * 5 + i) * .012 * (v + .6);
 
     // tay: vai theo thân, bàn tay bám tay nắm ghi đông (đã bẻ lái)
     body.updateMatrix(); steer.updateMatrix();
@@ -223,7 +249,11 @@ export function makeRider(look) {
       pole.set(a.s * .9, -.5, -.4);
       ik(S, H, A1, A2, pole, E);
       a.sh.position.copy(S); a.el.position.copy(E); a.hand.position.copy(H); a.hand.quaternion.copy(steer.quaternion);
-      place(a.up, S, E, 1, 1); place(a.lo, E, H, 1, 1);
+      const yaw = Math.atan2(H.x - E.x, H.z - E.z); a.hand.rotateY(clamp(yaw * .55, -.35, .35));
+      if (fp) E.set(a.s * .1, -.1, -.36).applyQuaternion(a.hand.quaternion).add(H);     // nhìn bằng mắt: cẳng tay chạy lùi xuống dưới khung hình
+      else a.hand.rotateX(clamp(Math.atan2(E.y - H.y, Math.hypot(E.x - H.x, E.z - H.z)) * .8, 0, .9));   // cổ tay hướng về khuỷu
+      G.set(0, .022, -.105).applyQuaternion(a.hand.quaternion).add(H);                 // cổ tay
+      place(a.up, S, E, 1, 1); place(a.lo, E, G, 1, 1);
     }
     // chân: hông theo thân; chân phải luôn trên bàn đạp, chân trái hạ xuống đất khi dừng
     for (const g of leg) {
@@ -245,12 +275,11 @@ export function makeRider(look) {
   }
   update(0, 0, false, 0, false);
   /* nhìn bằng mắt: giấu đầu (vẫn đổ bóng), thân chỉ để đổ bóng để khỏi che tầm nhìn xuống ghi đông */
-  let fp = false;
   function setFirstPerson(on) {
     fp = on;
     const hide = o => o.traverse(m => { if (m.isMesh) { m.layers.set(on ? 1 : 0); } });
     hide(head); hide(neck); torso.layers.set(on ? 1 : 0);
-    for (const a of arm) for (const m of [a.up, a.sh, a.el, a.lo]) m.layers.set(on ? 1 : 0);   // vai và cánh tay trên sát mắt quá, chỉ để cẳng tay và bàn tay
+    for (const a of arm) for (const m of [a.up, a.sh, a.el]) m.layers.set(on ? 1 : 0);   // vai và cánh tay trên sát mắt quá, chỉ để cẳng tay và bàn tay
   }
   return { root, update, setLook, bike, eye, setFirstPerson };
 }

@@ -8,24 +8,10 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 export const GEO = {
   box: new THREE.BoxGeometry(1, 1, 1),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 8),
-  cyl5: new THREE.CylinderGeometry(1, 1, 1, 5),
   cone: new THREE.ConeGeometry(1, 1, 8),
   cone4: new THREE.ConeGeometry(1, 1, 4),
-  ico: new THREE.IcosahedronGeometry(1, 0),
-  ico1: new THREE.IcosahedronGeometry(1, 1),
   sphere: new THREE.SphereGeometry(1, 10, 7),
-  disc: new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2),
 };
-/* mái dốc hai bên: gáy chạy theo trục x, mái xuôi về hai phía ±z; khung 1×1×1, chân mái ở y = 0 */
-GEO.roof = (() => {
-  const g = new THREE.BufferGeometry(), p = [
-    -.5, 0, .5, .5, 0, .5, .5, 1, 0, -.5, 0, .5, .5, 1, 0, -.5, 1, 0,          // mái trước
-    .5, 0, -.5, -.5, 0, -.5, -.5, 1, 0, .5, 0, -.5, -.5, 1, 0, .5, 1, 0,        // mái sau
-    -.5, 0, -.5, -.5, 0, .5, -.5, 1, 0, .5, 0, .5, .5, 0, -.5, .5, 1, 0,        // hai đầu hồi
-  ];
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
-})();
-
 /* ma trận từ vị trí, cỡ, góc quay */
 export function mat(x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0) {
   return new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _s.set(sx, sy, sz));
@@ -80,15 +66,10 @@ export class Chunks {
       if (b.empty) continue;
       const m = new THREE.Mesh(b.geometry(), mats[b.kind]);
       m.matrixAutoUpdate = false;
-      m.castShadow = shadow && (b.kind === 'solid' || b.kind === 'leaf' || b.kind === 'win');
+      m.castShadow = shadow && b.kind === 'solid';
       m.receiveShadow = shadow;
       out.push(m);
     }
     return out;
   }
-}
-
-/* đổi sắc độ một màu một chút để không cái nào giống hệt cái nào */
-export function vary(hex, r, amt = .06) {
-  return '#' + new THREE.Color(hex).offsetHSL((r() - .5) * amt * .4, (r() - .5) * amt, (r() - .5) * amt).getHexString();
 }

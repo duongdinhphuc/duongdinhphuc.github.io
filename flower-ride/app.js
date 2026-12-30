@@ -27,7 +27,7 @@ if (!hasGL()) fallback();
 else {
   try {
     const { createRide } = await import('./scene.js');
-    ride = createRide($('cv'), { mobile, look, view: store.get('view', 'eye'), onLow: () => stat('may-yeu', true) });
+    ride = await createRide($('cv'), { mobile, look, view: store.get('view', 'eye'), onLow: () => stat('may-yeu', true) });
   } catch (e) { console.error(e); fallback(); }
 }
 if (ride && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__ride = ride;   // để thử và chụp ảnh khi làm trên máy
@@ -42,7 +42,7 @@ if (SHOT && SHOT.has('shot')) {
   const n = (k, d) => SHOT.has(k) ? +SHOT.get(k) : d;
   document.body.classList.add('shot');
   const css = document.createElement('style'); css.textContent = 'body.shot>*:not(#cv){display:none!important}'; document.head.appendChild(css);
-  ride.jump(n('e', 0), n('s', 200), n('dir', 1)); ride.setHour(n('h', 17)); ride.pose({ yaw: n('yaw', .5), pitch: n('pitch', .2), dist: n('dist', 9), fp: n('fp', 0) === 1 });
+  ride.jump(n('e', 0), n('s', 200), n('dir', 1)); ride.setHour(n('h', 17)); ride.pose({ yaw: n('yaw', .5), pitch: n('pitch', .2), dist: n('dist', 9), fp: n('fp', 0) === 1, fpPitch: n('fpp', -.4) });
   if (SHOT.has('v')) ride.st.v = n('v', 0);
   if (SHOT.has('p')) ride.setPedal(true);
   if (SHOT.has('w')) ride.setWeather(SHOT.get('w'));
