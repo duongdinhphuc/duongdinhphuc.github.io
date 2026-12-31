@@ -378,7 +378,7 @@
   .ath button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--acc);transform:scaleX(0);transform-origin:0 50%}
   .ath.run .cur::after{animation:bar 4.2s linear both}
   @keyframes bar{to{transform:scaleX(1)}}
-  .alw.in .ath button{animation:tpop .7s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(.5s + var(--n)*.1s)}
+  .ath button{will-change:transform}.alw.in .ath button{animation:tpop .7s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(.5s + var(--n)*.1s)}
   @keyframes tpop{from{opacity:0;transform:translateY(34px) rotate(-14deg) scale(.5)}}
   .lb img.in{animation:lbin .45s cubic-bezier(.2,1,.3,1)}
   @keyframes lbin{from{opacity:0;transform:translateX(calc(var(--dir,0)*70px)) scale(.88)}}
@@ -422,7 +422,7 @@
   .px.l{left:-70px}.px.r{right:-70px}
   @media(min-width:980px){.px{width:230px;opacity:.5}.px.l{left:-210px}.px.r{right:-210px}}
   /* lịch: ngày bật lên lần lượt, ngày cưới được khoanh */
-  .cal .g span{opacity:0;transform:scale(.2)}
+  .cal .g span{opacity:0;transform:scale(.2);will-change:transform,opacity}      /* dựng sẵn lớp, khỏi dựng hơn 40 lớp cùng lúc khi lịch vừa hiện */
   .cal.in .g span{animation:pop .45s cubic-bezier(.3,1.7,.5,1) forwards;animation-delay:calc(.25s + var(--n)*.022s)}
   @keyframes pop{to{opacity:1;transform:none}}
   /* ngày cưới: con số đứng yên, chỉ nền tròn đập nhẹ và vòng sáng lan ra (không phóng to chữ nên không bị giật) */
@@ -736,9 +736,13 @@ const vers=k=>k===0?D.ph.c:(D.ph.a.find(x=>x[0]===k)||[])[1]||0;
 const wait=new Map();
 function photoUrl(k){if(PV)return PVURL[k]?Promise.resolve(PVURL[k]):Promise.reject();if(DEMO)return Promise.resolve(`anh-mau/${k}.jpg`);if(urls[k])return Promise.resolve(urls[k]);if(!REAL||!HASH.id)return Promise.reject();
   if(!wait.has(k))wait.set(k,CLOUD.photo(HASH.id,k,vers(k)).then(b=>urls[k]=URL.createObjectURL(b)).finally(()=>wait.delete(k)));return wait.get(k)}
-async function showPhoto(im){try{im.src=await photoUrl(+im.dataset.k);await im.decode().catch(()=>{});im.classList.add('ok')}catch(e){im.closest('.cov,.ath button')?.classList.add('no')}}
-const pio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){pio.unobserve(e.target);e.target.querySelectorAll('img[data-k]').forEach(showPhoto);if(e.target.matches('.alw'))albumShow(0,true)}}),{rootMargin:'400px 0px'});
-function loadPhotos(){$('main').querySelectorAll('.cov,.alw').forEach(e=>{if(PV)e.querySelectorAll('img[data-k]').forEach(showPhoto);else pio.observe(e)})}
+async function showPhoto(im,be){try{im.src=await(be?thuNho:photoUrl)(+im.dataset.k);await im.decode().catch(()=>{});im.classList.add('ok')}catch(e){im.closest('.cov,.ath button')?.classList.add('no')}}
+const pio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){pio.unobserve(e.target);if(e.target.matches('.alw'))albumShow(0,true);lanLuot(e.target.querySelectorAll('img[data-k]'))}}),{rootMargin:'900px 0px'});
+/* lần lượt từng ảnh; ô nhỏ của album dùng bản thu 240 điểm, vì vẽ sáu ảnh gốc cùng lúc làm khựng lúc cuộn */
+async function lanLuot(L){for(const im of L){await showPhoto(im,im.closest('.ath'));await new Promise(r=>setTimeout(r,60))}}
+const nho={};async function thuNho(k){const u=await photoUrl(k);if(PV)return u;if(nho[k])return nho[k];
+  try{const m=new Image();m.src=u;await m.decode();const c=document.createElement('canvas'),x=c.getContext('2d'),s=Math.min(m.naturalWidth,m.naturalHeight);c.width=c.height=240;x.imageSmoothingQuality='high';x.drawImage(m,(m.naturalWidth-s)/2,(m.naturalHeight-s)/2,s,s,0,0,240,240);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));return nho[k]=b?URL.createObjectURL(b):u}catch(e){return u}}
+function loadPhotos(){$('main').querySelectorAll('.cov,.alw').forEach(e=>{if(PV)e.querySelectorAll('img[data-k]').forEach(im=>showPhoto(im));else pio.observe(e)})}
 /* ---------- Album: khung lớn tự chuyển ảnh, kiểu chuyển theo mẫu; dừng khi ra khỏi màn hình hoặc đang phóng to ---------- */
 let ai=0,atm=0,aseen=false,aseq=0;
 const STEP=4200,aio=new IntersectionObserver(es=>es.forEach(e=>{aseen=e.isIntersecting;albumRun()}),{threshold:.35});
