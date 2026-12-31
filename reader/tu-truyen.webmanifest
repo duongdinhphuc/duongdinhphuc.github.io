@@ -1,0 +1,17 @@
+{
+  "name": "Tủ truyện",
+  "short_name": "Tủ truyện",
+  "description": "Mở file truyện PDF, EPUB, TXT của bạn và đọc tiếp đúng chỗ.",
+  "lang": "vi",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1d3236",
+  "theme_color": "#0d181c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
