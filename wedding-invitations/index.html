@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Charm:wght@400;700&family=Be+Vietnam+Pro:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="fx.css?v=2">
+<link rel="stylesheet" href="fx.css?v=3">
 <style>
   :root{--bg:#1c1420;--bg2:#3d2338;--surface:rgba(62,38,56,.82);--surface2:rgba(255,255,255,.07);--line:rgba(255,220,225,.16);--text:#fff3f1;--muted:#d9b9bd;--accent:#f0a9b4;--shadow:0 22px 50px rgba(0,0,0,.4)}
   :root[data-theme="light"]{--bg:#fdf5f2;--bg2:#fbe0dd;--surface:rgba(255,255,255,.92);--surface2:rgba(150,60,80,.05);--line:rgba(150,60,80,.15);--text:#4b2430;--muted:#86606a;--accent:#b5475f;--shadow:0 22px 50px rgba(160,80,95,.2)}
@@ -86,13 +86,16 @@
 </div>
 <script src="../assets/site.js?v=9"></script>
 <script src="nhac.js?v=3"></script>
-<script src="templates.js?v=19"></script>
+<script src="templates.js?v=22"></script>
 <script>
 const $=id=>document.getElementById(id);
 const draft=WED.load();['a','b','d'].forEach(k=>$(k).value=draft[k]||(k==='d'?WED.DEF.d:''));
 const cards=T.map((t,i)=>{const c=document.createElement('a');c.className='t';c.href='mau.html?m='+t.id+(SWAP.on?'&doi=1':'');c.innerHTML='<span class="pic sheen live"><span class="cv"></span><span class="see">Xem thiệp →</span></span>';c.firstChild.style.setProperty('--sd',(i*.9%5).toFixed(1)+'s');
   const n=document.createElement('b');n.textContent=`${i+1}. ${t.n}`;const s=document.createElement('small');s.textContent='✨ '+t.e;c.append(n,s);$('grid').appendChild(c);return c});
-function render(){const d=WED.cover(draft);cards.forEach((c,i)=>c.firstChild.firstChild.innerHTML=T[i].draw(d))}
+/* bìa nào sắp cuộn tới mới vẽ, để không tải một lúc ảnh của mọi mẫu */
+const near=new Set(),put=i=>cards[i].firstChild.firstChild.innerHTML=T[i].draw(WED.cover(draft));
+const nearIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=cards.indexOf(e.target);nearIO.unobserve(e.target);near.add(i);put(i)}}),{rootMargin:'500px'});cards.forEach(c=>nearIO.observe(c));
+function render(){near.forEach(put)}
 ['a','b','d'].forEach(k=>$(k).addEventListener('input',()=>{draft[k]=$(k).value;const n=WED.norm(draft);['a','b','d'].forEach(x=>draft[x]=n[x]);WED.save({a:draft.a,b:draft.b,d:draft.d});render()}));
 $('y').textContent=new Date().getFullYear();render();
 /* đang đổi mẫu cho một thiệp: hiện đúng tên của thiệp đó, không ghi đè tên gõ thử */

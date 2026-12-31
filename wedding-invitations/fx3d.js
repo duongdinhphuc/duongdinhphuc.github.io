@@ -239,23 +239,19 @@ function fitText(g, s, x, y, size, font, w) { let z = size; g.font = `${z}px ${f
 const initials = s => ([...String(s).trim().split(/\s+/).pop()][0] || '').toUpperCase();
 
 /* mặt trước tấm thiệp, vẽ giống bìa SVG của mẫu (dùng chung phông chữ đã tải trên trang) */
-function cardFace(d, F) {
+function cardFace(d, F, nen) {
   return canvasTex(600, 840, (g, W, H) => {
-    const bg = g.createRadialGradient(W / 2, H * .34, 40, W / 2, H * .4, H * .8); bg.addColorStop(0, '#fffbf6'); bg.addColorStop(1, '#f3e2d6'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    const gold = g.createLinearGradient(0, 0, W, H); gold.addColorStop(0, '#ecd08f'); gold.addColorStop(.5, '#b8862e'); gold.addColorStop(1, '#f1dba4');
-    g.strokeStyle = gold; g.lineWidth = 3.2; g.strokeRect(28, 28, W - 56, H - 56); g.lineWidth = 1.4; g.strokeRect(44, 44, W - 88, H - 88);
-    g.lineWidth = 3; g.beginPath(); g.arc(W / 2, 192, 70, 0, 7); g.stroke(); g.lineWidth = 1.2; g.beginPath(); g.arc(W / 2, 192, 58, 0, 7); g.stroke();
+    g.fillStyle = '#f7ddd6'; g.fillRect(0, 0, W, H); if (nen && nen.naturalWidth) g.drawImage(nen, 0, 0, W, H);
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.fillStyle = '#a8475f'; fitText(g, initials(d.a) + '&' + initials(d.b), W / 2, 212, 52, F.vibes, 100);
-    g.fillStyle = '#8d6a6f'; g.font = `600 21px ${F.viet}`; g.letterSpacing = '6px'; g.fillText('TRÂN TRỌNG KÍNH MỜI', W / 2, 332); g.letterSpacing = '0px';
-    g.fillStyle = '#8f3550'; fitText(g, d.a, W / 2, 448, 88, F.vibes, 470); g.fillStyle = '#c9a24d'; g.font = `44px ${F.vibes}`; g.fillText('&', W / 2, 508); g.fillStyle = '#8f3550'; fitText(g, d.b, W / 2, 592, 88, F.vibes, 470);
-    g.strokeStyle = gold; g.lineWidth = 2; g.beginPath(); g.moveTo(208, 644); g.lineTo(276, 644); g.moveTo(324, 644); g.lineTo(392, 644); g.stroke();
-    g.fillStyle = gold; g.beginPath(); g.moveTo(W / 2, 632); g.lineTo(W / 2 + 12, 644); g.lineTo(W / 2, 656); g.lineTo(W / 2 - 12, 644); g.fill();
-    g.fillStyle = '#7d5b66'; g.font = `30px ${F.play}`; g.letterSpacing = '4px'; g.fillText(d.dt, W / 2, 712); g.letterSpacing = '0px';
+    g.fillStyle = '#8d6a6f'; g.font = `19px ${F.viet}`; g.letterSpacing = '4.8px'; g.fillText('TRÂN TRỌNG KÍNH MỜI', W / 2, 216, 300); g.letterSpacing = '0px';
+    g.fillStyle = '#8f3550'; fitText(g, d.a, W / 2, 308, 80, F.vibes, 412); fitText(g, d.b, W / 2, 428, 80, F.vibes, 412); g.fillStyle = '#c9a24d'; g.font = `38px ${F.vibes}`; g.fillText('&', W / 2, 360);
+    g.strokeStyle = '#c9a24d'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(208, 460); g.lineTo(280, 460); g.moveTo(320, 460); g.lineTo(392, 460); g.stroke();
+    g.fillStyle = '#fff8f1'; g.beginPath(); g.roundRect(194, 480, 212, 36, 18); g.fill();
+    g.fillStyle = '#7d5b66'; g.font = `24px ${F.play}`; g.letterSpacing = '2.8px'; g.fillText(d.dt, W / 2, 507); g.letterSpacing = '0px';
   });
 }
 
-export function envelope({ canvas, card, F, scene: domScene }) {
+export function envelope({ canvas, card, F, scene: domScene, nen }) {
   let ren;
   try { ren = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch (e) { return null; }
   if (!ren.getContext()) return null;
@@ -295,21 +291,21 @@ export function envelope({ canvas, card, F, scene: domScene }) {
     g.fillStyle = '#f3d9a0'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, initials(card.a) + '&' + initials(card.b), w / 2, w / 2 + 6, 86, F.vibes, w * .62);
   });
   const wax = new THREE.MeshStandardMaterial({ color: 0x8f2f45, roughness: .35, metalness: .1 });
-  const seal = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .1, 40), [wax, new THREE.MeshStandardMaterial({ map: sealTop, roughness: .3 }), wax]);
+  const seal = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .1, 40).rotateY(Math.PI / 2), [wax, new THREE.MeshStandardMaterial({ map: sealTop, roughness: .3 }), wax]);
   seal.rotation.x = Math.PI / 2; const sealAt = new THREE.Vector3(0, EH / 2 - FL + .12, .14); seal.position.copy(sealAt); body.add(seal);
   /* tấm thiệp nằm trong phong bì */
-  const cardM = new THREE.MeshStandardMaterial({ map: cardFace(card, F), roughness: .55 });
+  const cardM = new THREE.MeshStandardMaterial({ map: cardFace(card, F, nen), roughness: .55 });
   const cardMesh = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), cardM); cardMesh.position.set(0, -EH / 2 + CH / 2 + .1, 0); body.add(cardMesh);
   /* bụi vàng bay quanh phong bì */
   const dust = new Dots(sc, 80, { tw: .7, soft: .1, pow: 1.4 });
   for (let i = 0; i < 46; i++) dust.add({ p: new THREE.Vector3(R(-4, 4), R(-3.5, 3.5), R(-3, 3)), c: pick(['#f3d9a0', '#ffe7c4', '#e7b8a8']), s: R(.05, .13), al: R(.4, .9), v: new THREE.Vector3(R(-.05, .05), R(.04, .14), 0) });
   const sparks = new Dots(sc, 200, { soft: .1 });
 
-  let W = 1, H = 1, A = 1, base = 1; const col = new THREE.Color();
+  let W = 1, H = 1, A = 1, base = 1, lift = 0; const col = new THREE.Color();
   function size() {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; A = W / H;
     ren.setPixelRatio(Math.min(devicePixelRatio || 1, W < 700 ? 1.5 : 2)); ren.setSize(W, H, false); cam.aspect = A; cam.updateProjectionMatrix();
-    const vh = 2 * TAN * CZ; base = Math.min(vh * .5 / EH, vh * A * .62 / EW);
+    const vh = 2 * TAN * CZ; lift = vh * .045; base = Math.min(vh * .42 / EH, vh * A * .62 / EW);
     const s = ren.getPixelRatio() * H / (2 * TAN); dust.u.uS.value = sparks.u.uS.value = s;
   }
   size(); addEventListener('resize', size);
@@ -342,7 +338,7 @@ export function envelope({ canvas, card, F, scene: domScene }) {
     const calm = 1 - seg(k, 0, 1);
     env.scale.setScalar(base);
     env.rotation.set((Math.sin(t * .7) * .08 + cy * .5) * calm, (Math.sin(t * .5) * .28 + cx * .9) * calm, Math.sin(t * .6) * .03 * calm);
-    env.position.y = Math.sin(t * 1.1) * .1 * calm - seg(k, 2.0, 2.9) * 4;
+    env.position.y = lift + Math.sin(t * 1.1) * .1 * calm - seg(k, 2.0, 2.9) * 4;
     if (t0 >= 0) {
       /* 0 – 0,7 s: dấu sáp phồng lên rồi bật về phía người xem */
       const sp = clamp(k / .7); seal.scale.setScalar(1 + Math.sin(sp * Math.PI) * .3 - seg(k, .45, .8));

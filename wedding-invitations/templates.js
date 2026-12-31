@@ -1,5 +1,5 @@
 /* Mẫu thiệp cưới dùng chung cho trang chọn mẫu (index.html) và trang chi tiết (mau.html).
-   Thêm mẫu mới: thêm 1 mục vào T (id, màu th, hiệu ứng nền amb, font, hàm draw vẽ bìa) và hiệu ứng mở trong mau.html. */
+   Thêm mẫu mới: thêm 1 mục vào T (id, màu th, hiệu ứng nền amb, font, hàm draw vẽ bìa), cảnh giấy trong canh/the-gioi.js và hiệu ứng mở trong mau.html. */
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* số ngẫu nhiên có hạt giống: hình vẽ giống nhau ở mọi lần mở */
 const rng=s=>()=>((s=(s*16807)%2147483647)-1)/2147483646;
@@ -22,90 +22,49 @@ function bloom(x,y,r,cols,R){let s='';for(let k=0;k<3;k++){const rr=r*(1-k*.28),
   return `<g class="fx-bl" style="--n:${(x+y)/60|0};transform-origin:${x}px ${y}px">${s}<circle cx="${x}" cy="${y}" r="${(r*.13).toFixed(1)}" fill="${cols[cols.length-1]}"/></g>`}
 function lotus(x,y,s,cols){let o='';[[-74,.82],[74,.82],[-50,.95],[50,.95],[-25,1.02],[25,1.02],[0,1.08]].forEach(([a,k],i)=>{o+=`<path class="fx-pt" style="--a:${a}deg;--k:${(s*k).toFixed(3)};transform:rotate(${a}deg) scale(${(s*k).toFixed(3)})" d="M0 0 C-19 -18 -15 -44 0 -62 C15 -44 19 -18 0 0Z" fill="${cols[i%cols.length]}" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>`});return `<g transform="translate(${x} ${y})">${o}</g>`}
 
+/* Bìa cắt giấy: hình nền canh/<mẫu>/bia.webp, chữ nằm trong vầng sáng ở giữa. c = màu [lời mời, tên, dấu nối, ngày];
+   o: va chữ nối, wt/k/s độ đậm, hệ số bề ngang và cỡ của tên, hoa in hoa, ls giãn chữ lời mời, y dời xuống khi có hình trên đầu (top), nhan màu nhãn giấy lót dưới ngày cưới khi đồi núi lấn tới dòng ngày */
+function bia(id,d,l,f,c,o={}){const y=o.y||0,u=v=>o.hoa?v.toUpperCase():v,a=u(d.a),b=u(d.b),n={wt:o.wt,w:206,k:o.k||.42},s=o.s||40;
+  return svg(id,()=>`<image href="canh/${id}/bia.webp" width="300" height="420"/>${o.top||''}${tx(150,108+y,l,9.5,'viet',c[0],{ls:o.ls||2.4,w:150,k:.62})}${tx(150,154+y,a,s,f,c[1],{...n,p:b})}${tx(150,180+y,o.va||'&',19,f==='play'?'corm':f,c[2])}${tx(150,214+y,b,s,f,c[1],{...n,p:a})}
+  <path class="nhan" d="M104 ${230+y}H140M160 ${230+y}H196" stroke="${c[2]}" stroke-width=".9" stroke-opacity=".7"/><path class="nhan" d="M150 ${234.5+y}C143.5 ${230+y} 146.5 ${225.5+y} 150 ${228.4+y} 153.5 ${225.5+y} 156.5 ${230+y} 150 ${234.5+y}Z" fill="${c[1]}"/>${o.nhan?`<g class="nhan"><rect x="97" y="${240+y}" width="106" height="18" rx="9" fill="#40202a" opacity=".22" transform="translate(0 1.6)"/><rect x="97" y="${240+y}" width="106" height="18" rx="9" fill="${o.nhan}"/></g>`:''}${tx(150,(o.nhan?253.4:252)+y,d.dt,o.nhan?12:13,'play',c[3],{ls:1.4,w:o.nhan?92:130})}`)}
+/* mẫu Đêm sao: chòm sao hình trái tim trên bìa */
+const SAO=(()=>{const H=[[150,132],[122,104],[92,96],[72,62],[104,40],[134,52],[150,72],[168,50],[198,42],[228,66],[206,98],[178,108]].map(([x,y])=>[(150+(x-150)*.44).toFixed(1),(56+(y-40)*.44).toFixed(1)]);
+  return `<path d="M${H.map(h=>h.join(' ')).join('L')}Z" class="fx-con" pathLength="1" fill="rgba(226,176,80,.22)" stroke="#b98a3e" stroke-width=".9"/>${H.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?1.6:2.4}" fill="#b07a2c"/>`).join('')}`})();
+
+/* Mỗi mẫu: g = cảnh giấy ở đáy màn hình (L dài, E chỗ đứng cuối đường, bum = 1 có cầu ở đầu đường, d màu lớp sát đáy); cp = màu cánh hoa rơi */
 const T=[
-{id:'do-vang',amb:'foil',font:'charm',th:{'stage': '#4d060c', 'stage2': '#a3131f', 'bg': '#8a111b', 'ink': '#fdebc6', 'mut': '#efcfa5', 'acc': '#f3c964', 'on': '#7c0d17', 'card': 'rgba(60,0,6,.28)', 'line': 'rgba(243,201,100,.42)'},
- n:'Đỏ vàng truyền thống',e:'Hai cánh cổng đỏ mở ra, pháo giấy vàng rơi.',draw:d=>svg('t1',id=>{
-  const corner=`<g fill="none" stroke="#f3c964" stroke-width="1.6"><path d="M18 62V18H62M26 62V26H62M18 62H34V46M62 18V34H46"/></g>`;
-  let fan='';for(let i=0;i<9;i++)fan+=`<path d="M0 0 C-9 -22 -7 -42 0 -54 C7 -42 9 -22 0 0Z" transform="translate(150 112) rotate(${-80+i*20})" fill="${i%2?'#e2ab3c':'#f6d37b'}" opacity=".92"/>`;
-  return `<defs><radialGradient id="${id}g"><stop offset="0" stop-color="#c8202d"/><stop offset="1" stop-color="#7c0d17"/></radialGradient></defs><rect width="300" height="420" fill="url(#${id}g)"/>
-  ${corner}<g transform="translate(300 0) scale(-1 1)">${corner}</g><g transform="translate(0 420) scale(1 -1)">${corner}</g><g transform="translate(300 420) scale(-1 -1)">${corner}</g>
-  <g class="fx-sun" style="transform-origin:150px 112px">${fan}</g><circle cx="150" cy="112" r="35" fill="#8e0f1a" stroke="#f6d37b" stroke-width="2.5"/>${tx(150,124,'Hỷ',36,'charm','#f9dc8e',{wt:700})}
-  ${tx(150,186,'TRÂN TRỌNG KÍNH MỜI',11,'viet','#f6d9a0',{ls:2,w:220,k:.6})}
-  ${tx(150,238,d.a,40,'charm','#fbe3a4',{p:d.b,wt:700,w:252})}${tx(150,272,'&',20,'play','#f3c964',{it:1})}${tx(150,312,d.b,40,'charm','#fbe3a4',{p:d.a,wt:700,w:252})}
-  <path d="M100 334H136M164 334H200" stroke="#f3c964"/><path d="M150 327l7 7-7 7-7-7z" fill="#f3c964"/>${tx(150,368,d.dt,17,'play','#fbe3a4',{ls:2,w:200})}`})},
-{id:'toi-gian',amb:'none',font:'corm',th:{'stage': '#d9ccb7', 'stage2': '#f1e9db', 'bg': '#f8f3ea', 'ink': '#3d352a', 'mut': '#75644b', 'acc': '#9c3b44', 'on': '#fff', 'card': '#fffdf8', 'line': '#dccfb8'},
- n:'Trắng kem tối giản',e:'Phong thư niêm phong sáp: dấu sáp nứt ra, thiệp trượt lên.',draw:d=>svg('t2',id=>{
-  const i=s=>[...s.trim().split(/\s+/).pop()][0]?.toUpperCase()||'';
-  let blob='';const R=rng(5);for(let k=0;k<24;k++){const a=k/24*6.283,r=33+R()*4;blob+=(k?'L':'M')+(150+Math.cos(a)*r).toFixed(1)+' '+(330+Math.sin(a)*r).toFixed(1)}
-  return `<rect width="300" height="420" fill="#f8f3ea"/><rect x="11" y="11" width="278" height="398" fill="none" stroke="#c9b79c" stroke-width=".8"/>
-  ${tx(150,70,'LỄ THÀNH HÔN',11,'viet','#8d7a5f',{ls:4,w:220,k:.6})}<path d="M130 88H170" stroke="#c9b79c"/>
-  ${tx(150,146,d.a,42,'corm','#3d352a',{p:d.b,w:240})}${tx(150,180,'và',20,'corm','#a08c6d',{it:1})}${tx(150,226,d.b,42,'corm','#3d352a',{p:d.a,w:240})}
-  ${tx(150,268,d.dt,15,'viet','#8d7a5f',{ls:3,w:200,k:.58})}
-  <g class="fx-seal" style="transform-origin:150px 330px"><path d="${blob}Z" fill="#9c3b44" stroke="#8a2f39" stroke-width="5" stroke-linejoin="round"/><circle cx="150" cy="330" r="25" fill="#a8454e" stroke="#7d2832" stroke-width="1.5"/>
-  ${tx(150,338,i(d.a)+' & '+i(d.b),22,'corm','#f6ded9',{wt:600,w:40,k:.5})}</g>`})},
-{id:'hoa-mau-nuoc',amb:'petal',font:'vibes',th:{'stage': '#f4cdd1', 'stage2': '#fff1ee', 'bg': '#fffaf7', 'ink': '#5d3d46', 'mut': '#86666d', 'acc': '#b04a64', 'on': '#fff', 'card': '#fff', 'line': '#f3d5da'},
- n:'Hoa màu nước',e:'Hoa nở dần từ hai góc, cánh hoa rơi theo con trỏ.',draw:d=>svg('t3',id=>{const R=rng(21),g=['#8aa88a','#a9c0a0','#6f9078'],p=['#f6c9cf','#eda5b1','#d9798c'],q=['#fbe3d3','#f5c3a4','#e09a75'];
-  const c=sprig(60,36,6,150,8,g,R)+sprig(34,60,86,128,7,g,R)+sprig(30,30,45,100,6,g,R)+bloom(52,50,46,p,R)+bloom(112,34,28,q,R)+bloom(36,116,30,q,R)+bloom(78,82,17,p,R);
-  return `<rect width="300" height="420" fill="#fffaf7"/><g transform="scale(.86)">${c}</g><g transform="rotate(180 150 210) scale(.86)">${c}</g>
-  ${tx(150,166,'CÙNG CHUNG VUI',10.5,'viet','#8a7370',{ls:3,w:170,k:.6})}${tx(150,214,d.a,44,'vibes','#9c4a5c',{p:d.b,w:214,k:.42})}${tx(150,243,'&',20,'vibes','#c98a97')}${tx(150,282,d.b,44,'vibes','#9c4a5c',{p:d.a,w:214,k:.42})}${tx(150,308,d.dt,14,'play','#8a7370',{ls:1.5,w:110})}`})},
-{id:'dem-sao',amb:'star',font:'brush',th:{'stage': '#060a20', 'stage2': '#252a63', 'bg': '#141a40', 'ink': '#f2eeff', 'mut': '#c1bbe6', 'acc': '#ffe2a0', 'on': '#1b1f4a', 'card': 'rgba(255,255,255,.06)', 'line': 'rgba(255,226,160,.28)'},
- n:'Đêm sao',e:'Các ngôi sao nối thành trái tim, tên hai người sáng dần.',draw:d=>svg('t4',id=>{const R=rng(9);let st='';for(let i=0;i<110;i++)st+=`<circle ${i%3?'':`class="fx-tw" style="--n:${i%10}"`} cx="${(R()*300).toFixed(1)}" cy="${(R()*420).toFixed(1)}" r="${(.4+R()*1.1).toFixed(1)}" fill="#fff" opacity="${(.3+R()*.7).toFixed(2)}"/>`;
-  const H=[[150,132],[122,104],[92,96],[72,62],[104,40],[134,52],[150,72],[168,50],[198,42],[228,66],[206,98],[178,108]];
-  return `<defs><linearGradient id="${id}g" x2="0" y2="1"><stop stop-color="#0d1638"/><stop offset=".65" stop-color="#2b2a63"/><stop offset="1" stop-color="#6a4a80"/></linearGradient></defs><rect width="300" height="420" fill="url(#${id}g)"/>${st}
-  <path d="M${H.map(h=>h.join(' ')).join('L')}Z" class="fx-con" pathLength="1" fill="rgba(255,226,160,.06)" stroke="#ffe2a0" stroke-width=".8" opacity=".8"/>${H.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="6" fill="#ffe2a0" opacity=".2"/><circle cx="${x}" cy="${y}" r="${i%3?2:2.8}" fill="#fff4d6"/>`).join('')}
-  ${tx(150,182,'DƯỚI TRỜI SAO',10.5,'viet','#c9c4ea',{ls:4,w:200,k:.6})}${tx(150,236,d.a,44,'brush','#ffe9b8',{p:d.b,w:256,k:.42})}${tx(150,264,'&',22,'brush','#c9c4ea')}${tx(150,306,d.b,44,'brush','#ffe9b8',{p:d.a,w:256,k:.42})}${tx(150,344,d.dt,15,'viet','#e8e2ff',{ls:3,w:200,k:.58})}
-  <path d="M0 420V392Q50 370 104 388T206 380T300 392V420Z" fill="#141230"/>`})},
-{id:'sen-viet',amb:'petal',font:'charm',th:{'stage': '#8dbfaa', 'stage2': '#e6f1e2', 'bg': '#eef4e8', 'ink': '#23493c', 'mut': '#4f7363', 'acc': '#b84e6d', 'on': '#fff', 'card': '#fffdf6', 'line': '#c5dccd'},
- n:'Sen Việt',e:'Búp sen nở bung, mặt nước gợn sóng.',draw:d=>svg('t5',id=>{
-  const pad=(x,y,r,f)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.3}" fill="${f}"/><path d="M${x} ${y}L${x-r*.7} ${y-r*.1}M${x} ${y}L${x+r*.6} ${y+r*.16}M${x} ${y}L${x+r*.2} ${y-r*.25}" stroke="#fff" stroke-opacity=".3"/>`;
-  let w='';for(let i=0;i<5;i++)w+=`<path d="M${30+i*14} ${372+i*9}H${150+i*22}" stroke="#fff" stroke-opacity=".4"/>`;
-  return `<defs><linearGradient id="${id}g" x2="0" y2="1"><stop stop-color="#f7f3e3"/><stop offset=".6" stop-color="#e3efe0"/><stop offset="1" stop-color="#9cc7b4"/></linearGradient></defs><rect width="300" height="420" fill="url(#${id}g)"/>
-  <circle cx="150" cy="138" r="132" fill="#fffaf0" opacity=".75"/>${tx(150,74,'TRĂM NĂM HẠNH PHÚC',10.5,'viet','#4e7a68',{ls:2,w:190,k:.62})}
-  ${tx(150,122,d.a,38,'charm','#2f6653',{p:d.b,wt:700,w:222})}${tx(150,155,'&',18,'play','#d77f97',{it:1})}${tx(150,191,d.b,38,'charm','#2f6653',{p:d.a,wt:700,w:222})}${tx(150,220,d.dt,14,'viet','#4e7a68',{ls:2,w:130,k:.58})}
-  ${w}${pad(70,366,58,'#4e947a')}${pad(236,374,66,'#3f8069')}${pad(150,400,74,'#5aa387')}${lotus(150,376,1.25,['#f3b3c6','#f3b3c6','#f7c8d5','#f7c8d5','#fbdde5','#fbdde5','#fff0f3'])}${lotus(58,360,.62,['#f3b3c6','#f3b3c6','#f7c8d5','#f7c8d5','#fbdde5','#fbdde5','#fff0f3'])}
-  <path d="M246 372Q250 330 244 300" stroke="#3f8069" stroke-width="3" fill="none"/><path d="M244 304C230 290 234 262 246 248C258 264 258 290 244 304Z" fill="#f3a9c0"/>`})},
-{id:'art-deco',amb:'foil',font:'play',th:{'stage': '#061412', 'stage2': '#163b35', 'bg': '#0f2a26', 'ink': '#f3e6c6', 'mut': '#c9bc95', 'acc': '#d9b25f', 'on': '#0f2a26', 'card': 'rgba(255,255,255,.045)', 'line': 'rgba(217,178,95,.4)'},
- n:'Art Deco',e:'Khung quạt vàng xoè mở như rèm sân khấu.',draw:d=>svg('t6',id=>{let r='';for(let i=0;i<=18;i++){const a=(180+i*10)*Math.PI/180;r+=`M150 126L${(150+Math.cos(a)*104).toFixed(1)} ${(126+Math.sin(a)*104).toFixed(1)}`}
-  const fan=`<g fill="none" stroke="#d9b25f"><path d="${r}" class="fx-fan" pathLength="1" stroke-width=".9"/><path d="M46 126A104 104 0 0 1 254 126M78 126A72 72 0 0 1 222 126M110 126A40 40 0 0 1 190 126" stroke-width="1.6"/></g><path d="M132 126A18 18 0 0 1 168 126Z" fill="#d9b25f"/>`;
-  return `<rect width="300" height="420" fill="#0f2a26"/><g fill="none" stroke="#d9b25f"><path d="M14 34V386L34 406H266L286 386V34L266 14H34Z" stroke-width="2"/><path d="M20 37V383L37 400H263L280 383V37L263 20H37Z" stroke-width=".7"/></g>${fan}
-  ${tx(150,164,'LỄ CƯỚI',12,'viet','#d9b25f',{ls:7,w:200,k:.6})}${tx(150,216,d.a.toUpperCase(),32,'play','#f1dba4',{p:d.b.toUpperCase(),w:246,k:.66,wt:700})}<path d="M60 238H134M166 238H240" stroke="#d9b25f"/>${tx(150,245,'&',20,'play','#d9b25f',{it:1})}${tx(150,280,d.b.toUpperCase(),32,'play','#f1dba4',{p:d.a.toUpperCase(),w:246,k:.66,wt:700})}${tx(150,316,d.dt,16,'play','#d9b25f',{ls:3,w:200})}
-  <g fill="none" stroke="#d9b25f"><path d="M150 342l26 22-26 22-26-22zM150 350l16 14-16 14-16-14z"/><path d="M70 364H118M182 364H230"/></g>`})},
-{id:'bien-xanh',amb:'bubble',font:'dance',th:{'stage': '#1c7a90', 'stage2': '#8fd3d6', 'bg': '#f8eedb', 'ink': '#245566', 'mut': '#645338', 'acc': '#1f7488', 'on': '#fff', 'card': '#fffaf0', 'line': '#e2d2b1'},
- n:'Biển xanh',e:'Con sóng tràn vào rồi rút đi, để lại tên viết trên cát.',draw:d=>svg('t7',id=>{
-  const wave=(y,f,o)=>`<path d="M-152 ${y}Q-114 ${y-16} -76 ${y}T0 ${y}T76 ${y}T152 ${y}T228 ${y}T304 ${y}T380 ${y}T456 ${y}T532 ${y}V-420H-152Z" class="fx-wv" fill="${f}" opacity="${o}"/>`;
-  const star=(x,y,r,a,f)=>{let p='';for(let i=0;i<10;i++){const t=(a+i*36)*Math.PI/180,q=i%2?r*.42:r;p+=(i?'L':'M')+(x+Math.cos(t)*q).toFixed(1)+' '+(y+Math.sin(t)*q).toFixed(1)}return `<path d="${p}Z" fill="${f}" stroke="${f}" stroke-width="5" stroke-linejoin="round"/>`};
-  const R=rng(4);let sand='';for(let i=0;i<90;i++)sand+=`<circle cx="${(R()*300).toFixed(0)}" cy="${(140+R()*280).toFixed(0)}" r=".9" fill="#c9a877" opacity=".5"/>`;
-  return `<rect width="300" height="420" fill="#f5e6cb"/>${sand}${wave(150,'#fff',.9)}${wave(142,'#a5dcdc',1)}${wave(112,'#6cc3c9',1)}${wave(78,'#3aa2b1',1)}${wave(44,'#237f97',1)}
-  ${tx(150,194,'HẸN NHAU BÊN BIỂN',10.5,'viet','#8c6e46',{ls:2,w:210,k:.62})}${tx(150,246,d.a,44,'dance','#2b7183',{p:d.b,wt:700,w:264})}${tx(150,276,'&',24,'dance','#d98a6a',{wt:700})}${tx(150,318,d.b,44,'dance','#2b7183',{p:d.a,wt:700,w:264})}${tx(150,354,d.dt,15,'viet','#8c6e46',{ls:3,w:180,k:.58})}
-  ${star(48,378,17,12,'#e79a76')}<g transform="translate(246 380) rotate(-14)"><path d="M0 14C-24 10 -22 -16 0 -20C22 -16 24 10 0 14Z" fill="#fbd9cf" stroke="#e0a594"/><path d="M0 14L-13 -12M0 14L-6 -18M0 14V-20M0 14L6 -18M0 14L13 -12" stroke="#e0a594"/></g>`})},
-{id:'thu-tay',amb:'dust',font:'dance',th:{'stage': '#7d5c38', 'stage2': '#c9a87c', 'bg': '#f7ecd7', 'ink': '#4f3426', 'mut': '#775a44', 'acc': '#a04f45', 'on': '#fff', 'card': '#fffaf0', 'line': '#e0cba5'},
- n:'Thư tay hoài cổ',e:'Cởi sợi dây gai, mở lá thư, chữ viết tay hiện dần.',draw:d=>svg('t8',id=>{const R=rng(13);let sp='';for(let i=0;i<60;i++)sp+=`<circle cx="${(R()*300).toFixed(0)}" cy="${(R()*420).toFixed(0)}" r="${(R()*1.2).toFixed(1)}" fill="#7a5532" opacity=".22"/>`;const g=['#7d8560','#969d78'];
-  return `<rect width="300" height="420" fill="#c9a87c"/>${sp}<rect x="16" y="20" width="268" height="380" fill="#f7ecd7"/><rect x="16" y="20" width="268" height="380" fill="none" stroke="#e0cba5" stroke-width="3"/>
-  <g transform="rotate(4 232 72)"><rect x="206" y="44" width="50" height="60" fill="#fffaf0" stroke="#d9c39c" stroke-dasharray="3 2.4" stroke-width="2"/><rect x="211" y="49" width="40" height="50" fill="#a8574c"/><path d="M231 88C212 74 220 60 231 68C242 60 250 74 231 88Z" fill="#f7ecd7"/></g>
-  <g fill="none" stroke="#8a6a52" opacity=".55"><circle cx="192" cy="92" r="25"/><circle cx="192" cy="92" r="18"/><path d="M214 84q10 -5 20 0t20 0M214 94q10 -5 20 0t20 0"/></g>
-  ${tx(38,78,'Thân gửi,',24,'dance','#6b4a33',{an:'start',wt:600,w:120})}
-  ${tx(150,170,d.a,42,'dance','#5b3a29',{p:d.b,wt:700,w:240})}${tx(150,200,'và',22,'dance','#a8574c',{wt:600})}${tx(150,244,d.b,42,'dance','#5b3a29',{p:d.a,wt:700,w:240})}
-  ${tx(150,276,'sẽ về chung một nhà',17,'corm','#6b4a33',{it:1,w:200})}${tx(150,308,d.dt,16,'corm','#6b4a33',{wt:600,ls:2,w:180})}
-  <g class="fx-rope"><path d="M0 336C70 328 120 344 150 336S240 330 300 338" fill="none" stroke="#9a7446" stroke-width="3.5"/><path d="M0 336C70 328 120 344 150 336S240 330 300 338" fill="none" stroke="#dabb88" stroke-width="1.2" stroke-dasharray="4 3"/>
-  ${sprig(150,338,62,64,5,g,R)}${sprig(150,338,116,64,5,g,R)}<g fill="none" stroke="#9a7446" stroke-width="3"><path d="M150 336C122 306 106 338 150 336C194 338 178 306 150 336"/></g><circle cx="150" cy="336" r="5" fill="#9a7446"/></g>`})},
-{id:'cuon-phim',amb:'dust',font:'play',th:{'stage': '#0a090b', 'stage2': '#35313b', 'bg': '#1b1a1d', 'ink': '#f2ede4', 'mut': '#bab3b8', 'acc': '#f0a07f', 'on': '#2a1a16', 'card': '#262429', 'line': 'rgba(255,255,255,.15)'},
- n:'Cuộn phim',e:'Cuộn phim chạy qua, từng khung ảnh hiện dần như rửa ảnh.',draw:d=>svg('t9',id=>{let h='';for(let y=8;y<420;y+=20)h+=`<rect x="10" y="${y}" width="12" height="11" rx="2"/><rect x="278" y="${y}" width="12" height="11" rx="2"/>`;
-  return `<defs><linearGradient id="${id}a" x2="0" y2="1"><stop stop-color="#f7c59f"/><stop offset=".55" stop-color="#ef8f7c"/><stop offset="1" stop-color="#6d5a83"/></linearGradient></defs><rect width="300" height="420" fill="#1b1a1d"/><g fill="#f2ede4">${h}</g>
-  <g class="fx-ph"><rect x="28" y="22" width="244" height="188" rx="4" fill="url(#${id}a)"/><circle cx="150" cy="140" r="44" fill="#ffe7b3" opacity=".9"/><path d="M28 178Q90 158 150 172T272 166V206Q272 210 268 210H32Q28 210 28 206Z" fill="#3a3050"/>
-  <g fill="#241d35"><circle cx="138" cy="126" r="9"/><path d="M127 178V150Q127 137 138 137T149 150V178Z"/><circle cx="162" cy="132" r="8.5"/><path d="M153 146Q156 141 162 141T171 148L184 182H144Z"/><path d="M169 128Q180 150 176 172L168 150Z"/></g></g>
-  <rect x="28" y="224" width="244" height="174" rx="4" fill="#f6f1e7"/>${tx(38,240,'▶ 14A',8,'viet','#b0463c',{an:'start',w:60})}
-  ${tx(150,280,d.a,30,'play','#2b2730',{p:d.b,w:224,k:.52})}${tx(150,306,'×',20,'viet','#b0463c')}${tx(150,338,d.b,30,'play','#2b2730',{p:d.a,w:224,k:.52})}${tx(150,374,d.dt,14,'viet','#6e6670',{ls:3,w:180,k:.58})}`})},
-{id:'hong-nhung',amb:'petal',font:'vibes',th:{'stage': '#170b19', 'stage2': '#4a1d3a', 'bg': '#fcf6f1', 'ink': '#4a2a35', 'mut': '#7d5b66', 'acc': '#a8475f', 'on': '#fff', 'card': '#fff', 'line': '#eddccf'},
- n:'Hồng nhung',e:'Phong bì lơ lửng trong không gian, dấu sáp bật ra, thiệp bay tới trước mặt.',draw:d=>svg('t10',id=>{
-  const R=rng(11),I=s=>[...s.trim().split(/\s+/).pop()][0]?.toUpperCase()||'',G=`url(#${id}g)`;
-  return `<defs><radialGradient id="${id}a" cx="50%" cy="34%" r="78%"><stop offset="0" stop-color="#fffbf6"/><stop offset="1" stop-color="#f3e2d6"/></radialGradient>
-  <linearGradient id="${id}g" x2="1" y2="1"><stop offset="0" stop-color="#ecd08f"/><stop offset=".5" stop-color="#b8862e"/><stop offset="1" stop-color="#f1dba4"/></linearGradient></defs>
-  <rect width="300" height="420" fill="url(#${id}a)"/><rect x="14" y="14" width="272" height="392" rx="6" fill="none" stroke="${G}" stroke-width="1.6"/><rect x="22" y="22" width="256" height="376" rx="4" fill="none" stroke="${G}" stroke-width=".7"/>
-  ${sprig(30,392,-58,70,6,['#c9a24d','#d9a4a0'],R)}${sprig(270,392,-122,70,6,['#c9a24d','#d9a4a0'],R)}
-  <circle cx="150" cy="96" r="35" fill="none" stroke="${G}" stroke-width="1.5"/><circle cx="150" cy="96" r="29" fill="none" stroke="${G}" stroke-width=".6"/>
-  ${tx(150,106,I(d.a)+'&'+I(d.b),26,'vibes','#a8475f',{w:52})}
-  ${tx(150,166,'TRÂN TRỌNG KÍNH MỜI',10.5,'viet','#8d6a6f',{ls:3,w:200,k:.6})}${tx(150,224,d.a,44,'vibes','#8f3550',{p:d.b,w:236,k:.42})}${tx(150,254,'&',22,'vibes','#c9a24d')}${tx(150,296,d.b,44,'vibes','#8f3550',{p:d.a,w:236,k:.42})}
-  <path d="M104 322H138M162 322H196" stroke="${G}"/><path d="M150 316l6 6-6 6-6-6z" fill="${G}"/>${tx(150,352,d.dt,15,'play','#7d5b66',{ls:2,w:180})}`})}
+{id:'do-vang',amb:'foil',font:'charm',g:{d:'#7d8038'},th:{'stage': '#b3202b', 'stage2': '#8a111b', 'bg': '#8a111b', 'ink': '#fdebc6', 'mut': '#efcfa5', 'acc': '#f3c964', 'on': '#7c0d17', 'card': 'rgba(60,0,6,.28)', 'line': 'rgba(243,201,100,.42)'},
+ n:'Đỏ vàng truyền thống',e:'Hai cánh cổng đỏ mở ra, đôi uyên ương rước dâu giữa phố đỏ rực.',draw:d=>bia('do-vang',d,'TRÂN TRỌNG KÍNH MỜI','charm',['#8a4a2a','#a5121e','#c98a2e','#80404a'],{nhan:'#fdebc6',wt:700,k:.46,y:8,top:`<g class="fx-sun" style="transform-origin:150px 78px"><circle cx="150" cy="78" r="20" fill="#b3161f" stroke="#e2ab3c" stroke-width="2"/>${tx(150,85,'Hỷ',20,'charm','#f9dc8e',{wt:700})}</g>`})},
+{id:'toi-gian',amb:'none',font:'corm',g:{d:'#cdceb8'},th:{'stage': '#ecdfca', 'stage2': '#fbf6ed', 'bg': '#f8f3ea', 'ink': '#3d352a', 'mut': '#75644b', 'acc': '#9c3b44', 'on': '#fff', 'card': '#fffdf8', 'line': '#dccfb8'},
+ n:'Trắng kem tối giản',e:'Dấu sáp nứt ra, thiệp trượt lên khỏi phong thư giữa vườn cổng vòm trắng.',draw:d=>bia('toi-gian',d,'LỄ THÀNH HÔN','corm',['#8d7a5f','#3d352a','#a08c6d','#75644b'],{va:'và',k:.46,s:42})},
+{id:'hoa-mau-nuoc',amb:'petal',font:'vibes',g:{d:'#86aa84'},th:{'stage': '#f9d9d9', 'stage2': '#fff4f1', 'bg': '#fffaf7', 'ink': '#5d3d46', 'mut': '#86666d', 'acc': '#b04a64', 'on': '#fff', 'card': '#fff', 'line': '#f3d5da'},
+ n:'Hoa màu nước',e:'Những đoá hoa giấy nở bung, dẫn lối qua khu vườn màu phấn.',draw:d=>bia('hoa-mau-nuoc',d,'CÙNG CHUNG VUI','vibes',['#8a6370','#b04a64','#d9798c','#86666d'])},
+{id:'dem-sao',amb:'star',font:'brush',g:{d:'#1d2250'},th:{'stage': '#4d3f7a', 'stage2': '#141a4a', 'bg': '#141a40', 'ink': '#f2eeff', 'mut': '#c1bbe6', 'acc': '#ffe2a0', 'on': '#1b1f4a', 'card': 'rgba(255,255,255,.06)', 'line': 'rgba(255,226,160,.28)'},
+ n:'Đêm sao',e:'Các ngôi sao nối thành trái tim, hai bạn đi dưới trời đêm đầy đom đóm.',draw:d=>bia('dem-sao',d,'DƯỚI TRỜI SAO','brush',['#6a5a8a','#2f2b6b','#b98a3e','#5a4f80'],{nhan:'#fff3d2',y:8,top:SAO})},
+{id:'sen-viet',amb:'petal',font:'charm',g:{d:'#a9d3c4',bum:1},cp:['#f7c8d5','#f3b3c6'],th:{'stage': '#bcdcc8', 'stage2': '#f5f6e4', 'bg': '#eef4e8', 'ink': '#23493c', 'mut': '#4f7363', 'acc': '#b84e6d', 'on': '#fff', 'card': '#fffdf6', 'line': '#c5dccd'},
+ n:'Sen Việt',e:'Búp sen nở bung, hai bạn qua cầu dạo quanh đầm sen.',draw:d=>bia('sen-viet',d,'TRĂM NĂM HẠNH PHÚC','charm',['#4e7a68','#2f6653','#d77f97','#4e7a68'],{wt:700,k:.46,y:10,top:lotus(150,96,.52,['#ec9db6','#ec9db6','#f3b3c6','#f3b3c6','#f7c8d5','#f7c8d5','#fde4ec'])})},
+{id:'art-deco',amb:'foil',font:'play',g:{d:'#0f2e29'},th:{'stage': '#1d5449', 'stage2': '#0c2420', 'bg': '#0f2a26', 'ink': '#f3e6c6', 'mut': '#c9bc95', 'acc': '#d9b25f', 'on': '#0f2a26', 'card': 'rgba(255,255,255,.045)', 'line': 'rgba(217,178,95,.4)'},
+ n:'Art Deco',e:'Rèm nhung kéo sang hai bên, thành phố lên đèn vàng rực.',draw:d=>bia('art-deco',d,'LỄ CƯỚI','play',['#d9b25f','#f1dba4','#d9b25f','#e0cd9c'],{nhan:'#0c2420',hoa:1,wt:700,k:.66,s:30,ls:6})},
+{id:'bien-xanh',amb:'bubble',font:'dance',g:{d:'#f9ecd2'},th:{'stage': '#9bdade', 'stage2': '#dff5f4', 'bg': '#f8eedb', 'ink': '#245566', 'mut': '#645338', 'acc': '#1f7488', 'on': '#fff', 'card': '#fffaf0', 'line': '#e2d2b1'},
+ n:'Biển xanh',e:'Con sóng rút đi để lại tên hai bạn, rồi cùng dạo dọc bờ cát.',draw:d=>bia('bien-xanh',d,'HẸN NHAU BÊN BIỂN','dance',['#7a6238','#1f7488','#e07a5c','#5f6a5c'],{wt:700,y:9})},
+{id:'thu-tay',amb:'dust',font:'dance',g:{d:'#857d4a'},th:{'stage': '#e2c79a', 'stage2': '#f9eed8', 'bg': '#f7ecd7', 'ink': '#4f3426', 'mut': '#775a44', 'acc': '#a04f45', 'on': '#fff', 'card': '#fffaf0', 'line': '#e0cba5'},
+ n:'Thư tay hoài cổ',e:'Cởi sợi dây gai, mở lá thư, theo chuyến tàu mùa thu về chung nhà.',draw:d=>bia('thu-tay',d,'THÂN GỬI BẠN','dance',['#8a6a4a','#7a3a2e','#c9804a','#775a44'],{wt:700,va:'và'})},
+{id:'cuon-phim',amb:'dust',font:'play',g:{d:'#1d151f'},th:{'stage': '#8a5260', 'stage2': '#3c2a3c', 'bg': '#1b1a1d', 'ink': '#f2ede4', 'mut': '#bab3b8', 'acc': '#f0a07f', 'on': '#2a1a16', 'card': '#262429', 'line': 'rgba(255,255,255,.15)'},
+ n:'Cuộn phim',e:'Cuộn phim chạy qua, hai bạn bước vào phố điện ảnh lúc hoàng hôn.',draw:d=>bia('cuon-phim',d,'CÙNG XEM MỘT CHUYỆN TÌNH','play',['#7a3f48','#4a2030','#c0483c','#6a3a48'],{nhan:'#ffe2bd',k:.52,s:34,ls:1.2})},
+{id:'hong-nhung',amb:'petal',font:'vibes',g:{d:'#60735e'},cp:['#e59aa6','#b8405a','#f7d3d4'],th:{'stage': '#d99aa4', 'stage2': '#f7ddd6', 'bg': '#fcf6f1', 'ink': '#4a2a35', 'mut': '#7d5b66', 'acc': '#a8475f', 'on': '#fff', 'card': '#fff', 'line': '#eddccf'},
+ n:'Hồng nhung',e:'Dấu sáp bật ra, thiệp bay tới trước mặt, mở ra khu vườn hồng bên lâu đài.',draw:d=>bia('hong-nhung',d,'TRÂN TRỌNG KÍNH MỜI','vibes',['#8d6a6f','#8f3550','#c9a24d','#7d5b66'],{nhan:'#fff8f1'})},
+{id:'pho-co',amb:'petal',font:'vibes',g:{L:3600,E:3300,d:'#6f8568',bum:1},cp:['#a83443','#d98a86','#f2cdbf'],th:{'stage': '#eed9c3', 'stage2': '#fdf6ec', 'bg': '#faf0e3', 'ink': '#54262a', 'mut': '#7d5650', 'acc': '#8a2331', 'on': '#fff6e8', 'card': '#fffaf2', 'line': '#e8d0b9'},
+ n:'Phố cổ giấy',e:'Vuốt tới đâu, cô dâu chú rể dắt nhau qua phố đèn lồng tới đó.',draw:d=>bia('pho-co',d,'TRÂN TRỌNG KÍNH MỜI','vibes',['#8c6054','#8a2331','#c08a5a','#7d5650'])},
+{id:'dong-que',amb:'petal',font:'charm',g:{d:'#6d9746'},cp:['#f5cf5e','#fbe7a0','#e8a83c'],th:{'stage': '#f5dc8c', 'stage2': '#fff7d8', 'bg': '#fdf8e4', 'ink': '#46401f', 'mut': '#6f6639', 'acc': '#4f7a2c', 'on': '#fff', 'card': '#fffdf2', 'line': '#e6d9a6'},
+ n:'Đồng quê',e:'Mặt trời lên sau luỹ tre, hai bạn đi giữa đồng lúa chín và cánh diều.',draw:d=>bia('dong-que',d,'TRÂN TRỌNG KÍNH MỜI','charm',['#7a6a34','#4f7a2c','#e0704a','#6f6639'],{wt:700,y:9,k:.46})},
+{id:'da-lat',amb:'petal',font:'vibes',g:{d:'#587f74'},cp:['#c7b3e4','#eeb6cf','#a9b6ea'],th:{'stage': '#c6d4e4', 'stage2': '#f0f3f9', 'bg': '#f4f6fa', 'ink': '#2e3a55', 'mut': '#5d6a86', 'acc': '#3f6d62', 'on': '#fff', 'card': '#fff', 'line': '#d3dce9'},
+ n:'Đà Lạt sương sớm',e:'Màn sương tan, hiện ra đồi thông, nhà thờ hồng và cẩm tú cầu.',draw:d=>bia('da-lat',d,'HẸN NHAU MÙA SƯƠNG','vibes',['#66738f','#345d74','#d97b86','#5d6a86'],{nhan:'#ffffff'})},
+{id:'ha-noi',amb:'petal',font:'charm',g:{d:'#7d8544',bum:1},cp:['#f3c45c','#dca03e','#fbe49a'],th:{'stage': '#f3d492', 'stage2': '#fff5dc', 'bg': '#fdf5e2', 'ink': '#4c2c1c', 'mut': '#7a5a42', 'acc': '#a8372a', 'on': '#fff8e8', 'card': '#fffcf3', 'line': '#ecd6a8'},
+ n:'Hà Nội mùa thu',e:'Lật mở tấm thiệp, qua cầu son, dạo phố cũ lá vàng rơi.',draw:d=>bia('ha-noi',d,'TRÂN TRỌNG KÍNH MỜI','charm',['#8a6040','#a8372a','#dca03e','#7a5a42'],{wt:700,k:.46})},
+{id:'sai-gon',amb:'petal',font:'dance',g:{d:'#5f9670'},cp:['#e0527a','#f7a59a','#ea6a55'],th:{'stage': '#fbc9b4', 'stage2': '#fff3e6', 'bg': '#fff6ee', 'ink': '#4a2a2a', 'mut': '#7d5a56', 'acc': '#1f7472', 'on': '#fff', 'card': '#fffdf9', 'line': '#f3d8c8'},
+ n:'Sài Gòn nắng hồng',e:'Mở cánh cửa sổ gỗ, xuống phố cùng xích lô, xe hoa và giàn hoa giấy.',draw:d=>bia('sai-gon',d,'CÙNG CHUNG VUI','dance',['#8a5a50','#d14d3c','#2f8583','#7d5a56'],{nhan:'#fffaf1',wt:700})},
+{id:'sach-noi',amb:'petal',font:'play',sach:1,cp:['#f2a08c','#f0c25e','#a9cdb2'],th:{'stage': '#a9c9c6', 'stage2': '#eaf3ee', 'bg': '#faf4e6', 'ink': '#24404a', 'mut': '#55696f', 'acc': '#b8452f', 'on': '#fff', 'card': '#fffdf6', 'line': '#e6d9be'},
+ n:'Sách nổi',e:'Mở cuốn sách, cảnh giấy dựng đứng dậy; cuộn tới đâu, chuyện hai bạn bật lên tới đó.',draw:d=>bia('sach-noi',d,'CHUYỆN CHÚNG MÌNH','play',['#5d7074','#24505f','#c9552f','#55696f'],{k:.52,s:33,ls:2,y:-14})}
 ];
 
 /* ---------- Dữ liệu thiệp ----------
